@@ -1,0 +1,126 @@
+@startuml
+skinparam style strictuml
+hide empty members
+
+package "Backoffice & Configuration Context" <<Bounded Context>> {
+    class AircraftModel <<Aggregate Root>> {
+        + modelID: String <<unique>>
+        + type: AircraftType
+        + maxFuelCapacity: Double
+        + weights: AircraftWeights
+        + aerodynamics: AerodynamicCoefficients
+        + serviceCeiling: Double089
+        + cruiseSpeed: Double
+    }
+    class EngineModel <<Aggregate Root>> {
+        + name: String
+        + type: EngineType
+        + power: Double
+        + fuelType: String
+        + efficiency: Double
+    }
+    class Airport <<Aggregate Root>> {
+        + name: String
+        + town: String
+        + country: String
+        + iataCode: String <<unique>>
+        + icaoCode: String <<unique>>
+        + coordinates: GeoCoordinates
+        + altitude: Double
+    }
+    class AirControlArea <<Aggregate Root>> {
+        + areaCode: String <<unique>>
+        + geographicBoundaries: Polygon
+    }
+    class Maker <<Value Object>> {
+        + name: String
+        + country: String
+    }
+
+    AircraftModel "*" --> "1" Maker : manufactured by
+    EngineModel "*" --> "1" Maker : manufactured by
+    AircraftModel "1" *-- "1..*" EngineModel : certified with
+    Airport "*" --> "1" AirControlArea : belongs to
+}
+
+package "User & Human Resources Context" <<Bounded Context>> {
+    class User <<Aggregate Root>> {
+        + email: String <<unique>>
+        + name: String
+        + phone: String
+        + securityClearance: Clearance
+        + skillsAssessmentDate: Date
+    }
+    class Role <<Value Object>> {
+        + designation: String
+    }
+    class Collaborator <<Entity>> {
+        + corporateEmail: String
+        + position: String
+    }
+    class Pilot <<Entity>> {
+        + certifications: List<AircraftModelID>
+    }
+
+    User "1" *-- "1..*" Role
+    Collaborator --|> User
+    Pilot --|> User
+}
+
+package "Airline Operations Context" <<Bounded Context>> {
+    class AirTransportCompany <<Aggregate Root>> {
+        + name: String <<unique>>
+        + iataCode: String <<unique>>
+        + icaoCode: String <<unique>>
+    }
+    class FleetAircraft <<Entity>> {
+        + registration: String <<unique>>
+        + cabinConfiguration: Map<SeatClass, Integer>
+        + operationalStatus: Status
+    }
+    class FlightRoute <<Aggregate Root>> {
+        + routeName: String <<unique>> (e.g., TP123)
+        + status: RouteStatus
+    }
+
+    AirTransportCompany "1" *-- "*" FleetAircraft : owns
+    AirTransportCompany "1" *-- "*" FlightRoute : defines
+    AirTransportCompany "1" *-- "*" Collaborator : employs
+    FlightRoute "*" --> "1" Airport : departure
+    FlightRoute "*" --> "1" Airport : arrival
+}
+
+package "Flight Management & Simulation Context" <<Bounded Context>> {
+    class Flight <<Aggregate Root>> {
+        + flightDesignator: String <<unique>>
+        + type: FlightType (Regular/Charter)
+        + schedule: FlightSchedule
+    }
+    class FlightPlan <<Entity>> {
+        + date: DateTime
+        + fuelLoad: Double
+        + status: PlanStatus (Draft/Validated)
+    }
+    class SimulationReport <<Entity>> {
+        + result: ValidationStatus
+        + safetyViolations: List<Violation>
+    }
+
+    Flight "1" *-- "*" FlightPlan
+    FlightPlan "*" --> "1" FlightRoute : based on
+    FlightPlan "1" --> "1" FleetAircraft : uses
+    FlightPlan "1" --> "1" Pilot : assigned to
+    SimulationReport "1" -- "1" FlightPlan : validates
+}
+
+package "Weather Context" <<Bounded Context>> {
+    class WeatherData <<Aggregate Root>> {
+        + windDirection: Double
+        + windSpeed: Double
+        + timestamp: DateTime
+    }
+
+    WeatherData "*" --> "1" AirControlArea : observed in
+}
+
+@enduml
