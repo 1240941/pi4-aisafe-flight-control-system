@@ -38,6 +38,7 @@
 		<module>exemplo.app.bootstrap</module>
 		<module>exemplo.bootstrappers</module>
 		<module>exemplo.core</module>
+		<module>exemplo.dsl</module>
 		<module>exemplo.infrastructure.application</module>
 		<module>exemplo.persistence.impl</module>
 	</modules>
