@@ -1,0 +1,20 @@
+@startuml
+
+actor "Backoffice Operator" as Admin
+participant "AircraftModelController" as Ctrl
+participant "AircraftModelFactory" as Factory
+participant "AircraftModel" as Model
+
+Admin -> Ctrl : createModel(id, maker, engines, etc.)
+Ctrl -> Factory : build(id, maker, engines, etc.)
+Factory -> Model : create(id, maker, engines)
+
+activate Model
+Model -> Model : validateEngineCount(engines)
+Model --> Model : throw Exception if empty
+Model -> Model : setCertifiedEngines(engines)
+deactivate Model
+Factory --> Ctrl : aircraftModel
+Ctrl --> Admin : success
+
+@enduml
