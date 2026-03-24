@@ -126,6 +126,10 @@ package "Flight Management & Simulation Context" <<Bounded Context>> {
     class SimulationReport <<Entity>> {
         + result: ValidationStatus
         + safetyViolations: List<Violation>
+        + plannedPathValidity: ValidationStatus
+        + altitudeCompliance: ValidationStatus
+        + fuelRegulatoryCompliance: ValidationStatus
+        + storedReportFilePath: String
     }
 
     Flight "1" *-- "1..*" FlightPlan
