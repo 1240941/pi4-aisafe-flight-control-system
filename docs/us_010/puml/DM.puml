@@ -6,10 +6,12 @@ package "Backoffice & Configuration Context" <<Bounded Context>> {
     class AircraftModel <<Aggregate Root>> {
         + modelID: String <<unique>>
         + type: AircraftType
+        + motorization: EngineType
+        + maxRange: Double
         + maxFuelCapacity: Double
         + weights: AircraftWeights
         + aerodynamics: AerodynamicCoefficients
-        + serviceCeiling: Double089
+        + serviceCeiling: Double
         + cruiseSpeed: Double
     }
     class EngineModel <<Aggregate Root>> {
@@ -31,6 +33,7 @@ package "Backoffice & Configuration Context" <<Bounded Context>> {
     class AirControlArea <<Aggregate Root>> {
         + areaCode: String <<unique>>
         + geographicBoundaries: Polygon
+        + minFuelAtArrival: Double
     }
     class Maker <<Value Object>> {
         + name: String
@@ -39,7 +42,7 @@ package "Backoffice & Configuration Context" <<Bounded Context>> {
 
     AircraftModel "*" --> "1" Maker : manufactured by
     EngineModel "*" --> "1" Maker : manufactured by
-    AircraftModel "1" *-- "1..*" EngineModel : certified with
+    AircraftModel "1" --> "1..*" EngineModel : certified engines (refs by aggregate id)
     Airport "*" --> "1" AirControlArea : belongs to
 }
 
@@ -49,10 +52,21 @@ package "User & Human Resources Context" <<Bounded Context>> {
         + name: String
         + phone: String
         + securityClearance: Clearance
+        + securityClearanceExpiry: Date
         + skillsAssessmentDate: Date
     }
     class Role <<Value Object>> {
         + designation: String
+    }
+
+    User "1" *-- "1..*" Role
+}
+
+package "Airline Operations Context" <<Bounded Context>> {
+    class AirTransportCompany <<Aggregate Root>> {
+        + name: String
+        + iataCode: String <<unique>>
+        + icaoCode: String <<unique>>
     }
     class Collaborator <<Entity>> {
         + corporateEmail: String
@@ -61,21 +75,10 @@ package "User & Human Resources Context" <<Bounded Context>> {
     class Pilot <<Entity>> {
         + certifications: List<AircraftModelID>
     }
-
-    User "1" *-- "1..*" Role
-    Collaborator --|> User
-    Pilot --|> User
-}
-
-package "Airline Operations Context" <<Bounded Context>> {
-    class AirTransportCompany <<Aggregate Root>> {
-        + name: String <<unique>>
-        + iataCode: String <<unique>>
-        + icaoCode: String <<unique>>
-    }
     class FleetAircraft <<Entity>> {
         + registration: String <<unique>>
         + cabinConfiguration: Map<SeatClass, Integer>
+        + flightCrewCount: Integer
         + operationalStatus: Status
     }
     class FlightRoute <<Aggregate Root>> {
@@ -86,6 +89,9 @@ package "Airline Operations Context" <<Bounded Context>> {
     AirTransportCompany "1" *-- "*" FleetAircraft : owns
     AirTransportCompany "1" *-- "*" FlightRoute : defines
     AirTransportCompany "1" *-- "*" Collaborator : employs
+    AirTransportCompany "1" *-- "*" Pilot : roster
+    Collaborator "1" ..> "1" User : identity (UserId, other BC)
+    Pilot "1" ..> "1" User : identity (UserId, other BC)
     FlightRoute "*" --> "1" Airport : departure
     FlightRoute "*" --> "1" Airport : arrival
 }
@@ -98,19 +104,36 @@ package "Flight Management & Simulation Context" <<Bounded Context>> {
     }
     class FlightPlan <<Entity>> {
         + date: DateTime
-        + fuelLoad: Double
         + status: PlanStatus (Draft/Validated)
+        + routeId: FlightRouteId
+        + aircraftId: FleetAircraftId
+        + pilotId: PilotId
+    }
+    class Leg <<Entity>> {
+        + sequenceNumber: Integer
+        + fuelLoad: Double
+        + departureDateTime: DateTime
+        + arrivalDateTime: DateTime
+    }
+    class Segment <<Entity>> {
+        + start: GeoCoordinates
+        + end: GeoCoordinates
+        + allowedAltitudeSlots: List<AltitudeSlot>
+        + widthPerAltitudeSlot: Double
+        + windDirection: Double
+        + windSpeed: Double
     }
     class SimulationReport <<Entity>> {
         + result: ValidationStatus
         + safetyViolations: List<Violation>
     }
 
-    Flight "1" *-- "*" FlightPlan
-    FlightPlan "*" --> "1" FlightRoute : based on
-    FlightPlan "1" --> "1" FleetAircraft : uses
-    FlightPlan "1" --> "1" Pilot : assigned to
+    Flight "1" *-- "1..*" FlightPlan
+    FlightPlan "1" *-- "1..*" Leg
+    Leg "1" *-- "1..*" Segment
     SimulationReport "1" -- "1" FlightPlan : validates
+    Leg "*" --> "1" Airport : departure
+    Leg "*" --> "1" Airport : arrival
 }
 
 package "Weather Context" <<Bounded Context>> {
