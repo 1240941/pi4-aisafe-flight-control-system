@@ -14,10 +14,10 @@ US003 requires an initial project structure that accelerates upcoming work and a
 ## 3. New/Updated Modules
 
 - `exemplo.dsl`
-  - Contains ANTLR grammars (`src/main/antlr4`)
-  - Produces parser runtime classes as a reusable jar
+  - Contains ANTLR grammars (`src/main/antlr4`);
+  - Produces parser runtime classes as a reusable jar;
 - Root parent module
-  - Includes `exemplo.dsl` in the reactor build
+  - Includes `exemplo.dsl` in the reactor build;
 
 ## 4. Why This Supports Upcoming User Stories
 
