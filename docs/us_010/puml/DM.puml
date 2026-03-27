@@ -42,7 +42,6 @@ package "Airspace Configuration Aggregate" <<Aggregate>> {
     class Airport <<Entity>> {
         + name: String
         + town: String
-        + country: String
         + iataCode: String <<unique>>
         + icaoCode: String <<unique>>
         + coordinates: GeoCoordinates
@@ -50,6 +49,13 @@ package "Airspace Configuration Aggregate" <<Aggregate>> {
     }
     AirControlArea "1" *-- "*" Airport
 }
+
+package "Country Aggregate" <<Aggregate>> {
+    class Country <<Aggregate Root>> {
+        + name: String
+    }
+}
+
 
 package "User Identity Aggregate" <<Aggregate>> {
     class User <<Aggregate Root>> {
@@ -60,10 +66,6 @@ package "User Identity Aggregate" <<Aggregate>> {
         + securityClearanceExpiry: Date
         + skillsAssessmentDate: Date
     }
-    class Role <<Value Object>> {
-        + designation: String
-    }
-    User "1" *-- "1..*" Role
 }
 
 package "AirTransportCompany Aggregate" <<Aggregate>> {
@@ -79,7 +81,7 @@ package "AirTransportCompany Aggregate" <<Aggregate>> {
     class Pilot <<Entity>> {
         + userId: UserId
     }
-    class FleetAircraft <<Entity>> {
+    class Aircraft <<Entity>> {
         + registration: String <<unique>>
         + modelId: AircraftModelId
         + cabinConfiguration: Map<SeatClass, Integer>
@@ -103,54 +105,36 @@ package "AirTransportCompany Aggregate" <<Aggregate>> {
         + departureDateTime: DateTime
         + scheduledArrival: DateTime
         + status: PlanStatus (Draft/Validated)
-        + aircraftId: FleetAircraftId
+        + aircraftId: AircraftId
         + pilotId: PilotId
+        + simulationResult : String
     }
+    class FlightControlOperator <<Entity>> {
+            + designation: String
+        }
+
+    class Collaborator <<Entity>> {
+                + designation: String
+            }
 
     AirTransportCompany "1" *-- "*" CompanyCollaborator : employs
     AirTransportCompany "1" *-- "*" Pilot : roster
-    AirTransportCompany "1" *-- "*" FleetAircraft : owns
+    AirTransportCompany "1" *-- "*" Aircraft : owns
     AirTransportCompany "1" *-- "*" FlightRoute : defines
     AirTransportCompany "1" *-- "*" Flight : schedules
     Flight "1" *-- "1..*" FlightPlan
+    User "1" *-- "1..*" FlightControlOperator
+    User "1" *-- "1..*" Collaborator
 }
 
 CompanyCollaborator "1" ..> "1" User : identity (UserId, other BC)
 Pilot "1" ..> "1" User : identity (UserId, other BC)
 Pilot "1" ..> "*" AircraftModel : certifications (by ID)
-FleetAircraft "1" ..> "1" AircraftModel : modelId
+Aircraft "1" ..> "1" AircraftModel : modelId
 FlightRoute "1" ..> "1" Airport : departureAirportId
 FlightRoute "1" ..> "1" Airport : arrivalAirportId
 
-package "SimulationExecution Aggregate" <<Aggregate>> {
-    class SimulationRequest <<Aggregate Root>> {
-        + requestId: String <<unique>>
-        + areaId: AirControlAreaId
-        + startTime: DateTime
-        + endTime: DateTime
-        + includedFlightIds: List<FlightId>
-        + safetyThreshold: Double
-        + performanceSettings: String
-    }
-    class SimulationReport <<Entity>> {
-        + result: ValidationStatus
-        + safetyViolations: List<SafetyViolation>
-        + totalFlights: Integer
-        + validationResult: ValidationStatus
-        + storedReportFilePath: String
-    }
-    class SafetyViolation <<Value Object>> {
-        + timestamp: DateTime
-        + position: GeoCoordinates
-        + velocityVector: String
-        + severity: String
-    }
-    SimulationRequest "1" *-- "0..1" SimulationReport : produces
-    SimulationReport "1" *-- "*" SafetyViolation
-}
 
-SimulationReport "1" ..> "1" FlightPlan : validates
-SimulationRequest "1" ..> "1" AirControlArea : areaId
 
 package "WeatherData Aggregate" <<Aggregate>> {
     class WeatherData <<Aggregate Root>> {
@@ -161,8 +145,16 @@ package "WeatherData Aggregate" <<Aggregate>> {
         + observedAt: GeoCoordinates
         + altitudeLayer: Double
     }
+    class WeatherPerson <<Entity>> {
+                + designation: String
+            }
 }
 
 WeatherData "1" ..> "1" AirControlArea : airControlAreaId
+User "1" *-- "1..*" Pilot
+User "1" *-- "1..*" WeatherPerson
+Airport "1" ..> "1" Country : located in
+Aircraft "1" ..> "1" Country : registered in
+AirTransportCompany "1" ..> "1" Country : located in
 
 @enduml
