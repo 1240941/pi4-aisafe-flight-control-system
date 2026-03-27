@@ -29,6 +29,19 @@
 
 		<sonar.jacoco.reportPaths>target/jacoco.exec</sonar.jacoco.reportPaths>
 		<sonar.exclusions>src/main/java/**/*/package-info.java</sonar.exclusions>
+
+		<!-- Lombok 1.18.30 breaks on JDK 23+ (javac TypeTag); keep aligned with compiler plugin path -->
+		<lombok.version>1.18.38</lombok.version>
+
+		<!-- 0.8.14+ supports JDK 25 class files (v69); older JaCoCo throws IllegalClassFormatException on JDK 25+ -->
+		<jacoco.version>0.8.14</jacoco.version>
+		<!--
+		  JaCoCo 90% line coverage on exemplo.core (domain + application): jacoco:check on verify.
+		  Sprint 1: leave true (exemplo code only; gate not required yet).
+		  Sprint 2: set to false to enforce 90% once your own domain/application code is in scope.
+		  Override without editing POM: mvn verify -DskipCoverageGate=false
+		-->
+		<skipCoverageGate>true</skipCoverageGate>
 	</properties>
 	<modules>
 		<module>exemplo.app.backoffice.console</module>
@@ -38,7 +51,7 @@
 		<module>exemplo.app.bootstrap</module>
 		<module>exemplo.bootstrappers</module>
 		<module>exemplo.core</module>
-		<module>exemplo.dsl</module>
+		<!-- <module>exemplo.dsl</module> add when LPROG DSL module exists in repo -->
 		<module>exemplo.infrastructure.application</module>
 		<module>exemplo.persistence.impl</module>
 	</modules>
@@ -102,7 +115,7 @@
 		<dependency>
 			<groupId>org.projectlombok</groupId>
 			<artifactId>lombok</artifactId>
-			<version>1.18.30</version>
+			<version>${lombok.version}</version>
 			<scope>provided</scope>
 		</dependency>
 	</dependencies>
@@ -130,6 +143,9 @@
 				<groupId>org.codehaus.mojo</groupId>
 				<artifactId>versions-maven-plugin</artifactId>
 				<version>2.16.2</version>
+				<configuration>
+					<generateBackupPoms>false</generateBackupPoms>
+				</configuration>
 			</plugin>
 			<!-- test coverage -->
 			<plugin>
@@ -151,7 +167,7 @@
 			<plugin>
 				<groupId>org.jacoco</groupId>
 				<artifactId>jacoco-maven-plugin</artifactId>
-				<version>0.8.11</version>
+				<version>${jacoco.version}</version>
 				<executions>
 					<execution>
 						<id>prepare-agent</id>
@@ -159,7 +175,24 @@
 							<goal>prepare-agent</goal>
 						</goals>
 					</execution>
+					<execution>
+						<id>report</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>report</goal>
+						</goals>
+					</execution>
 				</executions>
+			</plugin>
+
+			<!-- Mockito on JDK 23+ needs Byte Buddy experimental; keep ${argLine} for JaCoCo agent -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<version>3.5.4</version>
+				<configuration>
+					<argLine>${argLine} -Dnet.bytebuddy.experimental=true</argLine>
+				</configuration>
 			</plugin>
 
 			<!-- lombok -->
@@ -173,18 +206,9 @@
 						<path>
 							<groupId>org.projectlombok</groupId>
 							<artifactId>lombok</artifactId>
-							<version>1.18.30</version>
+							<version>${lombok.version}</version>
 						</path>
 					</annotationProcessorPaths>
-				</configuration>
-			</plugin>
-			<!-- dependency version -->
-			<plugin>
-				<groupId>org.codehaus.mojo</groupId>
-				<artifactId>versions-maven-plugin</artifactId>
-				<version>2.16.2</version>
-				<configuration>
-					<generateBackupPoms>false</generateBackupPoms>
 				</configuration>
 			</plugin>
 
@@ -232,4 +256,17 @@
 			</plugin>
 		</plugins>
 	</build>
+
+	<!-- JDK 23+: javac defaults broke Lombok; proc=full restores annotation processing. Profile inactive on JDK 21 (CI). -->
+	<profiles>
+		<profile>
+			<id>jdk-23plus-lombok-proc</id>
+			<activation>
+				<jdk>[23,)</jdk>
+			</activation>
+			<properties>
+				<maven.compiler.proc>full</maven.compiler.proc>
+			</properties>
+		</profile>
+	</profiles>
 </project>
