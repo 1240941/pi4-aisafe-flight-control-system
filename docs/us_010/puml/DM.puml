@@ -2,7 +2,7 @@
 skinparam style strictuml
 hide empty members
 
-package "Backoffice & Configuration Context" <<Bounded Context>> {
+package "AircraftModel Aggregate" <<Aggregate>> {
     class AircraftModel <<Aggregate Root>> {
         + modelID: String <<unique>>
         + type: AircraftType
@@ -14,14 +14,32 @@ package "Backoffice & Configuration Context" <<Bounded Context>> {
         + serviceCeiling: Double
         + cruiseSpeed: Double
     }
+    class CertifiedEngine <<Entity>> {
+        + engineModelId: EngineModelId
+    }
+    AircraftModel "1" *-- "1..*" CertifiedEngine : certified engines
+}
+
+package "EngineModel Aggregate" <<Aggregate>> {
     class EngineModel <<Aggregate Root>> {
         + name: String
+        + manufacturer: String
         + type: EngineType
         + power: Double
         + fuelType: String
         + efficiency: Double
     }
-    class Airport <<Aggregate Root>> {
+}
+
+CertifiedEngine "1" ..> "1" EngineModel : engineModelId
+
+package "Airspace Configuration Aggregate" <<Aggregate>> {
+    class AirControlArea <<Aggregate Root>> {
+        + areaCode: String <<unique>>
+        + geographicBoundaries: Polygon
+        + minFuelAtArrival: Double
+    }
+    class Airport <<Entity>> {
         + name: String
         + town: String
         + country: String
@@ -30,23 +48,10 @@ package "Backoffice & Configuration Context" <<Bounded Context>> {
         + coordinates: GeoCoordinates
         + altitude: Double
     }
-    class AirControlArea <<Aggregate Root>> {
-        + areaCode: String <<unique>>
-        + geographicBoundaries: Polygon
-        + minFuelAtArrival: Double
-    }
-    class Maker <<Value Object>> {
-        + name: String
-        + country: String
-    }
-
-    AircraftModel "*" --> "1" Maker : manufactured by
-    EngineModel "*" --> "1" Maker : manufactured by
-    AircraftModel "1" --> "1..*" EngineModel : certified engines (refs by aggregate id)
-    Airport "*" --> "1" AirControlArea : belongs to
+    AirControlArea "1" *-- "*" Airport
 }
 
-package "User & Human Resources Context" <<Bounded Context>> {
+package "User Identity Aggregate" <<Aggregate>> {
     class User <<Aggregate Root>> {
         + email: String <<unique>>
         + name: String
@@ -58,96 +63,106 @@ package "User & Human Resources Context" <<Bounded Context>> {
     class Role <<Value Object>> {
         + designation: String
     }
-
     User "1" *-- "1..*" Role
 }
 
-package "Airline Operations Context" <<Bounded Context>> {
+package "AirTransportCompany Aggregate" <<Aggregate>> {
     class AirTransportCompany <<Aggregate Root>> {
         + name: String
         + iataCode: String <<unique>>
         + icaoCode: String <<unique>>
     }
-    class Collaborator <<Entity>> {
+    class CompanyCollaborator <<Entity>> {
         + corporateEmail: String
         + position: String
     }
     class Pilot <<Entity>> {
-        + certifications: List<AircraftModelID>
+        + userId: UserId
     }
     class FleetAircraft <<Entity>> {
         + registration: String <<unique>>
+        + modelId: AircraftModelId
         + cabinConfiguration: Map<SeatClass, Integer>
         + flightCrewCount: Integer
         + operationalStatus: Status
     }
-    class FlightRoute <<Aggregate Root>> {
+    class FlightRoute <<Entity>> {
         + routeName: String <<unique>> (e.g., TP123)
         + status: RouteStatus
+        + departureAirportId: AirportId
+        + arrivalAirportId: AirportId
     }
-
-    AirTransportCompany "1" *-- "*" FleetAircraft : owns
-    AirTransportCompany "1" *-- "*" FlightRoute : defines
-    AirTransportCompany "1" *-- "*" Collaborator : employs
-    AirTransportCompany "1" *-- "*" Pilot : roster
-    Collaborator "1" ..> "1" User : identity (UserId, other BC)
-    Pilot "1" ..> "1" User : identity (UserId, other BC)
-    FlightRoute "*" --> "1" Airport : departure
-    FlightRoute "*" --> "1" Airport : arrival
-}
-
-package "Flight Management & Simulation Context" <<Bounded Context>> {
-    class Flight <<Aggregate Root>> {
+    class Flight <<Entity>> {
         + flightDesignator: String <<unique>>
         + type: FlightType (Regular/Charter)
         + schedule: FlightSchedule
+        + routeId: FlightRouteId
     }
     class FlightPlan <<Entity>> {
-        + date: DateTime
+        + planId: String <<unique>>
+        + departureDateTime: DateTime
+        + scheduledArrival: DateTime
         + status: PlanStatus (Draft/Validated)
-        + routeId: FlightRouteId
         + aircraftId: FleetAircraftId
         + pilotId: PilotId
     }
-    class Leg <<Entity>> {
-        + sequenceNumber: Integer
-        + fuelLoad: Double
-        + departureDateTime: DateTime
-        + arrivalDateTime: DateTime
-    }
-    class Segment <<Entity>> {
-        + start: GeoCoordinates
-        + end: GeoCoordinates
-        + allowedAltitudeSlots: List<AltitudeSlot>
-        + widthPerAltitudeSlot: Double
-        + windDirection: Double
-        + windSpeed: Double
+
+    AirTransportCompany "1" *-- "*" CompanyCollaborator : employs
+    AirTransportCompany "1" *-- "*" Pilot : roster
+    AirTransportCompany "1" *-- "*" FleetAircraft : owns
+    AirTransportCompany "1" *-- "*" FlightRoute : defines
+    AirTransportCompany "1" *-- "*" Flight : schedules
+    Flight "1" *-- "1..*" FlightPlan
+}
+
+CompanyCollaborator "1" ..> "1" User : identity (UserId, other BC)
+Pilot "1" ..> "1" User : identity (UserId, other BC)
+Pilot "1" ..> "*" AircraftModel : certifications (by ID)
+FleetAircraft "1" ..> "1" AircraftModel : modelId
+FlightRoute "1" ..> "1" Airport : departureAirportId
+FlightRoute "1" ..> "1" Airport : arrivalAirportId
+
+package "SimulationExecution Aggregate" <<Aggregate>> {
+    class SimulationRequest <<Aggregate Root>> {
+        + requestId: String <<unique>>
+        + areaId: AirControlAreaId
+        + startTime: DateTime
+        + endTime: DateTime
+        + includedFlightIds: List<FlightId>
+        + safetyThreshold: Double
+        + performanceSettings: String
     }
     class SimulationReport <<Entity>> {
         + result: ValidationStatus
-        + safetyViolations: List<Violation>
-        + plannedPathValidity: ValidationStatus
-        + altitudeCompliance: ValidationStatus
-        + fuelRegulatoryCompliance: ValidationStatus
+        + safetyViolations: List<SafetyViolation>
+        + totalFlights: Integer
+        + validationResult: ValidationStatus
         + storedReportFilePath: String
     }
-
-    Flight "1" *-- "1..*" FlightPlan
-    FlightPlan "1" *-- "1..*" Leg
-    Leg "1" *-- "1..*" Segment
-    SimulationReport "1" -- "1" FlightPlan : validates
-    Leg "*" --> "1" Airport : departure
-    Leg "*" --> "1" Airport : arrival
+    class SafetyViolation <<Value Object>> {
+        + timestamp: DateTime
+        + position: GeoCoordinates
+        + velocityVector: String
+        + severity: String
+    }
+    SimulationRequest "1" *-- "0..1" SimulationReport : produces
+    SimulationReport "1" *-- "*" SafetyViolation
 }
 
-package "Weather Context" <<Bounded Context>> {
+SimulationReport "1" ..> "1" FlightPlan : validates
+SimulationRequest "1" ..> "1" AirControlArea : areaId
+
+package "WeatherData Aggregate" <<Aggregate>> {
     class WeatherData <<Aggregate Root>> {
         + windDirection: Double
         + windSpeed: Double
         + timestamp: DateTime
+        + airControlAreaId: AirControlAreaId
+        + observedAt: GeoCoordinates
+        + altitudeLayer: Double
     }
-
-    WeatherData "*" --> "1" AirControlArea : observed in
 }
+
+WeatherData "1" ..> "1" AirControlArea : airControlAreaId
 
 @enduml

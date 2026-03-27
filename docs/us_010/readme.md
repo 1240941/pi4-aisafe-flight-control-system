@@ -1,61 +1,58 @@
-# US010 - Domain Model Invariants
+# US010 - Domain Model Notes
 
-This document lists the main invariants associated with the current domain model (`puml/DM.puml`).
+This document summarizes the invariants and modeling decisions reflected in `puml/DM.puml`.
 
-## Backoffice & Configuration Context
+## Modeling Scope
 
-### AircraftModel
+- The model is requirements-first and focuses on concepts explicitly needed by the backlog and domain description.
+- Forum clarifications were applied only when they add business meaning.
+- `Leg` and `Segment` were intentionally removed from the core DDD model, following customer guidance.
+- Simulation remains represented in the domain because the system must send inputs and receive/store results.
+
+## Aggregate Design Decisions
+
+- One aggregate root per aggregate box in `DM.puml`.
+- Cross-aggregate references use identity (IDs), not deep object traversal.
+- Related data with common lifecycle/invariants is grouped in the same aggregate.
+
+## Core Invariants by Aggregate
+
+### AircraftModel Aggregate
 
 - `modelID` is unique.
-- An aircraft model must have at least one certified engine model.
-- Certified engine type must be compatible with the model motorization.
+- An aircraft model has one or more certified engine references.
+- Certified engine references must point to existing `EngineModel` entries.
 
-### EngineModel
+### EngineModel Aggregate
 
-- Combination `(name, maker)` is unique.
+- Engine model identity is unique by business key (name/manufacturer).
 
-### Airport
+### Airspace Configuration Aggregate
 
-- `iataCode` and `icaoCode` are globally unique.
-- An airport belongs to exactly one `AirControlArea`.
+- `AirControlArea.areaCode` is unique.
+- Each airport belongs to exactly one `AirControlArea` aggregate instance.
+- `Airport.iataCode` and `Airport.icaoCode` are globally unique.
 
-## Airline Operations Context
+### User Identity Aggregate
 
-### AirTransportCompany
+- `User.email` is unique.
+- User roles are part of the same user aggregate and govern system access.
 
-- `iataCode` and `icaoCode` are unique.
+### AirTransportCompany Aggregate
 
-### FlightRoute
+- Company IATA/ICAO codes are unique.
+- `FleetAircraft.registration` is unique.
+- A route is owned by a company and identified by a unique route name (e.g., `TP123`).
+- Route endpoints are airport identities (`departureAirportId`, `arrivalAirportId`).
+- `Route 1:N Flight` and `Flight 1:N FlightPlan`.
 
-- `routeName` is unique.
-- A route cannot be deactivated if there are planned flights after the deactivation date.
+### SimulationExecution Aggregate
 
-### FleetAircraft
+- A simulation request has at most one produced report in the aggregate lifecycle.
+- Simulation report stores validation result and safety violations.
+- Report data is persisted for traceability.
 
-- `registration` is unique.
-- Total seats cannot exceed model capacity.
-- Retired aircraft cannot be used for new flight plans.
+### WeatherData Aggregate
 
-### Pilot
-
-- A pilot is a system user.
-- A pilot is certified for one or more aircraft models.
-- A pilot cannot be made inactive while assigned to flight plans.
-
-## Flight Management & Simulation Context
-
-### FlightPlan
-
-- Pilot must belong to the route company.
-- Status starts as `Draft` and changes to `Validated` only after successful validation.
-
-### Leg
-
-- Each leg has exactly one departure and one arrival airport.
-- Fuel load must be strictly positive.
-- For leg `n` and `n+1`, arrival airport/time of `n` must match and precede departure airport/time of `n+1`.
-
-### Segment
-
-- Segment start and end coordinates must be different.
-- Numeric values (altitudes, widths, wind speed) must be positive.
+- Weather data is always associated with an air control area (`airControlAreaId`).
+- Weather can vary by location and altitude (`observedAt`, `altitudeLayer`).
