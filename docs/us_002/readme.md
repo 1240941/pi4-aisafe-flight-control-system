@@ -25,6 +25,10 @@ US002 requires using the defined GitHub repository and setting up tooling that s
 
 ## 5. Next Improvements
 
-- Add CI workflow documentation and automation artifacts (US004).
 - Add execution/deployment scripts and related docs (US005).
+
+## 6. CI (US004)
+
+- Continuous integration is documented under [`us_004`](../us_004/readme.md).
+- The workflow file is `.github/workflows/maven.yml`.
 - Maintain weekly meeting records with delivered content and next goals.
