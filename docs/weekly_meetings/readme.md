@@ -41,3 +41,32 @@ Each week must include:
 
 ---
 
+## Week 2 (30/03)
+
+### Contents Added This Week
+
+- **`US001` (progress)**:
+  - Technical constraints documentation was added and the project structure is reflected in the root `readme.md` for easier navigation.
+- **`US003` (completed)**:
+  - Maven reactor setup and user-story documentation were finalized; the readme was refined where needed (including issue references).
+- **`US004` (completed)**:
+  - Continuous integration was delivered via GitHub Actions (`maven.yml`), together with POM and `.gitignore` fixes (including ignoring `target/`); the readme includes Virtual Machine deployment context.
+- **`US010` (progress)**:
+  - The domain model was extended (`AircraftModel` and scaffolding for further aggregates); PlantUML, SVG exports, and readme were updated through iterations on simulation / `SimulationReport`, followed by simplification of the simulation portion of the model.
+- **`US011` (progress)**:
+  - Aggregate justification document (`docs/us_011/readme.md`) was started: structure and **AircraftModel** scenario (invariant, diagram, explanation) are in place; most other aggregates still have empty placeholders (scenario, invariant, diagram, explanation).
+- **Team process**:
+  - Weekly meetings log was added under `docs/weekly_meetings/` and the project `readme.md` was updated alongside the deliverables above.
+
+### Goals for Next Week
+
+- **Finish `US001`**:
+  - Finalize technical constraints documentation with explicit compliance evidence and review as a team.
+- **Finish `US005`**:
+  - Add and document build/run/deploy scripts for Unix-compatible environments and smoke-test them once.
+- **Finish `US010`**:
+  - Freeze the domain model for the sprint: align `DM.puml`, SVG, and readme with the latest decisions and confirm traceability to the backlog.
+- **Finish `US011`**:
+  - Complete aggregate justification for every aggregate listed in `docs/us_011/readme.md`: write scenario, invariant, diagram reference (SVG or equivalent), and explanation for each, consistent with `docs/us_010/puml/DM.puml`.
+
+---
