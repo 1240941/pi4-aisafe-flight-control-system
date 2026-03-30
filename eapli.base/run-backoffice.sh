@@ -1,8 +1,15 @@
 #!/usr/bin/env bash
+set -euo pipefail
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
+VER=1.4.0-SNAPSHOT
+MOD=exemplo.app.backoffice.console
+JAR="$SCRIPT_DIR/$MOD/target/${MOD}-${VER}.jar"
+MAIN=eapli.exemplo.app.backoffice.console.ExemploBackoffice
 
-#REM set the class path,
-#REM assumes the build was executed with maven copy-dependencies
-export BASE_CP=exemplo.app.backoffice.console/target/exemplo.app.backoffice.console-1.4.0-SNAPSHOT.jar:exemplo.app.backoffice.console/target/dependency/*;
+if [[ ! -f "$JAR" ]]; then
+  echo "Missing $JAR — run ./build-all.sh from $(pwd) first." >&2
+  exit 1
+fi
 
-#REM call the java VM, e.g,
-java -cp $BASE_CP eapli.exemplo.app.backoffice.console.ExemploBackoffice
+exec java -cp "${JAR}:${SCRIPT_DIR}/${MOD}/target/dependency/*" "$MAIN" "$@"

@@ -1,5 +1,17 @@
 #!/usr/bin/env bash
-ECHO OFF
-ECHO make sure JAVA_HOME is set to JDK folder
-ECHO make sure maven is on the system PATH
-mvn $1 package dependency:copy-dependencies surefire-report:report -Daggregate=true checkstyle:checkstyle-aggregate 
+# Package all modules and copy runtime dependencies (required by run-*.sh).
+# Usage: ./build-all.sh           — incremental build
+#        ./build-all.sh clean     — clean, then package + copy-dependencies
+set -euo pipefail
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
+
+MVN_ARGS=()
+if [[ "${1:-}" == "clean" ]]; then
+  MVN_ARGS+=(clean)
+  shift
+fi
+
+mvn -B "${MVN_ARGS[@]}" package dependency:copy-dependencies \
+  "-Dmaven.javadoc.skip=true" \
+  "$@"
