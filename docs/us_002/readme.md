@@ -25,7 +25,7 @@ US002 requires using the defined GitHub repository and setting up tooling that s
 
 ## 5. Next Improvements
 
-- Add execution/deployment scripts and related docs (US005).
+- Keep script paths and Maven module names in sync when the reactor changes (see **`US005`**).
 
 ## 6. CI (US004)
 

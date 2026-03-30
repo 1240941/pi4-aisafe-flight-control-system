@@ -15,15 +15,32 @@ See: [Planning and Technical Documentation](docs/readme.md)
 
 ## 3. How to Build
 
-*To Do*
+From the repository root:
+
+```bash
+cd eapli.base
+./build-all.sh
+```
+
+On Windows, use `build-all.bat` instead. For a full check matching CI (tests, JaCoCo rules where configured), use `./quickbuild.sh` or `quickbuild.bat`. See [`docs/us_005/readme.md`](docs/us_005/readme.md).
 
 ## 4. How to Execute Tests
 
-*To Do*
+```bash
+cd eapli.base
+mvn -B verify
+```
+
+Or `./quickbuild.sh` / `quickbuild.bat`, which runs `verify` and refreshes `target/dependency/` for the console scripts.
 
 ## 5. How to Run
 
-*To Do*
+After a successful `build-all` (or `quickbuild`), from `eapli.base`:
+
+- **Linux / macOS / WSL:** `./run-backoffice.sh`, `./run-user.sh`, `./run-other.sh`, or `./run-bootstrap.sh`
+- **Windows:** `run-backoffice.bat`, `run-user.bat`, etc.
+
+Details and validation steps: [`docs/us_005/readme.md`](docs/us_005/readme.md).
 
 ## 6. How to Install/Deploy into Another Machine (or Virtual Machine)
 
@@ -45,7 +62,7 @@ Deployment is intended to work on a **Unix-like** environment (Linux VM, bare-me
 
 4. **Configure runtime** if needed: copy or adjust `application.properties` (and any datasource or persistence settings) for the environment you are deploying to, following the same conventions used in development.
 
-5. **Run** the desired application(s) with `java -jar` or the project’s run scripts (see `eapli.base/README.md` for module-specific scripts such as backoffice or user console), depending on which component you are deploying.
+5. **Run** the desired application(s) with the run scripts in `eapli.base` (see [`docs/us_005/readme.md`](docs/us_005/readme.md) and `eapli.base/README.md`), depending on which component you are deploying.
 
 Using a **virtual machine** is the same process: provision a Linux VM (e.g. Ubuntu Server), install the prerequisites, clone the repo, and run the steps above over SSH or the VM console.
 
