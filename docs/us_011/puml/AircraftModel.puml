@@ -1,20 +1,40 @@
 @startuml
+skinparam shadowing false
+skinparam monochrome true
 
 actor "Backoffice Operator" as Admin
-participant "AircraftModelController" as Ctrl
-participant "AircraftModelFactory" as Factory
-participant "AircraftModel" as Model
+participant ":AircraftModelController" as Ctrl
+participant ":AircraftModelFactory" as Factory
+participant "model:AircraftModel" as Model
+database "Repository" as Repo
 
-Admin -> Ctrl : createModel(id, maker, engines, etc.)
-Ctrl -> Factory : build(id, maker, engines, etc.)
-Factory -> Model : create(id, maker, engines)
+Admin -> Ctrl : createModel(id, maker, engineIds, ...)
+activate Ctrl
 
-activate Model
-Model -> Model : validateEngineCount(engines)
-Model --> Model : throw Exception if empty
-Model -> Model : setCertifiedEngines(engines)
-deactivate Model
-Factory --> Ctrl : aircraftModel
-Ctrl --> Admin : success
+    Ctrl -> Factory : build(id, maker, engineIds, ...)
+    activate Factory
+
+        Factory -> Model** : new(id, maker, engineIds)
+        activate Model
+
+            note over of Model
+                **INVARIANT:**
+                Must have >= 1 engine.
+                Throws Exception if empty.
+            end note
+
+            Model -> Model : validate()
+            Model --> Factory : instance
+        deactivate Model
+
+        Factory --> Ctrl : aircraftModel
+    deactivate Factory
+    Ctrl -> Repo : save(aircraftModel)
+    activate Repo
+        Repo --> Ctrl : success
+    deactivate Repo
+
+    Ctrl --> Admin : displaySuccessMessage
+deactivate Ctrl
 
 @enduml
