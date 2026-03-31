@@ -39,7 +39,10 @@ package "Airspace Configuration Aggregate" <<Aggregate>> {
         + geographicBoundaries: Polygon
         + minFuelAtArrival: Double
     }
-    class Airport <<Entity>> {
+}
+
+package "Airport Aggregate" <<Aggregate>> {
+    class Airport <<Aggregate Root>> {
         + name: String
         + town: String
         + iataCode: String <<unique>>
@@ -47,7 +50,7 @@ package "Airspace Configuration Aggregate" <<Aggregate>> {
         + coordinates: GeoCoordinates
         + altitude: Double
     }
-    AirControlArea "1" *-- "*" Airport
+    Airport "*" ..> "1" AirControlArea : airControlAreaId
 }
 
 package "Country Aggregate" <<Aggregate>> {
@@ -55,7 +58,6 @@ package "Country Aggregate" <<Aggregate>> {
         + name: String
     }
 }
-
 
 package "User Identity Aggregate" <<Aggregate>> {
     class User <<Aggregate Root>> {
@@ -80,6 +82,8 @@ package "AirTransportCompany Aggregate" <<Aggregate>> {
     }
     class Pilot <<Entity>> {
         + userId: UserId
+        + status : status
+        + certifications : List<modelID>
     }
     class Aircraft <<Entity>> {
         + registration: String <<unique>>
@@ -111,18 +115,19 @@ package "AirTransportCompany Aggregate" <<Aggregate>> {
     }
     class FlightControlOperator <<Entity>> {
             + designation: String
-        }
+    }
 
     class Collaborator <<Entity>> {
                 + designation: String
-            }
+    }
 
-    AirTransportCompany "1" *-- "*" CompanyCollaborator : employs
-    AirTransportCompany "1" *-- "*" Pilot : roster
-    AirTransportCompany "1" *-- "*" Aircraft : owns
-    AirTransportCompany "1" *-- "*" FlightRoute : defines
-    AirTransportCompany "1" *-- "*" Flight : schedules
-    Flight "1" *-- "1..*" FlightPlan
+    Aircraft "*" ..> "1" AirTransportCompany : companyId
+    FlightRoute "*" ..> "1" AirTransportCompany : companyId
+    Pilot "*" ..> "1" AirTransportCompany : companyId
+    Flight "*" ..> "1" AirTransportCompany : companyId
+    CompanyCollaborator "*" ..> "1" AirTransportCompany : companyId
+
+    FlightPlan "*" ..> "1" Flight : flightDesignator
     User "1" *-- "1..*" FlightControlOperator
     User "1" *-- "1..*" Collaborator
 }
@@ -147,7 +152,7 @@ package "WeatherData Aggregate" <<Aggregate>> {
     }
     class WeatherPerson <<Entity>> {
                 + designation: String
-            }
+    }
 }
 
 WeatherData "1" ..> "1" AirControlArea : airControlAreaId
