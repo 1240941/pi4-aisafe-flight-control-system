@@ -3,61 +3,95 @@
 **Terms, Expressions and Acronyms (TEA) must be organized alphabetically.**
 
 
-| **_TEA_** (EN) | **_TEA_** (PT) | **_Description_** (EN) |                                       
-|:---------------|:---------------|:-----------------------|
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
-|                |                |                        |
+| **_TEA_** (EN)                  | **_TEA_** (PT)              | **_Description_** (EN)                                                                                                                 |                                       
+|:--------------------------------|:----------------------------|:---------------------------------------------------------------------------------------------------------------------------------------|
+| Admin                           | ---                         | ---                                                                                                                                    |
+| Air Control Area                | Área de Controlo Aéreo      | A specific geographic division of air space managed by a flight control service to coordinate flights and avoid collisions.            |
+| Air Control Simulation          | ---                         | ---                                                                                                                                    |
+| Air Drag                        | ---                         | ---                                                                                                                                    |
+| AISafe                          | ---                         | ---                                                                                                                                    |
+| Air Safety Violations           | ---                         | ---                                                                                                                                    |
+| Air Space                       | ---                         | ---                                                                                                                                    |
+| Air Traffic Control             | ---                         | ---                                                                                                                                    |                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Air Transport Company           | Empresa de Transporte Aéreo | An entity registered in the system that owns aircraft and is responsible for registering flights and managing its collaborators.       |
+| Aircraft                        | Aeronave                    | A specific motorized commercial vehicle of a certain model, identified by a unique registration and associated with a company.         |
+| Aircraft Engine Model           | ---                         | ---                                                                                                                                    |                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Aircraft Flight Control         | ---                         | ---                                                                                                                                    |                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Aircraft Model                  | Modelo de Aeronave          | A specific design of a commercial aircraft characterized by its maker, motorization, weights (MTOW, MZFW), and performance limits.     |
+| Aircraft Type                   | Tipo de Aeronave            | The functional classification of an aircraft model, such as passenger, cargo, or mixed.                                                |
+| Airport                         | Aeroporto                   | A location characterized by a name, town, country, unique IATA/ICAO codes, coordinates, and altitude.                                  |
+| Airport Coordinates             | Coordenadas do Aeroporto    | The geographic location (latitude and longitude) that defines the exact position of an airport.                                        |
+| Altitude                        | ---                         | ---                                                                                                                                    |                                                                                                                                                                                                                                                                           
+| Backoffice Operator             | ---                         | ---                                                                                                                                    |
+| Classical Mechanics (2015)      | ---                         | ---                                                                                                                                    |
+| Collaborator                    | Colaborador                 | Any individual associated with an organization (like an air transport company or flight control entity) who interacts with the system. |
+| Collision                       | ---                         | ---                                                                                                                                    |
+| Company Collaborator            | Colaborador da Empresa      | Specifically, an Air Transport Company Collaborator (ATCC) who manages aircraft, flight routes, and pilots.                            |
+| Country                         | País                        | The nation where an airport is located or where an aircraft/engine manufacturer is based.                                              |
+| Cruise Speed                    | ---                         | ---                                                                                                                                    |
+| Day Of Week                     | Dia da Semana               | Used to define the schedule for regular flights (as opposed to specific dates used for charter flights).                               |
+| Density of Air (ρ)              | ---                         | ---                                                                                                                                    |
+| Departure Slot                  | Slot de Partida             | A specific time interval or "altitude slot" assigned for an aircraft to begin its movement or occupy a segment of the route.           |
+| Domain Specific Language (DSL)  | ---                         | ---                                                                                                                                    |
+| Drag Coefficient (Cd)           | ---                         | ---                                                                                                                                    |
+| Effect of Air Drag              | ---                         | ---                                                                                                                                    |
+| Empty Weight                    | ---                         | ---                                                                                                                                    |
+| Engine Manufacturer             | ---                         | ---                                                                                                                                    |
+| Engine Model                    | Modelo de Motor             | The specification of the motorization used by an aircraft model (e.g., turboprop, turbofan, turbojet).                                 |
+| Engine Type                     | Tipo de Motor               | The category of engine based on its propulsion technology (e.g., electric propeller, ram jet).                                         |
+| Flight                          | Voo                         | A connection between two airports, identified by a unique designator, and characterized by a type, schedule, and segments.             |
+| Flight Control                  | ---                         | ---                                                                                                                                    |
+| Flight Control Operator (FCO)   | Operador de Controlo de Voo | An actor (FCO) responsible for testing flight plans and simulating air control to ensure safety and avoid collisions.                  |
+| Flight Control Service          | ---                         | ---                                                                                                                                    |
+| Flight Control Simulation       | ---                         | ---                                                                                                                                    |
+| Flight Designator               | ---                         | ---                                                                                                                                    |
+| Flight Management               | ---                         | ---                                                                                                                                    |                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Flight Plan                     | Plano de Voo                | A formal document (often described via DSL) that details the intended path, fuel load, and altitude for a specific flight instance.    |
+| Flight Route                    | Rota de Voo                 | The planned path for a flight, consisting of one or more segments and connecting the origin to the destination airport.                |
+| Flight Simulation               | ---                         | ---                                                                                                                                    |                                                                                                                                                                                                                                                                          
+| Flight Type                     | Tipo de Voo                 | The classification of a flight, defined in the system as either "regular" or "charter".                                                |
+| Fluid Law                       | ---                         | ---                                                                                                                                    |
+| Geografic Coordinates           | Coordenadas Geográficas     | The latitude and longitude values used to define the boundaries of control areas, airport locations, and segment nodes.                |
+| H                               |                             |                                                                                                                                        |
+| IATA airport code               | ---                         | ---                                                                                                                                    |
+| ICAO airport code               | ---                         | ---                                                                                                                                    |
+| J                               |                             |                                                                                                                                        |
+| K                               |                             |                                                                                                                                        |
+| Lift                            | ---                         | ---                                                                                                                                    |
+| Lift Coefficient (Cl)           | ---                         | ---                                                                                                                                    |
+| Manufacturer                    | Fabricante                  | An entity (Maker) responsible for the design and production of aircraft or engine models.                                              |
+| Maximum Fuel Capacity (MFC)     | ---                         | ---                                                                                                                                    | 
+| Maximum Take-Off Weight (MTOW)  | ---                         | ---                                                                                                                                    |
+| Maximum Zero Fuel Weight (MZFW) | ---                         | ---                                                                                                                                    |
+| Motorization                    | ---                         | ---                                                                                                                                    |
+| Node/Junction                   | ---                         | ---                                                                                                                                    |
+| Operational Status              | Estado Operacional          | The current condition or availability of a system entity, such as a user being enabled or disabled.                                    |
+| Parallelized Simulation         | ---                         | ---                                                                                                                                    |
+| Path                            | ---                         | ---                                                                                                                                    | 
+| Periodic Skill Assessment       | ---                         | ---                                                                                                                                    |  
+| Pilot                           | Piloto                      | An actor authorized to register flight plans and interact with the system on behalf of an air transport company.                       |
+| Pilot Status                    | Estado do Piloto            | The professional or system standing of a pilot, which may be managed by company collaborators.                                         |
+| Plan Status                     | Estado do Plano             | The condition of a flight plan, such as whether it has been verified, tested, or is ready for simulation.                              |
+| Quantity of Fuel                | ---                         | ---                                                                                                                                    |
+| Rectangular Extent              | Extensão Retangular         | A geographic area defined by boundaries (often for weather data or air control) using valid coordinates.                               |
+| Regular Users                   | ---                         | ---                                                                                                                                    | 
+| Route Status                    | Estado da Rota              | The current validity or availability of a predefined flight path in the system.                                                        |
+| Safety Regulation               | ---                         | ---                                                                                                                                    |
+| Scalable System                 | ---                         | ---                                                                                                                                    |
+| Scheduled Arrival               | ---                         | ---                                                                                                                                    |
+| Seat Class                      | Classe de Lugar             | The category of seating available in an aircraft's cabin configuration (e.g., first class, economy).                                   |
+| Security                        | ---                         | ---                                                                                                                                    |
+| Segment                         | ---                         | ---                                                                                                                                    |
+| Subarea                         | ---                         | ---                                                                                                                                    |
+| T                               |                             |                                                                                                                                        |
+| User                            | Utilizador                  | A person with authenticated access to the system, identified by a unique email, name, and phone number.                                |
+| V                               |                             |                                                                                                                                        |
+| Weather Data                    | Dados Meteorológicos        | Information regarding wind direction, speed, and other atmospheric conditions used for flight simulation and planning.                 |
+| Weather Forecast                | ---                         | ---                                                                                                                                    |
+| Weather Information             | ---                         | ---                                                                                                                                    |
+| Weather Person                  | Meteorologista              | An actor responsible for registering and importing weather data from various sources into the system.                                  |
+| Weather Service                 | ---                         | ---                                                                                                                                    |
+| Wind Direction                  | ---                         | ---                                                                                                                                    |
+| Wing area                       | ---                         | ---                                                                                                                                    |
+| Y                               |                             |                                                                                                                                        |
+| Z                               |                             |                                                                                                                                        |
