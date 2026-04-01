@@ -61,4 +61,4 @@ cd eapli.base
 
 - Repository practices: **`US002`** ([`../us_002/readme.md`](../us_002/readme.md)).
 - CI parity: **`US004`** ([`../us_004/readme.md`](../us_004/readme.md)) — workflow runs `mvn -B verify` from `eapli.base`.
-- Project overview and VM context: root [`readme.md`](../../readme.md).
+- Project overview and VM context: root [`readme.md`](../../../readme.md).

@@ -5,7 +5,7 @@ This document summarizes the invariants and modeling decisions reflected in `pum
 ## Artifacts
 
 - **Class diagram (source):** [`puml/DM.puml`](puml/DM.puml) — packages are ordered **reference data → air control area → product models → airport → user → company operations → weather**, with a **cross-aggregate block** at the end; **left-to-right** layout and **orthogonal (straight-segment) lines** (`skinparam linetype ortho`). **Cross-aggregate** dependencies are **only between aggregate roots**; **entities and value objects** use **string ids** on the class with **no arrow** to a foreign aggregate. **Intra-aggregate** links (e.g. entity → its root, enum/VO usage) keep **labeled** edges where shown.
-- **Rendered export (when regenerated from PlantUML):** [`puml/dm.svg`](puml/dm.svg).
+- **Rendered export (when regenerated from PlantUML):** [`puml/dm.svg`](svg/DM.svg).
 
 ## Modeling Scope
 
