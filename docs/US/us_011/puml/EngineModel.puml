@@ -1,0 +1,42 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "Backoffice Operator" as Admin
+participant ":EngineModelController" as Ctrl
+participant ":EngineModelFactory" as Factory
+participant "engine:EngineModel" as Engine
+database "Repository" as Repo
+
+Admin -> Ctrl : createEngine(name, manufacturerId, type)
+activate Ctrl
+
+    Ctrl -> Factory : build(name, manufacturerId, type)
+    activate Factory
+
+        Factory -> Engine** : new(name, manufacturerId, type)
+        activate Engine
+
+            note over Engine
+                **INVARIANT:**
+                Must have a valid type
+                and manufacturer.
+                Throws Exception if null.
+            end note
+
+            Engine -> Engine : validate()
+            Engine --> Factory : instance
+        deactivate Engine
+
+        Factory --> Ctrl : engineModel
+    deactivate Factory
+
+    Ctrl -> Repo : save(engineModel)
+    activate Repo
+        Repo --> Ctrl : success
+    deactivate Repo
+
+    Ctrl --> Admin : displaySuccessMessage
+deactivate Ctrl
+
+@enduml

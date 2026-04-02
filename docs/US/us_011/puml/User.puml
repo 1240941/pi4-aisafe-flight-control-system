@@ -1,0 +1,44 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "Backoffice Operator" as Admin
+participant ":UserController" as Ctrl
+participant ":UserFactory" as Factory
+participant "user:User" as User
+database "Repository" as Repo
+
+Admin -> Ctrl : createUser(email, name, phone, clearanceExpiry, skillsDate)
+activate Ctrl
+
+    Ctrl -> Factory : build(email, name, phone, clearanceExpiry, skillsDate)
+    activate Factory
+
+        Factory -> User** : new(email, name, phone, clearanceExpiry, skillsDate)
+        activate User
+
+            note over User
+                **INVARIANT:**
+                Email must be unique
+                and from valid domain.
+                Clearance must be active.
+                Skills assessment <= 5 years.
+                Throws Exception if invalid.
+            end note
+
+            User -> User : validate()
+            User --> Factory : instance
+        deactivate User
+
+        Factory --> Ctrl : user
+    deactivate Factory
+
+    Ctrl -> Repo : save(user)
+    activate Repo
+        Repo --> Ctrl : success
+    deactivate Repo
+
+    Ctrl --> Admin : displaySuccessMessage
+deactivate Ctrl
+
+@enduml
