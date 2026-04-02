@@ -1,86 +1,145 @@
-# US010 - Domain Model Notes
+# US010 — Domain invariants (AISafe)
 
-This document summarizes the invariants and modeling decisions reflected in `puml/DM.puml`. If this text and the diagram disagree, **the diagram is authoritative** until both are reconciled.
+This document states **business and structural invariants** for the US010 domain model. The authoritative structural source is [`puml/DM.puml`](puml/DM.puml). A rendered diagram (when regenerated): [`svg/DM.svg`](svg/DM.svg). If this text and the diagram disagree, **reconcile them**; treat the diagram as the structural baseline until the text is updated.
 
-## Artifacts
+---
 
-- **Class diagram (source):** [`puml/DM.puml`](puml/DM.puml) — packages are ordered **reference data → air control area → product models → airport → user → company operations → weather**, with a **cross-aggregate block** at the end; **left-to-right** layout and **orthogonal (straight-segment) lines** (`skinparam linetype ortho`). **Cross-aggregate** dependencies are **only between aggregate roots**; **entities and value objects** use **string ids** on the class with **no arrow** to a foreign aggregate. **Intra-aggregate** links (e.g. entity → its root, enum/VO usage) keep **labeled** edges where shown.
-- **Rendered export (when regenerated from PlantUML):** [`puml/dm.svg`](svg/DM.svg).
+## 1. Global invariants
 
-## Modeling Scope
+**G1 — Aggregate boundary.** Each `<<Aggregate>>` package has **exactly one** `<<Aggregate Root>>`. Non-root types (`<<Entity>>`, `<<Value Object>>`, enums) live inside that boundary unless stated otherwise.
 
-- The model is requirements-first and focuses on concepts explicitly needed by the backlog and domain description.
-- Forum clarifications were applied only when they add business meaning.
-- `Leg` and `Segment` were intentionally omitted from the core DDD model, following customer guidance.
-- **Primitives on entities:** **`String`**, **`Double`**, **`Integer`**, and **calendar/clock instants as `String`** (e.g. ISO-8601) stay as **attributes**. They are **not** modeled as separate classes.
-- **Enums** and **`<<Value Object>>`** types are those shown in `DM.puml` (e.g. **`AircraftType`**, **`EngineType`**, **`GeoCoordinates`**, **`AirportCoordinates`**, **`RectangularExtent`**, **`DepartureSlot`**, **`DayOfWeek`**, company/flight enums). **`AirportCoordinates`** mirrors lat/long like **`GeoCoordinates`** but stays **inside the Airport aggregate** to avoid a root-to-foreign-VO link across boundaries.
-- **Simulation / validation output** on a flight plan is **`simulationResult : String`** on **`FlightPlan`**. There is **no** separate simulation execution aggregate in the diagram.
+**G2 — Composition vs identity.** Composition (`*--`) appears **only inside** one aggregate. Any link across aggregates is by **id** (`String` or `List<String>`) on the holding type. Lifecycle is **not** shared across those references.
 
-## Aggregate Design Decisions
+**G3 — Diagram dependencies (`..>`).** Dependencies at the end of `DM.puml` document **which id attribute** refers to which type. They are **reference-by-identity**, not composition. They do **not** mean one aggregate contains another.
 
-- **One aggregate root** per `<<Aggregate>>` package in `DM.puml`.
-- **Cross-aggregate references** use **string identities** (and associations by id), not deep object graphs.
-- **Composition** (`*--`) marks parts whose lifecycle is owned by that root; **dependency** (`..>`) marks references by id or associations **within** an aggregate or **root–root** across aggregates. **Enums** and value types also have **labeled** dependencies where they clarify the model beyond attributes alone.
-- **Between aggregates:** **only aggregate roots** may appear as the **source or target** of a cross-package association. No **entity** or **value object** may link (dependency or composition) to another aggregate’s **root** (or to its entities/VOs). Foreign references are **`String` ids** on the class only. **`Airport`** uses its own **`AirportCoordinates`** instead of **`GeoCoordinates`** from Air Control Area. **`User`** does not compose roles from other aggregates; **`Pilot`**, **`CompanyCollaborator`**, **`FlightControlOperator`**, **`Collaborator`**, and **`WeatherPerson`** hold **`userId`** with **no** diagram edge to **`User`**—that is **identity-only** coupling across boundaries (resolve **`User`** in the application layer when needed, e.g. **`UserRepository.findById(userId)`**). **`AircraftModel`** → **`EngineModel`** (roots) documents certified engine types; the root’s **`certifiedEngines`** / **`engineModelIds`** list is the in-aggregate representation (see `DM.puml`).
+**G4 — User identity.** There is **no** `CollaboratorProfile` value object. **`User.userId`** and **`User.email`** are unique. Types that carry **`userId`** reference **`User.userId`** by id **only**; the diagram does **not** draw `..>` edges to **`User`**. Display name and contact data (**`name`**, **`email`**, **`phone`**) live on **`User`** only.
 
-## Core Invariants by Aggregate
+**G5 — Collaborator identity.** **`collaboratorId`** is the **unique id of the collaborator record** in its role context (pilot, ATCC, FCO, area collaborator). It is **not** the same attribute as **`userId`**.
 
-### Manufacturer Aggregate
+**G6 — Enums.** Enums are used **only as attribute types**. They are **not** linked with composition or cross-aggregate dependencies in the diagram.
 
-- **`Manufacturer`** is the root; **`manufacturerId`** is unique; **`countryId`** → **`Country`**.
-- **`AircraftModel`** and **`EngineModel`** (separate aggregates) both reference the same **`Manufacturer`** type by **`manufacturerId`**.
+**G7 — Cross-aggregate consistency.** Invariants that span aggregates (for example, validated flight plans, airport-in-area checks) are enforced in **application services** and/or via **domain events**, not by hiding foreign aggregates inside a single root.
 
-### AircraftModel Aggregate
+**G8 — Scope.** **`Leg`** and **`Segment`** are **out of scope** for this core model (customer guidance). Requirements drive which types appear; forum clarifications below are folded into explicit invariants where they matter.
 
-- **`AircraftModel`** is the root; **`modelID`** is unique; **`manufacturerId`** → **`Manufacturer`** (cross-aggregate, root–root on the diagram); **`type`** is composed enum **`AircraftType`**.
-- Certified engine types are modeled on the root as **`certifiedEngines: List<engineModelIds>`** (see `DM.puml`). The diagram adds **`AircraftModel`** → **`EngineModel`** (root–root, edge label **`certifiedEngines (engineModelIds)`**) so the cross-boundary intent is visible **without** an entity-level arrow to **`EngineModel`**.
+---
 
-### EngineModel Aggregate
+## 2. Cross-aggregate references (id targets)
 
-- **`EngineModel`** is the root; **`name`**, **`manufacturerId`** → **`Manufacturer`** (cross-aggregate), **`type`** (**`EngineType`**).
+Each row is: **holder.attribute** → **target identity** (conceptual foreign key).
 
-### Air Control Area Aggregate
+| Holder | Attribute | Target |
+|--------|-----------|--------|
+| `Manufacturer` | `countryId` | `Country.isoCode` (as id) |
+| `Airport` | `airControlAreaId` | `AirControlArea.areaCode` (as id) |
+| `Airport` | `countryId` | `Country.isoCode` (as id) |
+| `AirTransportCompany` | `countryId` | `Country.isoCode` (as id) |
+| `AircraftModel` | `manufacturerId` | `Manufacturer.manufacturerId` |
+| `AircraftModel` | `certifiedEngineIds[]` | `EngineModel.engineModelId` |
+| `EngineModel` | `manufacturerId` | `Manufacturer.manufacturerId` |
+| `Aircraft` | `companyId` | `AirTransportCompany` (by company id as implemented) |
+| `Aircraft` | `modelId` | `AircraftModel.modelID` |
+| `Aircraft` | `countryId` | `Country.isoCode` (as id) |
+| `Pilot` | `companyId` | `AirTransportCompany` (by company id as implemented) |
+| `FlightRoute` | `companyId` | `AirTransportCompany` |
+| `FlightRoute` | `departureAirportId` / `arrivalAirportId` | `Airport` (by airport id as implemented) |
+| `Flight` | `companyId` | `AirTransportCompany` |
+| `Flight` | `routeId` | `FlightRoute.routeName` (as id) |
+| `Flight` | `aircraftId` | `Aircraft.aircraftId` |
+| `Flight` | `flightPlanIds[]` | `FlightPlan.planId` |
+| `FlightPlan` | `pilotId` | `Pilot.collaboratorId` |
+| `FlightControlOperator` / `AirControlAreaCollaborator` | `airControlAreaId` | `AirControlArea.areaCode` (as id) |
+| `WeatherData` | `airControlAreaId` | `AirControlArea.areaCode` (as id) |
+| Role entities (see §3) | `userId` | `User.userId` (no `..>` in diagram) |
 
-- **Purpose (requirements):** A **subarea** of controlled airspace (spec §3: partition for scalability and per-area coordination; flights may cross several). Tied to **US050** (unique **`areaCode`**, valid geographic extent), **US052** (airport in exactly one area), **US041** / **US043** (weather per area), and **§3.1.4** (minimum fuel at destination tied to that airport’s area).
-- **Boundary format (PO clarification):** In reality an air control area is a **polygon**; for this project it is simplified to a **rectangle**, modeled in `DM.puml` as **`RectangularExtent`**: two **`GeoCoordinates`** **`cornerOne`** and **`cornerTwo`** (**opposite corners** of the rectangle, each composed by the VO). **`AirControlArea`** composes exactly one **`RectangularExtent`** as **`geographicExtent`**. In code, treat the extent as the **axis-aligned bounding box** implied by those corners (min/max latitude and min/max longitude from the two points, in your chosen CRS)—unless you later adopt a rotated rectangle, which would need extra rules.
-- **Validation (PO clarification):** (a) **Two different air control areas must not overlap** (register/update must reject overlaps). (b) An **airport’s coordinates must lie strictly inside** the geographic boundary of its associated **`AirControlArea`** (not outside; treat boundary as you define “strictly inside” vs on-edge in implementation). (c) **Many airports** may reference the **same** area.
-- **`AirControlArea`** is the root: **`areaCode`** unique; **`geographicExtent`**: **`RectangularExtent`**; **`minFuelAtArrival`**: **`Double`** (align with flight-plan testing / **§3.1.4**).
-- **Invariant (geometry):** **`cornerOne`** and **`cornerTwo`** must be **distinct** and use **valid** coordinates; they must **not collapse** to a degenerate rectangle (e.g. same lat and lon pair). On persist, enforce **non-overlap** with existing areas and (when linking airports) **strict containment** of each airport point inside that axis-aligned box.
-- **References:** many **`Airport`** instances may point to the **same** **`AirControlArea`**; **`WeatherData`** references an area by **`airControlAreaId`** (**US041**, **US043**).
+---
 
-### Airport Aggregate
+## 3. Invariants by aggregate
 
-- **`Airport`** is its own aggregate root: **`coordinates`** is composed **`AirportCoordinates`** (**`latitude`** / **`longitude`**), not a reference to **`GeoCoordinates`** from another aggregate; **`airControlAreaId`** → **`AirControlArea`** (root–root on the diagram): **exactly one** area per airport; **many** airports may share the **same** area (**PO**). When assigning or changing **`airControlAreaId`**, validate that the airport point falls **strictly inside** that area’s rectangle (**PO**). IATA/ICAO codes are unique **`String`** values; the diagram also shows **`Airport`** → **`Country`** (**`located in`**).
-- **Inbound references:** other aggregates (e.g. **`FlightRoute`** in the Air Transport Company aggregate) refer to **`Airport`** **only** by **`String`** ids (**`departureAirportId`**, **`arrivalAirportId`**), with **no** entity-to-**`Airport`** arrow.
+### 3.1 Country
 
-### Country Aggregate
+- **C1.** `Country` is the root. **`isoCode`** is globally unique; it is the natural key used wherever **`countryId`** appears.
 
-- **`Country`** is the root. On the diagram, **`Airport`**, **`AirTransportCompany`**, and **`Manufacturer`** (roots) link to **`Country`** where country placement applies. **`Aircraft`** carries **`countryId`** (**`String`**, registration country) **without** a cross-aggregate arrow to **`Country`**.
+### 3.2 Manufacturer
 
-### User Identity Aggregate
+- **M1.** `Manufacturer` is the root. **`manufacturerId`** is globally unique.
+- **M2.** **`countryId`** must reference an existing **`Country`**.
 
-- **`User`** is the root; **`email`** is unique; other fields as on the diagram (**`String`** dates where shown).
-- **`Pilot`**, **`CompanyCollaborator`**, **`FlightControlOperator`**, **`Collaborator`**, and **`WeatherPerson`** (in other aggregates) store **`userId`** (**`String`**) for **identity only**—there is **no** UML dependency to **`User`**, by the same cross-aggregate rule. That is **appropriate for DDD**: aggregates reference each other by **id**, not by navigable object graphs. **`User`** does not compose those roles across boundaries; enforce clearance, deactivation, and orphan **`userId`** values in **application services** or **domain policies** when you harden the model.
+### 3.3 Air Control Area
 
-### AirTransportCompany Aggregate
+- **A1.** `AirControlArea` is the root. **`areaCode`** is globally unique.
+- **A2.** **`geographicExtent`** composes exactly one **`RectangularExtent`** (value object).
+- **A3 — Rectangle.** `RectangularExtent` composes two **`GeoCoordinates`**: **`cornerOne`**, **`cornerTwo`**. Corners must be **distinct**, lat/long valid, and define a **non-degenerate** rectangle. For the product simplification, the extent is the **axis-aligned** box from min/max of the two corners in the chosen CRS.
+- **A4.** **`minFuelAtArrival`** is a non-composed attribute on the root.
+- **A5 — FCO and area collaborators.** `FlightControlOperator` and `AirControlAreaCollaborator` each have unique **`collaboratorId`**, **`userId`** (→ **`User.userId`**), **`position`**, and **`airControlAreaId`** referencing the **same aggregate’s** `AirControlArea` (by id). Former FCO “designation” is represented as **`position`** for a uniform shape.
 
-- **`AirTransportCompany`** is the root; company **IATA/ICAO** codes are unique.
-- **`Aircraft`** (fleet): **`registration`** unique; **`modelId`** (**`String`**, **`AircraftModel`**) and **`countryId`** (**`String`**, **`Country`**) with **no** cross-aggregate arrows to those roots. **`cabinConfiguration`** is **`Map<SeatClass, Integer>`**; **`flightCrewCount`** is **`Integer`**; **`operationalStatus`** is enum **`OperationalStatus`**.
-- **`Pilot`**: **`pilotId`** / **`userId`** as **`String`**; **`status`** enum **`PilotStatus`**; **`certifications`** as **`List<String>`** (e.g. aircraft model ids).
-- **`CompanyCollaborator`**, **`FlightControlOperator`**, **`Collaborator`**: collaborator-style entities; **`CompanyCollaborator`**, **`FlightControlOperator`**, and **`Collaborator`** include **`userId`** (**`String`**) like **`Pilot`**, without a diagram link to **`User`**.
-- **`FlightRoute`**: unique **`routeName`**; **`status`** enum **`RouteStatus`**; **`departureAirportId`** / **`arrivalAirportId`** (**`String`**, **`Airport`**) without a cross-aggregate arrow to **`Airport`**.
-- **`Flight`**: **`type`** enum **`FlightType`**; **`1..*`** composed **`DepartureSlot`** value objects (**`DayOfWeek`** + hour/minute **`Integer`**) for recurring departure times—no separate “schedule” aggregate object; **`routeId`** as **`String`**.
-- **`FlightPlan`**: unique **`planId`**; **`departureDateTime`** / **`scheduledArrival`** as **`String`**; **`status`** enum **`PlanStatus`**; **`aircraftId`** / **`pilotId`** as **`String`**; **`simulationResult`** as above. On the diagram, **`FlightPlan`** → **`Flight`** is **intra-aggregate** (labeled **`flightDesignator`** on the edge—the plan ties to a flight; align the attribute name with your API if you standardize on **`flightDesignator`** vs a separate FK name).
+### 3.4 AircraftModel
 
-### WeatherData Aggregate
+- **AM1.** `AircraftModel` is the root. **`modelID`** is globally unique.
+- **AM2.** **`manufacturerId`** references **`Manufacturer`**. **`type`** is **`AircraftType`**.
+- **AM3.** **`certifiedEngineIds`** is a list of **`EngineModel.engineModelId`** values (each reference valid).
 
-- **Modeled attributes (backlog / spec only):** **`WeatherData`** keeps only what **US041**, **US042**, **US043**, and **§3.2** give grounds for—no extra audit ids, altitude layers, or optional sample coordinates. Persistence may still use a **technical primary key** outside this conceptual model if the ORM needs one.
-- **`airControlAreaId`** (**`String`** → **`AirControlArea`**): **US041** (weather for a **specific** air control area), **US043** (consult by area).
-- **`observationDate`** (**`String`**, e.g. ISO-8601 date): **US043** (consult **in a given day** and in a specific area).
-- **`dataSourceId`** (**`String`**): **US042** (data from **multiple** external weather service **providers**; distinguish source per record).
-- **`windDirectionDegrees`** / **`windSpeedMetersPerSecond`** (**`Double`**): **§3.2** (*Segments*): wind **direction (angle relative to North)** and **speed (m/s)**.
-- **`WeatherPerson`**: **`designation`**; **`userId`** (**`String`**, **`User`**) for an authenticated **Weather Person** per **US030**/**US044**, with **no** cross-aggregate arrow to **`User`**.
+### 3.5 EngineModel
 
-## Related Documentation
+- **E1.** `EngineModel` is the root. **`engineModelId`** is globally unique.
+- **E2.** **`manufacturerId`** references **`Manufacturer`**. **`type`** is **`EngineType`**.
 
-- Aggregate-level **scenarios and invariant narratives:** [`../us_011/readme.md`](../us_011/readme.md) (should stay consistent with this model).
+### 3.6 Airport
+
+- **AP1.** `Airport` is the root. **`iataCode`** and **`icaoCode`** are each globally unique.
+- **AP2.** **`coordinates`** composes exactly one **`AirportCoordinates`** value object.
+- **AP3.** **`airControlAreaId`** and **`countryId`** are string references only. **Business rule (PO):** an airport belongs to **exactly one** control area; its point must lie **strictly inside** that area’s rectangle — validate outside this aggregate’s single transaction.
+
+### 3.7 User Identity
+
+- **U1.** `User` is the root. **`userId`** and **`email`** are globally unique.
+- **U2.** **`name`**, **`phone`**, **`securityClearanceExpiry`**, **`skillsAssessmentDate`** are attributes of the root only (no duplicate profile value object elsewhere).
+
+### 3.8 Air Transport Company
+
+- **ATC1.** `AirTransportCompany` is the root. **`iataCode`** and **`icaoCode`** are globally unique. **`countryId`** references **`Country`**.
+- **ATC2.** The root composes zero or more **`AirTransportCompanyCollaborator`** (**ATCC**) entities via **`companyCollaborators`**.
+- **ATC3 — ATCC.** Each collaborator has unique **`collaboratorId`**, **`userId`** (→ **`User.userId`**), and **`position`**.
+
+### 3.9 Pilot
+
+- **P1.** `Pilot` is the root. **`collaboratorId`** is globally unique.
+- **P2.** **`userId`** → **`User.userId`**. **`position`** is role-specific. **`companyId`** → **`AirTransportCompany`**.
+- **P3.** **`status`** is **`PilotStatus`**. **`certifiedAircraftModelIds`** lists **`AircraftModel.modelID`** values (US075 alignment).
+
+### 3.10 Aircraft
+
+- **AC1.** `Aircraft` is the root. **`aircraftId`** and **`registration`** are globally unique.
+- **AC2.** **`companyId`**, **`modelId`**, **`countryId`** reference the aggregates in §2.
+- **AC3.** **`cabinConfiguration`** maps **`SeatClass`** to counts. **`operationalStatus`** is **`OperationalStatus`**. **`flightCrewCount`** is an integer attribute.
+
+### 3.11 Flight route
+
+- **FR1.** `FlightRoute` is the root. **`routeName`** is globally unique.
+- **FR2.** **`companyId`**, **`departureAirportId`**, **`arrivalAirportId`** reference §2. **`status`** is **`RouteStatus`**.
+- **FR3 — Not owning plans.** **`FlightRoute`** does **not** aggregate **`FlightPlan`**. **`Flight`** carries **`routeId`**; plans are separate roots (forum / PO clarification vs US080 misread).
+
+### 3.12 Flight
+
+- **F1.** `Flight` is the root. **`flightDesignator`** is globally unique.
+- **F2.** **`companyId`**, **`routeId`**, **`aircraftId`** reference §2. **`type`** is **`FlightType`**. Schedule/load attributes are as in `DM.puml`.
+- **F3 — Departure slots.** The root composes **one or more** **`DepartureSlot`** value objects (**`dayOfWeek`**: **`DayOfWeek`**, **`departureTime`**).
+- **F4 — Flight plans.** **`flightPlanIds`** lists **`FlightPlan.planId`** values. **Cross-aggregate:** **at most one** referenced plan may be **`VALIDATED`** for the same **`flightDesignator`** at a time; **`FlightPlan.flightDesignator`** must **align** with **`Flight.flightDesignator`** for traceability. Do **not** model a second diagram edge **`FlightPlan` → `Flight`** for that correlation.
+- **F5 — DDD shape of plan.** Backlog “value object” wording for a plan does not change the model: **`FlightPlan`** is an **entity / aggregate root** because it has **`planId`** and a lifecycle (draft → validated, resubmissions). Immutability-by-version may still apply **inside** the **`FlightPlan`** aggregate.
+
+### 3.13 Flight plan
+
+- **FP1.** `FlightPlan` is the root. **`planId`** is globally unique.
+- **FP2.** **`flightDesignator`** correlates with **`Flight.flightDesignator`** (see **F4**). **`fuelLoad`**, **`status`** (**`PlanStatus`**), **`pilotId`** (→ **`Pilot.collaboratorId`**), and **`simulationResult`** are root attributes.
+- **FP3 — Pilot reference.** **`pilotId`** must reference a **`Pilot`** root by **`collaboratorId`**, not a non-root entity of another aggregate.
+
+### 3.14 Weather data
+
+- **W1.** `WeatherData` is the root. **`airControlAreaId`** references **`AirControlArea`**. Other attributes are as in `DM.puml`.
+- **W2.** The root composes exactly one **`WeatherPerson`** (**`observer`**): **`designation`**, **`userId`** (→ **`User.userId`**). Prefer **domain behavior** on this aggregate so **`WeatherPerson`** is not only a data bag.
+
+---
+
+## 4. Related documentation
+
+- Scenarios and narrative consistency: [`US011 readme`](../us_011/readme.md).
