@@ -7,6 +7,7 @@ title AISafe domain model (DDD aggregates)
 
 package "Country Aggregate" <<Aggregate>> {
     class Country <<Aggregate Root>> {
+        + isoCode: String <<unique>>
         + name: String
     }
 }
@@ -19,24 +20,38 @@ package "Manufacturer Aggregate" <<Aggregate>> {
     }
 }
 
-Manufacturer "0..*" ..> "1" Country : countryId
-
 package "Air Control Area Aggregate" <<Aggregate>> {
     class GeoCoordinates <<Value Object>> {
         + latitude: Double
         + longitude: Double
     }
+
     class RectangularExtent <<Value Object>> {
         + cornerOne: GeoCoordinates
         + cornerTwo: GeoCoordinates
     }
     RectangularExtent *-- "1" GeoCoordinates : cornerOne
     RectangularExtent *-- "1" GeoCoordinates : cornerTwo
+
     class AirControlArea <<Aggregate Root>> {
         + areaCode: String <<unique>>
         + minFuelAtArrival: Double
     }
     AirControlArea *-- "1" RectangularExtent : geographicExtent
+
+    class FlightControlOperator <<Entity>> {
+        + collaboratorId: String <<unique>>
+        + userId: String
+        + position: String
+        + airControlAreaId: String
+    }
+
+    class AirControlAreaCollaborator <<Entity>> {
+        + collaboratorId: String <<unique>>
+        + userId: String
+        + position: String
+        + airControlAreaId: String
+    }
 }
 
 package "AircraftModel Aggregate" <<Aggregate>> {
@@ -45,6 +60,7 @@ package "AircraftModel Aggregate" <<Aggregate>> {
         CARGO
         MIXED
     }
+
     class AircraftModel <<Aggregate Root>> {
         + modelID: String <<unique>>
         + manufacturerId: String
@@ -59,11 +75,8 @@ package "AircraftModel Aggregate" <<Aggregate>> {
         + wingArea: Double
         + serviceCeiling: Double
         + cruiseSpeed: Double
-        + certifiedEngines: List<engineModelIds>
+        + certifiedEngineIds: List<String>
     }
-
-    AircraftModel "1" *-- "1" AircraftType : type
-    AircraftModel "0..*" ..> "1" Manufacturer : manufacturerId
 }
 
 package "EngineModel Aggregate" <<Aggregate>> {
@@ -71,16 +84,16 @@ package "EngineModel Aggregate" <<Aggregate>> {
         TURBOPROP
         TURBOFAN
         TURBOJET
-        RAM JET
-        ELECTRIC PROPELLER
+        RAM_JET
+        ELECTRIC_PROPELLER
     }
+
     class EngineModel <<Aggregate Root>> {
+        + engineModelId: String <<unique>>
         + name: String
         + manufacturerId: String
         + type: EngineType
     }
-    EngineModel "1" *-- "1" EngineType : type
-    EngineModel "0..*" ..> "1" Manufacturer : manufacturerId
 }
 
 package "Airport Aggregate" <<Aggregate>> {
@@ -88,6 +101,7 @@ package "Airport Aggregate" <<Aggregate>> {
         + latitude: Double
         + longitude: Double
     }
+
     class Airport <<Aggregate Root>> {
         + name: String
         + town: String
@@ -95,14 +109,15 @@ package "Airport Aggregate" <<Aggregate>> {
         + icaoCode: String <<unique>>
         + altitude: Double
         + airControlAreaId: String
+        + countryId: String
     }
+
     Airport *-- "1" AirportCoordinates : coordinates
 }
 
-Airport "0..*" ..> "1" AirControlArea : airControlAreaId
-
 package "User Identity Aggregate" <<Aggregate>> {
     class User <<Aggregate Root>> {
+        + userId: String <<unique>>
         + email: String <<unique>>
         + name: String
         + phone: String
@@ -112,33 +127,84 @@ package "User Identity Aggregate" <<Aggregate>> {
 }
 
 package "AirTransportCompany Aggregate" <<Aggregate>> {
+    class AirTransportCompany <<Aggregate Root>> {
+        + name: String
+        + iataCode: String <<unique>>
+        + icaoCode: String <<unique>>
+        + countryId: String
+    }
 
+    class AirTransportCompanyCollaborator <<Entity>> {
+        + collaboratorId: String <<unique>>
+        + userId: String
+        + position: String
+    }
+
+    AirTransportCompany "1" *-- "0..*" AirTransportCompanyCollaborator : companyCollaborators
+}
+
+package "Pilot Aggregate" <<Aggregate>> {
+    enum PilotStatus {
+        ACTIVE
+        INACTIVE
+    }
+
+    class Pilot <<Aggregate Root>> {
+        + collaboratorId: String <<unique>>
+        + userId: String
+        + position: String
+        + companyId: String
+        + status: PilotStatus
+        + certifiedAircraftModelIds: List<String>
+    }
+}
+
+package "Aircraft Aggregate" <<Aggregate>> {
     enum SeatClass {
         ECONOMY
         BUSINESS
         FIRST
     }
+
     enum OperationalStatus {
         ACTIVE
         MAINTENANCE
         RETIRED
     }
-    enum PilotStatus {
-        ACTIVE
-        INACTIVE
+
+    class Aircraft <<Aggregate Root>> {
+        + aircraftId: String <<unique>>
+        + registration: String <<unique>>
+        + companyId: String
+        + modelId: String
+        + countryId: String
+        + cabinConfiguration: Map<SeatClass, Integer>
+        + flightCrewCount: Integer
+        + operationalStatus: OperationalStatus
     }
+}
+
+package "FlightRoute Aggregate" <<Aggregate>> {
     enum RouteStatus {
         ACTIVE
         SUSPENDED
     }
+
+    class FlightRoute <<Aggregate Root>> {
+        + routeName: String <<unique>>
+        + companyId: String
+        + status: RouteStatus
+        + departureAirportId: String
+        + arrivalAirportId: String
+    }
+}
+
+package "Flight Aggregate" <<Aggregate>> {
     enum FlightType {
         REGULAR
         CHARTER
     }
-    enum PlanStatus {
-        DRAFT
-        VALIDATED
-    }
+
     enum DayOfWeek {
         MONDAY
         TUESDAY
@@ -151,86 +217,49 @@ package "AirTransportCompany Aggregate" <<Aggregate>> {
 
     class DepartureSlot <<Value Object>> {
         + dayOfWeek: DayOfWeek
-        + hour: Integer
-        + minute: Integer
-    }
-    DepartureSlot ..> DayOfWeek : dayOfWeek
-
-    class AirTransportCompany <<Aggregate Root>> {
-        + name: String
-        + iataCode: String <<unique>>
-        + icaoCode: String <<unique>>
+        + departureTime: String
     }
 
-    class CompanyCollaborator <<Entity>> {
-        + corporateEmail: String
-        + position: String
-        + userId: String
-    }
-    class Pilot <<Entity>> {
-        + pilotId: String <<unique>>
-        + userId: String
-        + status: PilotStatus
-        + certifications: List<String>
-    }
-    class Aircraft <<Entity>> {
-        + aircraftId: String <<unique>>
-        + registration: String <<unique>>
-        + modelId: String
-        + countryId: String
-        + cabinConfiguration: Map<SeatClass, Integer>
-        + flightCrewCount: Integer
-        + operationalStatus: OperationalStatus
-    }
-
-    class FlightRoute <<Entity>> {
-        + routeName: String <<unique>>
-        + status: RouteStatus
-        + departureAirportId: String
-        + arrivalAirportId: String
-    }
-    class Flight <<Entity>> {
+    class Flight <<Aggregate Root>> {
         + flightDesignator: String <<unique>>
+        + companyId: String
         + type: FlightType
         + routeId: String
-    }
-    class FlightPlan <<Entity>> {
-        + planId: String <<unique>>
         + departureDateTime: String
         + scheduledArrival: String
-        + status: PlanStatus
         + aircraftId: String
+        + passengerCount: Integer
+        + cargoWeight: Double
+        + flightPlanIds: List<String>
+    }
+
+    Flight *-- "1..*" DepartureSlot : departureSlots
+}
+
+package "FlightPlan Aggregate" <<Aggregate>> {
+    enum PlanStatus {
+        DRAFT
+        VALIDATED
+    }
+
+    class FlightPlan <<Aggregate Root>> {
+        + planId: String <<unique>>
+        + flightDesignator: String
+        + fuelLoad: Double
+        + status: PlanStatus
         + pilotId: String
         + simulationResult: String
     }
 
-    class FlightControlOperator <<Entity>> {
-        + designation: String
-        + userId: String
-    }
-    class Collaborator <<Entity>> {
-        + designation: String
-        + userId: String
-    }
-
-    Pilot ..> PilotStatus : status
-    Aircraft ..> OperationalStatus : operationalStatus
-    Aircraft ..> SeatClass : cabinConfiguration
-    FlightRoute ..> RouteStatus : status
-    Flight ..> FlightType : type
-    Flight "1" *-- "1..*" DepartureSlot : departureSlots
-    FlightPlan ..> PlanStatus : status
-
-    Aircraft "0..*" ..> "1" AirTransportCompany : companyId
-    FlightRoute "0..*" ..> "1" AirTransportCompany : companyId
-    Pilot "0..*" ..> "1" AirTransportCompany : companyId
-    Flight "0..*" ..> "1" AirTransportCompany : companyId
-    CompanyCollaborator "0..*" ..> "1" AirTransportCompany : companyId
-
-    FlightPlan "0..*" ..> "1" Flight : flightDesignator
+    FlightPlan "0..*" ..> "1" Pilot : pilotId
 }
 
 package "WeatherData Aggregate" <<Aggregate>> {
+    class WeatherPerson <<Entity>> {
+        + designation: String
+        + userId: String
+    }
+
     class WeatherData <<Aggregate Root>> {
         + airControlAreaId: String
         + observationDate: String
@@ -238,17 +267,36 @@ package "WeatherData Aggregate" <<Aggregate>> {
         + windDirectionDegrees: Double
         + windSpeedMetersPerSecond: Double
     }
-    class WeatherPerson <<Entity>> {
-        + designation: String
-        + userId: String
-    }
+
+    WeatherData *-- "1" WeatherPerson : observer
 }
 
-AircraftModel "1" ..> "1..*" EngineModel : certifiedEngines (engineModelIds)
+' Cross-aggregate references: dependency (..>) = identity / id only, not composition.
 
-WeatherData "1" ..> "1" AirControlArea : airControlAreaId
+Manufacturer "0..*" ..> "1" Country : countryId
+Airport "0..*" ..> "1" AirControlArea : airControlAreaId
+Airport "0..*" ..> "1" Country : countryId
+AirTransportCompany "0..*" ..> "1" Country : countryId
+AircraftModel "0..*" ..> "1" Manufacturer : manufacturerId
+EngineModel "0..*" ..> "1" Manufacturer : manufacturerId
+AircraftModel "1" ..> "1..*" EngineModel : certifiedEngineIds
 
-Airport "1" ..> "1" Country : located in
-AirTransportCompany "1" ..> "1" Country : located in
+Aircraft "0..*" ..> "1" AirTransportCompany : companyId
+Aircraft "0..*" ..> "1" AircraftModel : modelId
+Aircraft "0..*" ..> "1" Country : countryId
+Pilot "0..*" ..> "1" AirTransportCompany : companyId
+FlightRoute "0..*" ..> "1" AirTransportCompany : companyId
+FlightRoute "0..*" ..> "1" Airport : departureAirportId
+FlightRoute "0..*" ..> "1" Airport : arrivalAirportId
+
+Flight "0..*" ..> "1" AirTransportCompany : companyId
+Flight "0..*" ..> "1" FlightRoute : routeId
+Flight "0..*" ..> "1" Aircraft : aircraftId
+Flight "0..*" ..> "1..*" FlightPlan : flightPlanIds
+
+FlightControlOperator "0..*" ..> "1" AirControlArea : airControlAreaId
+AirControlAreaCollaborator "0..*" ..> "1" AirControlArea : airControlAreaId
+
+WeatherData "0..*" ..> "1" AirControlArea : airControlAreaId
 
 @enduml
