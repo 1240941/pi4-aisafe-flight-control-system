@@ -1,0 +1,42 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "Backoffice Operator" as Admin
+participant ":CountryController" as Ctrl
+participant ":CountryFactory" as Factory
+participant "country:Country" as Ctry
+database "Repository" as Repo
+
+Admin -> Ctrl : registerCountry(isoCode, name)
+activate Ctrl
+
+    Ctrl -> Factory : build(isoCode, name)
+    activate Factory
+
+        Factory -> Ctry** : new(isoCode, name)
+        activate Ctry
+
+            note over Ctry
+                **INVARIANT:**
+                **isoCode** must be
+                globally unique.
+                **name** is required
+                (non-null / non-blank).
+            end note
+
+            Ctry -> Ctry : validate()
+            Ctry --> Factory : instance
+        deactivate Ctry
+
+        Factory --> Ctrl : country
+    deactivate Factory
+    Ctrl -> Repo : save(country)
+    activate Repo
+        Repo --> Ctrl : success
+    deactivate Repo
+
+    Ctrl --> Admin : displaySuccessMessage
+deactivate Ctrl
+
+@enduml

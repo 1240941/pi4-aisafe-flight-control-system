@@ -58,10 +58,12 @@ This document illustrates the core responsibilities of the primary AISafe aggreg
 - **Explanation:**
 
 ### 10. Aggregate: Country
-- **Scenario:**  
-- **Invariant:** 
-- **Diagram:** 
-- **Explanation:** 
+- **Scenario:** Registering a new **Country** with **`isoCode`** and **`name`**. 
+- **Invariant:** **`isoCode`** must be globally unique (as per the domain model <<unique>>) and serves as the primary identifier. **`name`** is mandatory for geographic identity.              
+- **Diagram:**     
+- ![Country](svg/Country.svg)   
+- **Explanation:** The **`Country`** aggregate root is defined by its **`isoCode`** and **`name`**. The **`validate()`** method ensures that both fields are properly formatted and present before the object is created. Persistence in the repository enforces the global uniqueness of the **`isoCode`**. This design is critical for the system's integrity because the **`isoCode`** is used as a cross-aggregate reference (via **`countryId`**) by multiple other aggregates, such as **Manufacturer**, **Airport**, **AirTransportCompany**, and **Aircraft**, ensuring consistent geographic data across the entire AISafe platform.
+
 
 ### 11. Aggregate: AirTransportCompany
 - **Scenario:**
