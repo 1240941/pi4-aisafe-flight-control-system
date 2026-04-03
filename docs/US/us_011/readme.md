@@ -8,10 +8,11 @@ This document illustrates the core responsibilities of the primary AISafe aggreg
 - **Explanation:**
 
 ### 2. Aggregate: Flight
-- **Scenario:**
-- **Invariant:**
-- **Diagram:**
-- **Explanation:**
+
+- **Scenario:** Scheduling a **Flight** with root attributes **`flightDesignator`**, **`companyId`**, **`type`**, **`routeId`**, **`departureDateTime`**, **`scheduledArrival`**, **`aircraftId`**, **`passengerCount`**, **`cargoWeight`**, **`flightPlanIds`**, and at least one composed **`DepartureSlot`** (each with **`dayOfWeek`** and **`departureTime`**).
+- **Invariant:** **`departureSlots`** must be **non-empty** (diagram multiplicity `1..*` on the root). **`flightDesignator`** is globally unique. **`type`** is **`FlightType`**. **`companyId`**, **`routeId`**, and **`aircraftId`** reference **`AirTransportCompany`**, **`FlightRoute`**, and **`Aircraft`** by id (US010). **`flightPlanIds`** holds **`FlightPlan.planId`** values; **at most one** referenced plan may be **`VALIDATED`** for that **`flightDesignator`** at a time, enforced outside this aggregate in application services (US010).
+- **Diagram:** ![Flight](svg\Flight.svg)
+- **Explanation:** The **`Flight`** root is built with **`flightDesignator`**, **`companyId`**, **`type`**, **`routeId`**, **`departureDateTime`**, **`scheduledArrival`**, **`aircraftId`**, **`passengerCount`**, **`cargoWeight`**, **`flightPlanIds`**, and **`departureSlots`**. **`validate()`** rejects an empty slot list and inconsistent **`FlightType`** before **`save`**. Repository persistence enforces uniqueness of **`flightDesignator`**. **`DepartureSlot`** remains a value object inside the **Flight** boundary only.
 
 ### 3. Aggregate: Aircraft
 - **Scenario:** 
