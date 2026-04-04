@@ -11,32 +11,48 @@ database "Repository" as Repo
 Admin -> Ctrl : registerCountry(isoCode, name)
 activate Ctrl
 
-    Ctrl -> Factory : build(isoCode, name)
-    activate Factory
-
-        Factory -> Ctry** : new(isoCode, name)
-        activate Ctry
-
-            note over Ctry
-                **INVARIANT:**
-                **isoCode** must be
-                globally unique.
-                **name** is required
-                (non-null / non-blank).
-            end note
-
-            Ctry -> Ctry : validate()
-            Ctry --> Factory : instance
-        deactivate Ctry
-
-        Factory --> Ctrl : country
-    deactivate Factory
-    Ctrl -> Repo : save(country)
+    Ctrl -> Repo : existsByIsoCode(isoCode)
     activate Repo
-        Repo --> Ctrl : success
-    deactivate Repo
+    alt isoCode already exists
+        Repo --> Ctrl : true
+        deactivate Repo
+        Ctrl --> Admin : errorDuplicateIsoCode
+    else isoCode is new
+        Repo --> Ctrl : false
+        deactivate Repo
 
-    Ctrl --> Admin : displaySuccessMessage
+        Ctrl -> Factory : build(isoCode, name)
+        activate Factory
+
+            Factory -> Ctry** : new(isoCode, name)
+            activate Ctry
+
+                note over Ctry
+                    **INVARIANT:**
+                    **isoCode** must be
+                    **globally unique**.
+                    **name** is required
+                    (non-null / non-blank).
+                end note
+
+                Ctry -> Ctry : validate()
+                Ctry --> Factory : instance
+            deactivate Ctry
+
+            Factory --> Ctrl : country
+        deactivate Factory
+
+        Ctrl -> Repo : save(country)
+        activate Repo
+            note right of Repo
+                Unique constraint on
+                **isoCode** as
+                final safeguard.
+            end note
+            Repo --> Ctrl : success
+        deactivate Repo
+
+        Ctrl --> Admin : displaySuccessMessage
+    end
 deactivate Ctrl
-
 @enduml

@@ -5,38 +5,50 @@ skinparam monochrome true
 actor "Weather Person" as Actor
 participant ":WeatherDataController" as Ctrl
 participant ":WeatherDataFactory" as Factory
-participant "data:WeatherData" as Dt
+participant "data:WeatherData" as Model
 database "Repository" as Repo
 
 Actor -> Ctrl : registerWeatherData(airControlAreaId, observationDate, dataSourceId, windDirectionDegrees, windSpeedMetersPerSecond)
 activate Ctrl
 
-    Ctrl -> Factory : build(airControlAreaId, observationDate, dataSourceId, windDirectionDegrees, windSpeedMetersPerSecond)
-    activate Factory
-
-        Factory -> Dt** : new(airControlAreaId, observationDate, dataSourceId, windDirectionDegrees, windSpeedMetersPerSecond)
-        activate Dt
-
-            note over Dt
-                **INVARIANT:**
-                **airControlAreaId** is mandatory.
-                **observationDate** must be valid.
-                **windSpeed** and **direction**
-                must be positive values.
-            end note
-
-            Dt -> Dt : validate()
-            Dt --> Factory : instance
-        deactivate Dt
-
-        Factory --> Ctrl : weatherData
-    deactivate Factory
-    Ctrl -> Repo : save(weatherData)
+    Ctrl -> Repo : existsByAreaDateAndSource(airControlAreaId, observationDate, dataSourceId)
     activate Repo
-        Repo --> Ctrl : success
-    deactivate Repo
+    alt data already exists
+        Repo --> Ctrl : true
+        deactivate Repo
+        Ctrl --> Actor : errorDuplicateWeatherData
+    else data is new
+        Repo --> Ctrl : false
+        deactivate Repo
 
-    Ctrl --> Actor : displaySuccessMessage
+        Ctrl -> Factory : build(airControlAreaId, observationDate, dataSourceId, windDirectionDegrees, windSpeedMetersPerSecond)
+        activate Factory
+
+            Factory -> Model** : new(airControlAreaId, observationDate, dataSourceId, windDirectionDegrees, windSpeedMetersPerSecond)
+            activate Model
+
+                note over Model
+                    **INVARIANT:**
+                    Combination of **area**,
+                    **date**, and **source**
+                    must be unique.
+                    **windSpeed** and **direction**
+                    must be positive.
+                end note
+
+                Model -> Model : validate()
+                Model --> Factory : instance
+            deactivate Model
+
+            Factory --> Ctrl : weatherData
+        deactivate Factory
+
+        Ctrl -> Repo : save(weatherData)
+        activate Repo
+            Repo --> Ctrl : success
+        deactivate Repo
+
+        Ctrl --> Actor : displaySuccessMessage
+    end
 deactivate Ctrl
-
 @enduml

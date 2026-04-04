@@ -5,39 +5,55 @@ skinparam monochrome true
 actor "Air Transport Company Collaborator" as Actor
 participant ":FlightRouteController" as Ctrl
 participant ":FlightRouteFactory" as Factory
-participant "route:FlightRoute" as Rt
+participant "route:FlightRoute" as Model
 database "Repository" as Repo
 
 Actor -> Ctrl : createFlightRoute(routeName, companyId, departureAirportId, arrivalAirportId)
 activate Ctrl
 
-    Ctrl -> Factory : build(routeName, companyId, departureAirportId, arrivalAirportId)
-    activate Factory
-
-        Factory -> Rt** : new(routeName, companyId, departureAirportId, arrivalAirportId)
-        activate Rt
-
-            note over Rt
-                **INVARIANT:**
-                **routeName** must be unique
-                and follow format (XXNNNN).
-                **departureAirportId** !=
-                **arrivalAirportId**.
-                **status** initialized as **ACTIVE**.
-            end note
-
-            Rt -> Rt : validate()
-            Rt --> Factory : instance
-        deactivate Rt
-
-        Factory --> Ctrl : flightRoute
-    deactivate Factory
-    Ctrl -> Repo : save(flightRoute)
+    Ctrl -> Repo : existsByRouteName(routeName)
     activate Repo
-        Repo --> Ctrl : success
-    deactivate Repo
+    alt routeName already exists
+        Repo --> Ctrl : true
+        deactivate Repo
+        Ctrl --> Actor : errorDuplicateRouteName
+    else routeName is new
+        Repo --> Ctrl : false
+        deactivate Repo
 
-    Ctrl --> Actor : displaySuccessMessage
+        Ctrl -> Factory : build(routeName, companyId, departureAirportId, arrivalAirportId)
+        activate Factory
+
+            Factory -> Model** : new(routeName, companyId, departureAirportId, arrivalAirportId)
+            activate Model
+
+                note over Model
+                    **INVARIANT:**
+                    **routeName** must be unique
+                    (format XXNNNN).
+                    **departureAirportId** !=
+                    **arrivalAirportId**.
+                    **status** is **ACTIVE**.
+                end note
+
+                Model -> Model : validate()
+                Model --> Factory : instance
+            deactivate Model
+
+            Factory --> Ctrl : flightRoute
+        deactivate Factory
+
+        Ctrl -> Repo : save(flightRoute)
+        activate Repo
+            note right of Repo
+                Unique constraint on
+                **routeName** as
+                final safeguard.
+            end note
+            Repo --> Ctrl : success
+        deactivate Repo
+
+        Ctrl --> Actor : displaySuccessMessage
+    end
 deactivate Ctrl
-
 @enduml
