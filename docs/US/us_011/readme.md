@@ -27,10 +27,10 @@ This document illustrates the core responsibilities of the primary AISafe aggreg
 - **Explanation:** The **FlightPlan** aggregate root centralizes the validation of all mandatory resources (**`pilot, aircraft, and fuel`**), preventing the persistence of incomplete or unsafe flight configurations.
 
 ### 5. Aggregate: FlightRoute
-- **Scenario:**
-- **Invariant:**
-- **Diagram:**
-- **Explanation:**
+- **Scenario:** Registering a new **Flight Route** with **`routeName`**, **`companyId`**, **`departureAirportId`**, and **`arrivalAirportId`**. 
+- **Invariant:** **`routeName`** must be unique and follow the format of 2 letters (company initials) followed by up to 4 numbers. **`departureAirportId`** and **`arrivalAirportId`** must be distinct (an airport cannot be visited twice in the same route). The **`status`** is automatically initialized as **ACTIVE** upon creation.
+- **Diagram:** ![FlightRoute](svg\FlightRoute.svg)
+- **Explanation:** The **FlightRoute** aggregate root serves as the template for individual flights. While the entity's state includes **`routeName`**, **`companyId`**, **`status`**, **`departureAirportId`**, and **`arrivalAirportId`**, the creation process only requires the route identification and the associated airport/company IDs. The **`status`** is set to **ACTIVE** by the domain logic during instantiation to ensure the route is immediately available for flight planning . The **`validate()`** method enforces the strict naming convention and ensures geographic coherence (distinct airports). Following DDD, the aggregate only stores the **identities** of related entities (Airports and Company) to maintain decoupling between aggregates. Global uniqueness of the route name is guaranteed by the repository during persistence. 
 
 ### 6. Aggregate: Pilot
 - **Scenario:**

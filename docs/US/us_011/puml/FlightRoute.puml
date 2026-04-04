@@ -1,0 +1,43 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "Air Transport Company Collaborator" as Actor
+participant ":FlightRouteController" as Ctrl
+participant ":FlightRouteFactory" as Factory
+participant "route:FlightRoute" as Rt
+database "Repository" as Repo
+
+Actor -> Ctrl : createFlightRoute(routeName, companyId, departureAirportId, arrivalAirportId)
+activate Ctrl
+
+    Ctrl -> Factory : build(routeName, companyId, departureAirportId, arrivalAirportId)
+    activate Factory
+
+        Factory -> Rt** : new(routeName, companyId, departureAirportId, arrivalAirportId)
+        activate Rt
+
+            note over Rt
+                **INVARIANT:**
+                **routeName** must be unique
+                and follow format (XXNNNN).
+                **departureAirportId** !=
+                **arrivalAirportId**.
+                **status** initialized as **ACTIVE**.
+            end note
+
+            Rt -> Rt : validate()
+            Rt --> Factory : instance
+        deactivate Rt
+
+        Factory --> Ctrl : flightRoute
+    deactivate Factory
+    Ctrl -> Repo : save(flightRoute)
+    activate Repo
+        Repo --> Ctrl : success
+    deactivate Repo
+
+    Ctrl --> Actor : displaySuccessMessage
+deactivate Ctrl
+
+@enduml
