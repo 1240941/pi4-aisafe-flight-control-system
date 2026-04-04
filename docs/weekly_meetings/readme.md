@@ -70,3 +70,27 @@ Each week must include:
   - Complete aggregate justification for every aggregate listed in `docs/us_011/readme.md`: write scenario, invariant, diagram reference (SVG or equivalent), and explanation for each, consistent with `docs/us_010/puml/DM.puml`.
 
 ---
+
+## Week 3 (04/04)
+
+### Contents Added This Week
+
+- **`US001` (completed)**:
+  - Technical constraints documentation was finalized with compliance evidence and team review; deliverable aligned with first-sprint expectations.
+- **`US005` (completed)**:
+  - Build, run, and deploy scripts for Unix-compatible environments were completed, documented under `docs/US/us_005/readme.md`, and smoke-tested as agreed for the sprint.
+- **`US010` (completed)**:
+  - Domain model was frozen for the sprint: `docs/US/us_010/puml/DM.puml`, SVG exports, and `docs/US/us_010/readme.md` were aligned with the latest DDD decisions and backlog traceability.
+- **`US011` (completed)**:
+  - Aggregate justification was finished for the aggregates in `docs/US/us_011/readme.md` (scenario, invariant, diagram via `svg/*.svg`, explanation), with sequence diagrams in `docs/US/us_011/puml/` updated and SVGs regenerated where applicable.
+- **Team process**:
+  - First-sprint package was closed out: `docs/weekly_meetings/readme.md` updated, `docs/global-artifacts/team-composition.md` maintained, and `docs/readme.md` adjusted (including the integrity declaration link under Declarations).
+
+### Goals for Next Week
+
+- **Prepare Sprint 2**:
+  - Define the sprint goal, backlog items, and ownership for **Sprint 2** before coding starts.
+  - Align scope with the course PO / forum rules and refresh the board or internal task list.
+  - List technical and documentation dependencies so Sprint 2 starts without blocking gaps.
+
+---
