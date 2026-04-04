@@ -21,10 +21,10 @@ This document illustrates the core responsibilities of the primary AISafe aggreg
 - **Explanation:** 
 
 ### 4. Aggregate: FlightPlan
-- **Scenario:**
-- **Invariant:**
-- **Diagram:**
-- **Explanation:**
+- **Scenario:** Creating and validating a new **Flight Plan** before simulation.
+- **Invariant:** A **Flight Plan** must have an assigned active **`pilot`**, an active **`aircraft`**, and a **`fuel`** load that meets or exceeds the minimum required for the **`route`**.
+- **Diagram:** ![FlightPlan](svg\FlightPlan.svg)
+- **Explanation:** The **FlightPlan** aggregate root centralizes the validation of all mandatory resources (**`pilot, aircraft, and fuel`**), preventing the persistence of incomplete or unsafe flight configurations.
 
 ### 5. Aggregate: FlightRoute
 - **Scenario:**
