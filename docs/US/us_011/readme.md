@@ -3,9 +3,10 @@
 This document illustrates the core responsibilities of the primary AISafe aggregates through representative scenarios, demonstrating how Aggregate Roots enforce critical business invariants.
 
 ### 1. Aggregate: User
-- **Scenario:**
-- **Diagram:**
-- **Explanation:**
+- **Scenario:** A **Backoffice Operator** registers a **User** via **`UserController.createUser`**, providing the root attributes **`userId`**, **`email`**, **`name`**, **`phone`**, **`securityClearanceExpiry`**, and **`skillsAssessmentDate`**. The controller queries the repository to ensure both **`userId`** and **`email`** are not already in use before invoking **`UserFactory.build`**.
+- **Invariant:** **`userId`** and **`email`** must be globally unique. **`email`** must belong to one of the allowed domains. A **User** must have a valid **`securityClearanceExpiry`** date and a **`skillsAssessmentDate`** that complies with periodic assessment rules (e.g., within 5 years).
+- **Diagram:** ![User](svg\User.svg)
+- **Explanation:** The controller first calls **`existsByUserId(userId)`** and **`existsByEmail(email)`**. If either returns true, the flow stops with an error (e.g., errorDuplicateUser) and no factory build or save occurs - fail-fast at the edge. If both identifiers are unique, **`UserFactory.build`** constructs the aggregate root. The **`validate()`** method enforces in-aggregate rules (valid email domain, required attributes, and temporal validity of clearance and assessment dates). The **`save(user)`** operation persists the aggregate; the repository enforces unique constraints on **`userId`** and **`email`** as a final safeguard against race conditions. The **User** is modeled as its own aggregate to centralize identity and security-related information, allowing independent updates to credentials and compliance data without impacting other aggregates.
 
 ### 2. Aggregate: Flight
 

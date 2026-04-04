@@ -1,0 +1,74 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "Backoffice Operator" as Admin
+participant ":UserController" as Ctrl
+participant ":UserFactory" as Factory
+participant "user:User" as User
+database "Repository" as Repo
+
+Admin -> Ctrl : registerUser(userId, email, name, phone,\nsecurityClearanceExpiry, skillsAssessmentDate)
+activate Ctrl
+
+    Ctrl -> Repo : existsByUserId(userId)
+    activate Repo
+    alt userId already registered
+        Repo --> Ctrl : true
+        deactivate Repo
+        Ctrl --> Admin : errorDuplicateUserId
+    else userId is new
+        Repo --> Ctrl : false
+        deactivate Repo
+
+        Ctrl -> Repo : existsByEmail(email)
+        activate Repo
+        alt email already registered
+            Repo --> Ctrl : true
+            deactivate Repo
+            Ctrl --> Admin : errorDuplicateEmail
+        else email is new
+            Repo --> Ctrl : false
+            deactivate Repo
+
+            Ctrl -> Factory : build(userId, email, name, phone,\nsecurityClearanceExpiry, skillsAssessmentDate)
+            activate Factory
+
+                Factory -> User** : new(...)
+                activate User
+
+                    note over User
+                        **INVARIANTS:**
+                        **userId** and **email**
+                        globally unique.
+                        **email** must belong
+                        to allowed domains.
+                        **securityClearanceExpiry**
+                        must be valid.
+                        **skillsAssessmentDate**
+                        within allowed period.
+                    end note
+
+                    User -> User : validate()
+                    User --> Factory : instance
+                deactivate User
+
+                Factory --> Ctrl : user
+            deactivate Factory
+
+            Ctrl -> Repo : save(user)
+            activate Repo
+                note right of Repo
+                    Unique constraints on
+                    **userId** and **email**.
+                end note
+                Repo --> Ctrl : success
+            deactivate Repo
+
+            Ctrl --> Admin : displaySuccessMessage
+        end
+    end
+
+deactivate Ctrl
+
+@enduml
