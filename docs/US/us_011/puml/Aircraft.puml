@@ -1,0 +1,82 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "Backoffice Operator" as Admin
+participant ":AircraftController" as Ctrl
+participant ":AircraftModelRepository" as Catalog
+participant ":AircraftFactory" as Factory
+participant "aircraft:Aircraft" as Ac
+database "AircraftRepository" as Repo
+
+Admin -> Ctrl : addAircraftToFleet(companyId, modelId, registration,\ncountryId, cabinConfiguration, flightCrewCount)
+activate Ctrl
+
+    Ctrl -> Catalog : findById(modelId)
+    activate Catalog
+    alt unknown modelId
+        Catalog --> Ctrl : empty
+        deactivate Catalog
+        Ctrl --> Admin : errorUnknownAircraftModel
+    else model found
+        Catalog --> Ctrl : model(maxPassengerSeats)
+        deactivate Catalog
+
+        alt sum(cabinConfiguration) > maxPassengerSeats
+            Ctrl --> Admin : errorCabinExceedsModelCapacity
+        else cabin within model limit
+            Ctrl -> Repo : registrationInUse(registration)
+            activate Repo
+            alt registration already in use
+                Repo --> Ctrl : true
+                deactivate Repo
+                Ctrl --> Admin : errorDuplicateRegistration
+            else registration available
+                Repo --> Ctrl : false
+                deactivate Repo
+
+                Ctrl -> Factory : build(companyId, modelId, registration,\ncountryId, cabinConfiguration,\nflightCrewCount, maxPassengerSeats)
+                activate Factory
+
+                    Factory -> Ac** : new(...)
+                    activate Ac
+
+                        note over Ac
+                            **INVARIANT:**
+                            Sum of **cabinConfiguration**
+                            seats (all **SeatClass**)
+                            **<=** **maxPassengerSeats**
+                            from **AircraftModel**.
+                            **registration** and
+                            **aircraftId** unique
+                            at persistence.
+                            **operationalStatus**
+                            managed on root
+                            (e.g. **ACTIVE**).
+                        end note
+
+                        Ac -> Ac : validate()
+                        Ac --> Factory : instance
+                    deactivate Ac
+
+                    Factory --> Ctrl : aircraft
+                deactivate Factory
+
+                Ctrl -> Repo : save(aircraft)
+                activate Repo
+                    note right of Repo
+                        Unique constraints on
+                        **registration** and
+                        **aircraftId**.
+                    end note
+                    Repo --> Ctrl : success
+                deactivate Repo
+
+                Ctrl --> Admin : displaySuccessMessage
+            end
+        end
+    end
+
+deactivate Ctrl
+
+@enduml

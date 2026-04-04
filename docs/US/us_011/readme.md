@@ -16,10 +16,11 @@ This document illustrates the core responsibilities of the primary AISafe aggreg
 - **Explanation:** The controller first calls **`existsByFlightDesignator(flightDesignator)`**. If the repository returns **true**, the flow stops with **`errorDuplicateFlightDesignator`** and **no** factory build or **`save`** - fail-fast at the edge, matching the **`alt`** branch in the diagram. If the designator is **new**, **`FlightFactory.build`** constructs the root with the full parameter list; **`validate()`** on **`Flight`** enforces in-aggregate rules (non-empty slots, valid **`FlightType`**, and any further domain checks the team adds). **`save(flight)`** persists the aggregate; the diagram’s note on the repository states the **unique constraint on `flightDesignator`** as a **final safeguard** against races or bypassed checks. Uniqueness is therefore enforced both by an explicit **`existsBy`** check and by persistence. **`DepartureSlot`** stays a **value object** composed only inside **Flight**; cross-aggregate links remain **ids** on the root.
 
 ### 3. Aggregate: Aircraft
-- **Scenario:** 
-- **Invariant:** 
-- **Diagram:** 
-- **Explanation:** 
+
+- **Scenario:** Adding an **Aircraft** to a company fleet with **`companyId`**, **`modelId`**, **`registration`**, **`countryId`**, **`cabinConfiguration`** (**`Map<SeatClass, Integer>`**), and **`flightCrewCount`**.
+- **Invariant:** Sum of seats in **`cabinConfiguration`** must be **≤** the **AircraftModel**’s **maximum passenger capacity** for the given **`modelId`** (read from the catalog). **`registration`** and **`aircraftId`** are **globally unique** (US010).
+- **Diagram:** ![Aircraft](svg\Aircraft.svg)
+- **Explanation:** **Aircraft** as **AR** centralises **operational** lifecycle (**`operationalStatus`**) and **identity** of each airframe (**unique** **`registration`** / **`aircraftId`**). **`cabinConfiguration`** and **`flightCrewCount`** stay on the root next to **`validate()`** and catalog checks. **`AircraftModelRepository`** reads **`maxPassengerSeats`** from **`AircraftModel`** (US010 DM) for the US070 cabin cap. **Company**, **model**, and **country** are **id** references only.
 
 ### 4. Aggregate: FlightPlan
 - **Scenario:** Creating and validating a new **Flight Plan** before simulation.
