@@ -11,32 +11,37 @@ database "Repository" as Repo
 Admin -> Ctrl : createArea(id, extent, minFuel)
 activate Ctrl
 
-    Ctrl -> Factory : build(id, extent, minFuel)
-    activate Factory
-
-        Factory -> Area** : new(id, extent, minFuel)
-        activate Area
-
-            note over of Area
-                **INVARIANT:**
-                1. Extent must have valid Coordinates
-                2. minFuelAtArrival > 0
-                Throws Exception if invalid.
-            end note
-
-            Area -> Area : validateGeographicBoundaries()
-            Area --> Factory : instance
-        deactivate Area
-
-        Factory --> Ctrl : airControlArea
-    deactivate Factory
-
-    Ctrl -> Repo : save(airControlArea)
+    Ctrl -> Repo : existsByAreaCode(id)
     activate Repo
-        Repo --> Ctrl : success
-    deactivate Repo
+    alt area code already exists
+        Repo --> Ctrl : true
+        deactivate Repo
+        Ctrl --> Admin : errorDuplicateAreaCode
+    else code is new
+        Repo --> Ctrl : false
+        deactivate Repo
 
-    Ctrl --> Admin : displaySuccessMessage
+        Ctrl -> Factory : build(id, extent, minFuel)
+        activate Factory
+            Factory -> Area : new(id, extent, minFuel)
+            activate Area
+                note over Area
+                    **INVARIANT:**
+                    Area code must be unique.
+                    Valid geographic coordinates.
+                    minFuelAtArrival > 0.
+       end note
+       Area -> Area : validateGeographicBoundaries()
+       Area --> Factory : instance
+   deactivate Area
+   Factory --> Ctrl : airControlArea
+deactivate Factory
+
+        Ctrl -> Repo : save(airControlArea)
+        activate Repo
+            Repo --> Ctrl : success
+        deactivate Repo
+        Ctrl --> Admin : displaySuccessMessage
+    end
 deactivate Ctrl
-
 @enduml

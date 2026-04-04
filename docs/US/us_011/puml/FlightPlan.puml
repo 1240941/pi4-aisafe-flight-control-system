@@ -11,34 +11,37 @@ database "Repository" as Repo
 Operator -> Ctrl : createFlightPlan(id, routeId, aircraftId, fuel, ...)
 activate Ctrl
 
-    Ctrl -> Factory : build(id, routeId, aircraftId, fuel, ...)
-    activate Factory
-
-        Factory -> Plan** : new(id, routeId, aircraftId, fuel)
-        activate Plan
-
-            note over of Plan
-                **INVARIANT:**
-                Must have:
-                - Assigned Pilot (Active)
-                - Assigned Aircraft (Active)
-                - Fuel Load >= Minimum Required
-                Throws Exception if incomplete.
-            end note
-
-            Plan -> Plan : validateInitialState()
-            Plan --> Factory : instance
-        deactivate Plan
-
-        Factory --> Ctrl : flightPlan
-    deactivate Factory
-
-    Ctrl -> Repo : save(flightPlan)
+    Ctrl -> Repo : existsById(id)
     activate Repo
-        Repo --> Ctrl : success
-    deactivate Repo
+    alt plan id already exists
+        Repo --> Ctrl : true
+        deactivate Repo
+        Ctrl --> Operator : errorDuplicatePlanId
+    else id is new
+        Repo --> Ctrl : false
+        deactivate Repo
 
-    Ctrl --> Operator : displaySuccessMessage
+        Ctrl -> Factory : build(id, routeId, aircraftId, fuel, ...)
+        activate Factory
+            Factory -> Plan : new(id, routeId, aircraftId, fuel)
+            activate Plan
+                note over Plan
+                    **INVARIANT:**
+                    Assigned Pilot & Aircraft must be Active.
+                    Fuel Load >= Minimum Required.
+                    Unique flight designator.
+          end note
+          Plan -> Plan : validateInitialState()
+          Plan --> Factory : instance
+      deactivate Plan
+      Factory --> Ctrl : flightPlan
+  deactivate Factory
+
+        Ctrl -> Repo : save(flightPlan)
+        activate Repo
+            Repo --> Ctrl : success
+        deactivate Repo
+        Ctrl --> Operator : displaySuccessMessage
+    end
 deactivate Ctrl
-
 @enduml

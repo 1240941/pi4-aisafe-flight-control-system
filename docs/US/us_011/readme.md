@@ -26,7 +26,7 @@ This document illustrates the core responsibilities of the primary AISafe aggreg
 - **Scenario:** Creating and validating a new **Flight Plan** before simulation.
 - **Invariant:** A **Flight Plan** must have an assigned active **`pilot`**, an active **`aircraft`**, and a **`fuel`** load that meets or exceeds the minimum required for the **`route`**.
 - **Diagram:** ![FlightPlan](svg\FlightPlan.svg)
-- **Explanation:** The **FlightPlan** aggregate root centralizes the validation of all mandatory resources (**`pilot, aircraft, and fuel`**), preventing the persistence of incomplete or unsafe flight configurations.
+- **Explanation:** The controller first calls **`existsById(id)`** to perform a fail-fast check at the edge; if the repository returns **true**, the flow terminates with **`errorDuplicatePlanId`**, by passing the factory and persistence layers. If the ID is new, **`FlightPlanFactory.build`** orchestrates the construction of the aggregate root. During this process, **`validateInitialState()`** inside the **`FlightPlan`** enforces critical in-aggregate rules: ensuring the assigned **`pilot`** and **`aircraft`** are in an **ACTIVE** state, verifying that the **`fuel`** load is sufficient for the intended **`route`**, and checking that the **`pilot`** holds the required certifications for the specific **`aircraftModel`**. The **`save(flightPlan)`** call persists the entire aggregate as a single consistency boundary. All external references, such as to the **`Pilot`** or **`Aircraft`**, are maintained as IDs on the root, while internal state and status transitions are encapsulated within the aggregate to prevent incomplete or unsafe flight configurations.
 
 ### 5. Aggregate: FlightRoute
 - **Scenario:** Registering a new **Flight Route** with **`routeName`**, **`companyId`**, **`departureAirportId`**, and **`arrivalAirportId`**. 
@@ -42,10 +42,10 @@ This document illustrates the core responsibilities of the primary AISafe aggreg
 
 ### 7. Aggregate: AircraftModel
 
-- **Scenario:** Creating a new **Aircraft Model** with its technical specifications.
-- **Invariant:** An Aircraft Model must have at least one certified engine model associated with it (engines.size() >= 1).
+- **Scenario:** Creating a new **Aircraft Model** with its technical specifications and certified engines.
+- **Invariant:** An **Aircraft Model** must have at least one certified engine model associated with it (**`engines.size() >= 1`**), and the combination of the **`model name and manufacturer`** must be unique.
 - **Diagram:** ![AircraftModel](svg\AircraftModel.svg)
-- **Explanation:** The AircraftModel root ensures the entity is never "motorless" by validating the engine list during creation.
+- **Explanation:** The flow starts with the controller invoking **`existsById(id)`** to validate identity uniqueness; if the repository detects an existing record, it triggers **`errorDuplicateModelId`** and halts the process. For a **new ID**, **`AircraftModelFactory.build`** handles the instantiation of the root. The **`validate()`** method on the **`AircraftModel`** then enforces strict domain invariants: it ensures the engine list is not empty (**`engines.size() >= 1`**) and validates that the technical specifications (like **`MTOW`** and **`MZFW`**) are logically consistent. The diagram’s note emphasizes that the combination of **`modelName`** and **`manufacturer`** acts as a final unique constraint at the persistence level, serving as a safeguard against race conditions. The **`Motorization`** (EngineModel) references are kept as a list of IDs within the root, ensuring the **AircraftModel** manages its own technical profile without direct coupling to the lifecycle of the engine entities.
 
 ### 8. Aggregate: EngineModel
 
@@ -86,7 +86,7 @@ This document illustrates the core responsibilities of the primary AISafe aggreg
 - **Scenario:** Defining a **new controlled airspace** with specific safety thresholds.
 - **Invariant:** An Air Control Area must define a valid **`geographic boundary`** and a minimum fuel safety margin (**`minFuelAtArrival`**) that all flights entering the area must respect. 
 - **Diagram:** ![AirControlArea](svg\AirControlArea.svg)
-- **Explanation:** The **AirControlArea** aggregate is the consistency boundary for regional airspace management. It encapsulates the **`geographic limits`**, the assigned **`FlightControlOperators`**, and the specific **`AirControlAreaCollaborators`**. By grouping these, the system ensures that any change in the area's safety rules or boundaries is immediately and consistently applied to all operators and collaborators assigned to that specific sector.
+- **Explanation:** The controller initiates the process by calling **`existsByAreaCode(id)`**; if the repository returns **true**, the flow is halted with **`errorDuplicateAreaCode`**, ensuring a "fail-fast" response at the application edge. If the code is **new**, **`AirControlAreaFactory.build`** handles the instantiation of the aggregate root. Inside the **`AirControlArea`**, the **`validateGeographicBoundaries()`** method enforces the internal invariants: it ensures the extent contains valid coordinates and that the **`minFuelAtArrival`** is a strictly positive value, as this threshold is critical for calculating flight safety during the **`FlightSimulation`**. The **`save(airControlArea)`** operation persists the aggregate as a single unit of consistency. This boundary ensures that the **`FlightControlOperators`** and **`AirControlAreaCollaborators`** are always linked to a valid, physically defined airspace, maintaining regional operational integrity.
 
 ### 14. Aggregate: WeatherData
 - **Scenario:** Registering or importing **Weather Data** with **`airControlAreaId`**, **`observationDate`**, **`dataSourceId`**, **`windDirectionDegrees`**, and **`windSpeedMetersPerSecond`**.
