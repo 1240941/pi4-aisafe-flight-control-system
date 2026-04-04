@@ -27,6 +27,7 @@ activate Ctrl
             Factory -> Mfg** : new(manufacturerId, name, countryId)
             activate Mfg
 
+
                 note over Mfg
                     **INVARIANT:**
                     **manufacturerId** must be

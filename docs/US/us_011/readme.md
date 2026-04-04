@@ -53,10 +53,11 @@ This document illustrates the core responsibilities of the primary AISafe aggreg
 - **Explanation:** The **`EngineModel`** root is built from **`engineModelId`**, **`name`**, **`manufacturerId`**, and **`type`**. **`validate()`** enforces a present **`manufacturerId`**, a valid **`EngineType`** for **`type`**, and consistency of **`name`** and **`engineModelId`** before **`save`**. Repository persistence enforces uniqueness of **`engineModelId`**. **`AircraftModel.certifiedEngineIds`** stores only **`engineModelId`** values, keeping **EngineModel** a separate aggregate from **AircraftModel**.
 
 ### 9. Aggregate: Manufacturer
-- **Scenario:**
-- **Invariant:**
-- **Diagram:**
-- **Explanation:**
+
+- **Scenario:** Registering a new **Manufacturer** with **`manufacturerId`**, **`name`**, and **`countryId`**.
+- **Invariant:** **`manufacturerId`** is globally unique. **`name`** and **`countryId`** are required (**`countryId`** references **Country**, US010).
+- **Diagram:** ![Manufacturer](svg\Manufacturer.svg)
+- **Explanation:** The **Manufacturer** root is built from **`manufacturerId`**, **`name`**, and **`countryId`**. **`validate()`** runs before **`save`**. The controller uses **`existsByManufacturerId`** to reject duplicates (**`errorDuplicateManufacturerId`**); persistence enforces uniqueness of **`manufacturerId`** as well. **`AircraftModel`** and **`EngineModel`** store only **`manufacturerId`**; this aggregate supplies **name** and **country** for both catalog types.
 
 ### 10. Aggregate: Country
 - **Scenario:** Registering a new **Country** with **`isoCode`** and **`name`**. 
