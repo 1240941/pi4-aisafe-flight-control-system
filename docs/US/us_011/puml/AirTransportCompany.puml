@@ -1,0 +1,71 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "Backoffice Operator" as Admin
+participant ":AirTransportCompanyController" as Ctrl
+participant ":AirTransportCompanyFactory" as Factory
+participant "company:AirTransportCompany" as Company
+database "Repository" as Repo
+
+Admin -> Ctrl : registerCompany(name, iataCode, icaoCode)
+activate Ctrl
+
+    Ctrl -> Repo : existsByIataCode(iataCode)
+    activate Repo
+    alt IATA already registered
+        Repo --> Ctrl : true
+        deactivate Repo
+        Ctrl --> Admin : errorDuplicateIataCode
+    else IATA is new
+        Repo --> Ctrl : false
+        deactivate Repo
+
+        Ctrl -> Repo : existsByIcaoCode(icaoCode)
+        activate Repo
+        alt ICAO already registered
+            Repo --> Ctrl : true
+            deactivate Repo
+            Ctrl --> Admin : errorDuplicateIcaoCode
+        else ICAO is new
+            Repo --> Ctrl : false
+            deactivate Repo
+
+            Ctrl -> Factory : build(name, iataCode, icaoCode)
+            activate Factory
+
+                Factory -> Company** : new(...)
+                activate Company
+
+                    note over Company
+                        **INVARIANTS:**
+                        **iataCode** and
+                        **icaoCode** must be
+                        globally unique.
+                        Both are mandatory
+                        attributes of the root.
+                    end note
+
+                    Company -> Company : validate()
+                    Company --> Factory : instance
+                deactivate Company
+
+                Factory --> Ctrl : airTransportCompany
+            deactivate Factory
+
+            Ctrl -> Repo : save(airTransportCompany)
+            activate Repo
+                note right of Repo
+                    Unique constraints on
+                    **iataCode** and **icaoCode**.
+                end note
+                Repo --> Ctrl : success
+            deactivate Repo
+
+            Ctrl --> Admin : displaySuccessMessage
+        end
+    end
+
+deactivate Ctrl
+
+@enduml

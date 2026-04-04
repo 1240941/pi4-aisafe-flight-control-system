@@ -68,10 +68,10 @@ This document illustrates the core responsibilities of the primary AISafe aggreg
 
 
 ### 11. Aggregate: AirTransportCompany
-- **Scenario:**
-- **Invariant:**
-- **Diagram:**
-- **Explanation:**
+- **Scenario:** A **Backoffice Operator** registers an **Air Transport Company** via **`AirTransportCompanyController.createCompany`**, providing the root attributes **`name`**, **`iataCode`**, and **`icaoCode`**. The controller queries the repository to ensure that both **`iataCode`** and **`icaoCode`** are not already in use before invoking **`AirTransportCompanyFactory.build`**.
+- **Invariant:** **`iataCode`** and **`icaoCode`** must be globally unique in the system. Both are mandatory attributes of the aggregate root and must not conflict with any existing **AirTransportCompany**.
+- **Diagram:** ![AirTransportCompany](svg\AirTransportCompany.svg)
+- **Explanation:** The controller first calls **`existsByIataCode(iataCode)`** and **`existsByIcaoCode(icaoCode)`**. If either returns true, the flow stops with an error (e.g., errorDuplicateCompanyCode) and no factory build or save occurs - fail-fast at the edge. If both codes are unique, **`AirTransportCompanyFactory.build`** constructs the root. The **`validate()`** method enforces in-aggregate rules (presence and correctness of codes). The **`save(company)`** operation persists the aggregate; the repository enforces unique constraints on **`iataCode`** and **`icaoCode`** as a final safeguard against race conditions. The AirTransportCompany acts as the root for managing its fleet, personnel, and operations, ensuring all associated entities (e.g., aircraft, pilots, and routes) reference a valid company.
 
 ### 12. Aggregate: Airport
 
