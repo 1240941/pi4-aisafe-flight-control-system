@@ -1,0 +1,67 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "Backoffice Operator" as Admin
+participant ":AirportController" as Ctrl
+participant ":AirportFactory" as Factory
+participant "airport:Airport" as Ap
+database "Repository" as Repo
+
+Admin -> Ctrl : registerAirport(name, town, iataCode, icaoCode,\nlatitude, longitude, altitude,\nairControlAreaId, countryId)
+activate Ctrl
+
+    Ctrl -> Repo : airportCodesInUse(iataCode, icaoCode)
+    activate Repo
+    alt IATA or ICAO already registered
+        Repo --> Ctrl : true
+        deactivate Repo
+        Ctrl --> Admin : errorDuplicateAirportCodes
+    else codes are new
+        Repo --> Ctrl : false
+        deactivate Repo
+
+        Ctrl -> Factory : build(name, town, iataCode, icaoCode,\nlatitude, longitude, altitude,\nairControlAreaId, countryId)
+        activate Factory
+
+            Factory -> Ap** : new(...)
+            activate Ap
+
+                note over Ap
+                    **INVARIANTS:**
+                    Exactly **one**
+                    **airControlAreaId**
+                    (mandatory ref. to
+                    **AirControlArea**).
+                    **iataCode** and
+                    **icaoCode** globally
+                    unique.
+                    **AirportCoordinates**
+                    (lat/lon) composed;
+                    **altitude** on root.
+                    Point inside area
+                    (policy / validate).
+                end note
+
+                Ap -> Ap : validate()
+                Ap --> Factory : instance
+            deactivate Ap
+
+            Factory --> Ctrl : airport
+        deactivate Factory
+
+        Ctrl -> Repo : save(airport)
+        activate Repo
+            note right of Repo
+                Unique constraints on
+                **iataCode** and **icaoCode**.
+            end note
+            Repo --> Ctrl : success
+        deactivate Repo
+
+        Ctrl --> Admin : displaySuccessMessage
+    end
+
+deactivate Ctrl
+
+@enduml

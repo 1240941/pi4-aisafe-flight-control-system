@@ -74,10 +74,11 @@ This document illustrates the core responsibilities of the primary AISafe aggreg
 - **Explanation:**
 
 ### 12. Aggregate: Airport
-- **Scenario:**
-- **Invariant:**
-- **Diagram:**
-- **Explanation:**
+
+- **Scenario:** Creating a new **Airport** with **`name`**, **`town`**, **`iataCode`**, **`icaoCode`**, **`AirportCoordinates`** (latitude/longitude), **`altitude`**, **`airControlAreaId`**, and **`countryId`**.
+- **Invariant:** The airport is linked to **exactly one** air control area via **`airControlAreaId`** (single mandatory reference, US010). **`iataCode`** and **`icaoCode`** are each **globally unique**. Coordinates must lie **inside** that area’s boundary (domain/application rule aligned with US010).
+- **Diagram:** ![Airport](svg\Airport.svg)
+- **Explanation:** The **Airport** root composes **`AirportCoordinates`** (lat/long) and holds **`altitude`** so location and elevation stay under one consistency boundary. **`validate()`** runs before **`save`** (one **`airControlAreaId`**, codes, containment policy). **`airportCodesInUse`** rejects duplicate **IATA/ICAO**; the repository enforces **unique** codes at persistence. **AirControlArea** and **Country** are referenced only by **id** (US010).
 
 ### 13. Aggregate: AirControlArea
 - **Scenario:** Defining a **new controlled airspace** with specific safety thresholds.
