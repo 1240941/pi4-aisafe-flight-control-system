@@ -40,7 +40,7 @@ This document illustrates the core responsibilities of the primary AISafe aggreg
 
 ### 7. Aggregate: AircraftModel
 
-- **Scenario:** Creating a new Aircraft Model with its technical specifications.
+- **Scenario:** Creating a new **Aircraft Model** with its technical specifications.
 - **Invariant:** An Aircraft Model must have at least one certified engine model associated with it (engines.size() >= 1).
 - **Diagram:** ![AircraftModel](svg\AircraftModel.svg)
 - **Explanation:** The AircraftModel root ensures the entity is never "motorless" by validating the engine list during creation.
@@ -79,10 +79,10 @@ This document illustrates the core responsibilities of the primary AISafe aggreg
 - **Explanation:**
 
 ### 13. Aggregate: AirControlArea
-- **Scenario:** 
-- **Invariant:** 
-- **Diagram:** 
-- **Explanation:** 
+- **Scenario:** Defining a **new controlled airspace** with specific safety thresholds.
+- **Invariant:** An Air Control Area must define a valid **`geographic boundary`** and a minimum fuel safety margin (**`minFuelAtArrival`**) that all flights entering the area must respect. 
+- **Diagram:** ![AirControlArea](svg\AirControlArea.svg)
+- **Explanation:** The **AirControlArea** aggregate is the consistency boundary for regional airspace management. It encapsulates the **`geographic limits`**, the assigned **`FlightControlOperators`**, and the specific **`AirControlAreaCollaborators`**. By grouping these, the system ensures that any change in the area's safety rules or boundaries is immediately and consistently applied to all operators and collaborators assigned to that specific sector.
 
 ### 14. Aggregate: WeatherData
 - **Scenario:**
