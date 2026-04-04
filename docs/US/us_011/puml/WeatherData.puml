@@ -1,0 +1,42 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "Weather Person" as Actor
+participant ":WeatherDataController" as Ctrl
+participant ":WeatherDataFactory" as Factory
+participant "data:WeatherData" as Dt
+database "Repository" as Repo
+
+Actor -> Ctrl : registerWeatherData(airControlAreaId, observationDate, dataSourceId, windDirectionDegrees, windSpeedMetersPerSecond)
+activate Ctrl
+
+    Ctrl -> Factory : build(airControlAreaId, observationDate, dataSourceId, windDirectionDegrees, windSpeedMetersPerSecond)
+    activate Factory
+
+        Factory -> Dt** : new(airControlAreaId, observationDate, dataSourceId, windDirectionDegrees, windSpeedMetersPerSecond)
+        activate Dt
+
+            note over Dt
+                **INVARIANT:**
+                **airControlAreaId** is mandatory.
+                **observationDate** must be valid.
+                **windSpeed** and **direction**
+                must be positive values.
+            end note
+
+            Dt -> Dt : validate()
+            Dt --> Factory : instance
+        deactivate Dt
+
+        Factory --> Ctrl : weatherData
+    deactivate Factory
+    Ctrl -> Repo : save(weatherData)
+    activate Repo
+        Repo --> Ctrl : success
+    deactivate Repo
+
+    Ctrl --> Actor : displaySuccessMessage
+deactivate Ctrl
+
+@enduml

@@ -85,7 +85,7 @@ This document illustrates the core responsibilities of the primary AISafe aggreg
 - **Explanation:** The **AirControlArea** aggregate is the consistency boundary for regional airspace management. It encapsulates the **`geographic limits`**, the assigned **`FlightControlOperators`**, and the specific **`AirControlAreaCollaborators`**. By grouping these, the system ensures that any change in the area's safety rules or boundaries is immediately and consistently applied to all operators and collaborators assigned to that specific sector.
 
 ### 14. Aggregate: WeatherData
-- **Scenario:**
-- **Invariant:**
-- **Diagram:**
-- **Explanation:** 
+- **Scenario:** Registering or importing **Weather Data** with **`airControlAreaId`**, **`observationDate`**, **`dataSourceId`**, **`windDirectionDegrees`**, and **`windSpeedMetersPerSecond`**.
+- **Invariant:** The **`airControlAreaId`** is mandatory and must reference an existing area. The combination of **`airControlAreaId`**, **`observationDate`**, and **`dataSourceId`** must be unique to prevent conflicting data from the same source at the same location and time. The **`windDirectionDegrees`** and **`windSpeedMetersPerSecond`** values must be positive and respect physical limits for simulation.
+- **Diagram:** ![WeatherData](svg\WeatherData.svg)
+- **Explanation:** The **WeatherData** aggregate root centralizes the atmospheric conditions necessary for realistic flight simulation. The **`validate()`** method ensures that each record is correctly linked to an **AirControlArea** by identity and that the physical wind parameters (direction and speed) are coherent for aircraft physics calculations, such as lift and drag. Following DDD principles, the aggregate maintains decoupling by storing only the IDs of the air control area (**`airControlAreaId`**) and the data source (**`dataSourceId`**), allowing the system to aggregate information from multiple external providers for better accuracy. This structure is fundamental for the weather service to provide reliable data for flight plan verification and the detection of safety violations.
