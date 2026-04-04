@@ -1,0 +1,64 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "Backoffice Operator" as Admin
+participant ":PilotController" as Ctrl
+participant ":PilotFactory" as Factory
+participant "pilot:Pilot" as Pilot
+database "Repository" as Repo
+
+Admin -> Ctrl : registerPilot(collaboratorId, userId, position,\ncompanyId, status, certifiedAircraftModelIds)
+activate Ctrl
+
+    Ctrl -> Repo : existsByCollaboratorId(collaboratorId)
+    activate Repo
+    alt collaboratorId already registered
+        Repo --> Ctrl : true
+        deactivate Repo
+        Ctrl --> Admin : errorDuplicateCollaboratorId
+    else collaboratorId is new
+        Repo --> Ctrl : false
+        deactivate Repo
+
+        Ctrl -> Factory : build(collaboratorId, userId, position,\ncompanyId, status, certifiedAircraftModelIds)
+        activate Factory
+
+            Factory -> Pilot** : new(...)
+            activate Pilot
+
+                note over Pilot
+                    **INVARIANTS:**
+                    **collaboratorId**
+                    globally unique.
+                    Must reference
+                    one **userId** and
+                    one **companyId**.
+                    **status** must be
+                    valid (**PilotStatus**).
+                    Certifications are
+                    identifiers only.
+                end note
+
+                Pilot -> Pilot : validate()
+                Pilot --> Factory : instance
+            deactivate Pilot
+
+            Factory --> Ctrl : pilot
+        deactivate Factory
+
+        Ctrl -> Repo : save(pilot)
+        activate Repo
+            note right of Repo
+                Unique constraint on
+                **collaboratorId**.
+            end note
+            Repo --> Ctrl : success
+        deactivate Repo
+
+        Ctrl --> Admin : displaySuccessMessage
+    end
+
+deactivate Ctrl
+
+@enduml

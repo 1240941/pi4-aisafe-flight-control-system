@@ -33,10 +33,10 @@ This document illustrates the core responsibilities of the primary AISafe aggreg
 - **Explanation:** The **FlightRoute** aggregate root serves as the template for individual flights. While the entity's state includes **`routeName`**, **`companyId`**, **`status`**, **`departureAirportId`**, and **`arrivalAirportId`**, the creation process only requires the route identification and the associated airport/company IDs. The **`status`** is set to **ACTIVE** by the domain logic during instantiation to ensure the route is immediately available for flight planning . The **`validate()`** method enforces the strict naming convention and ensures geographic coherence (distinct airports). Following DDD, the aggregate only stores the **identities** of related entities (Airports and Company) to maintain decoupling between aggregates. Global uniqueness of the route name is guaranteed by the repository during persistence. 
 
 ### 6. Aggregate: Pilot
-- **Scenario:**
-- **Invariant:**
-- **Diagram:**
-- **Explanation:**
+- **Scenario:** A **Backoffice Operator** registers a **Pilot** via **`PilotController.createPilot`**, providing the root attributes **`collaboratorId`**, **`userId`**, **`position`**, **`companyId`**, **`status`**, and **`certifiedAircraftModelIds`**. The controller queries the repository to ensure **`collaboratorId`** is not already in use before invoking **`PilotFactory.build`**.
+- **Invariant:** **`collaboratorId`** must be globally unique. A **Pilot** must be associated with exactly one **`userId`** and one **`companyId`**. status must be a valid **`PilotStatus`**. **`certifiedAircraftModelIds`** may be empty but must contain only valid identifiers.
+- **Diagram:** ![Pilot](svg\Pilot.svg)
+- **Explanation:** The controller first calls **`existsByCollaboratorId(collaboratorId)`**. If the repository returns true, the flow stops with errorDuplicateCollaboratorId and no factory build or save occurs - fail-fast at the edge. If the identifier is new, **`PilotFactory.build`** constructs the aggregate root. The **`validate()`** method enforces in-aggregate rules (valid status, required associations, and identifier integrity). The **`save(pilot)`** operation persists the aggregate; the repository enforces a unique constraint on **`collaboratorId`** as a final safeguard against race conditions. The **Pilot** is modeled as its own aggregate to allow independent lifecycle management, particularly of **`PilotStatus`**, without requiring changes to the **`AirTransportCompany`**, reducing coupling and enabling more flexible operational updates.
 
 ### 7. Aggregate: AircraftModel
 
