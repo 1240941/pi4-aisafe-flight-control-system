@@ -78,6 +78,7 @@ Each row is: **holder.attribute** → **target identity** (conceptual foreign ke
 - **AM1.** `AircraftModel` is the root. **`modelID`** is globally unique.
 - **AM2.** **`manufacturerId`** references **`Manufacturer`**. **`type`** is **`AircraftType`**.
 - **AM3.** **`certifiedEngineIds`** is a list of **`EngineModel.engineModelId`** values (each reference valid).
+- **AM4.** **`maxPassengerSeats`** is the catalog **maximum** passenger seat count for that model (US070). For **`CARGO`** it may be **0**; **`PASSENGER`** / **`MIXED`** use the limit implied by the backlog.
 
 ### 3.5 EngineModel
 
@@ -112,6 +113,7 @@ Each row is: **holder.attribute** → **target identity** (conceptual foreign ke
 - **AC1.** `Aircraft` is the root. **`aircraftId`** and **`registration`** are globally unique.
 - **AC2.** **`companyId`**, **`modelId`**, **`countryId`** reference the aggregates in §2.
 - **AC3.** **`cabinConfiguration`** maps **`SeatClass`** to counts. **`operationalStatus`** is **`OperationalStatus`**. **`flightCrewCount`** is an integer attribute.
+- **AC4.** The **sum** of seat counts in **`cabinConfiguration`** must be **≤** **`AircraftModel.maxPassengerSeats`** for the referenced **`modelId`** (US070; cross-aggregate—enforce via catalog lookup in application service or factory).
 
 ### 3.11 Flight route
 

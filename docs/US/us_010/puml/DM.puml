@@ -65,6 +65,7 @@ package "AircraftModel Aggregate" <<Aggregate>> {
         + modelID: String <<unique>>
         + manufacturerId: String
         + type: AircraftType
+        + maxPassengerSeats: Integer
         + maxFuelCapacity: Double
         + maxRange: Double
         + operatingEmptyWeight: Double
