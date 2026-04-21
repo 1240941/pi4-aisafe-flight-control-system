@@ -43,7 +43,9 @@ Each row is: **holder.attribute** → **target identity** (conceptual foreign ke
 | `Flight` | `routeId` | `FlightRoute.routeName` (as id) |
 | `Flight` | `aircraftId` | `Aircraft.aircraftId` |
 | `Flight` | `flightPlanIds[]` | `FlightPlan.planId` |
+| `Flight` | `currentValidatedPlanId` | `FlightPlan.planId` |
 | `FlightPlan` | `pilotId` | `Pilot.collaboratorId` |
+| `FlightPlan` | `routeId` | `FlightRoute.routeName` (as id) |
 | `FlightControlOperator` / `AirControlAreaCollaborator` | `airControlAreaId` | `AirControlArea.areaCode` (as id) |
 | `WeatherData` | `airControlAreaId` | `AirControlArea.areaCode` (as id) |
 | Role entities (see §3) | `userId` | `User.userId` (no `..>` in diagram) |
@@ -104,6 +106,7 @@ Each row is: **holder.attribute** → **target identity** (conceptual foreign ke
 - **P1.** `Pilot` is the root. **`collaboratorId`** is globally unique.
 - **P2.** **`userId`** → **`User.userId`**. **`position`** is role-specific. **`companyId`** → **`AirTransportCompany`**.
 - **P3.** **`status`** is **`PilotStatus`**. **`certifiedAircraftModelIds`** lists **`AircraftModel.modelID`** values (US075 alignment).
+- **P4 - Active uniqueness by user/company.** The pair **(`userId`, `companyId`)** must be unique among **ACTIVE** pilots. A user may have historical inactive pilot records, but cannot have two active pilot entries in the same company.
 
 ### 3.10 Aircraft
 
@@ -123,13 +126,14 @@ Each row is: **holder.attribute** → **target identity** (conceptual foreign ke
 - **F1.** `Flight` is the root. **`flightDesignator`** is globally unique.
 - **F2.** **`companyId`**, **`routeId`**, **`aircraftId`** reference §2. **`type`** is **`FlightType`**. Schedule/load attributes are as in `DM.puml`.
 - **F3 - Departure slots.** The root composes **one or more** **`DepartureSlot`** value objects (**`dayOfWeek`**: **`DayOfWeek`**, **`departureTime`**).
-- **F4 - Flight plans.** **`flightPlanIds`** lists **`FlightPlan.planId`** values. **Cross-aggregate:** **at most one** referenced plan may be **`VALIDATED`** for the same **`flightDesignator`** at a time; **`FlightPlan.flightDesignator`** must **align** with **`Flight.flightDesignator`** for traceability. Do **not** model a second diagram edge **`FlightPlan` → `Flight`** for that correlation.
-- **F5 - DDD shape of plan.** Backlog “value object” wording for a plan does not change the model: **`FlightPlan`** is an **entity / aggregate root** because it has **`planId`** and a lifecycle (draft → validated, resubmissions). Immutability-by-version may still apply **inside** the **`FlightPlan`** aggregate.
+- **F4 - Flight plans.** **`flightPlanIds`** lists **`FlightPlan.planId`** values and **`currentValidatedPlanId`** points to the active validated plan for the flight instance. A flight execution requires **exactly one** validated plan selected in **`currentValidatedPlanId`**.
+- **F5 - Correlation and consistency.** **`FlightPlan.flightDesignator`** must align with **`Flight.flightDesignator`**. **`FlightPlan.routeId`** must align with **`Flight.routeId`**. The assigned pilot and route/flight company must be consistent (pilot belongs to the same company).
+- **F6 - DDD shape of plan.** Backlog “value object” wording for a plan does not change the model: **`FlightPlan`** is an **entity / aggregate root** because it has **`planId`** and a lifecycle (draft → validated, resubmissions). Immutability-by-version may still apply **inside** the **`FlightPlan`** aggregate.
 
 ### 3.13 Flight plan
 
 - **FP1.** `FlightPlan` is the root. **`planId`** is globally unique.
-- **FP2.** **`flightDesignator`** correlates with **`Flight.flightDesignator`** (see **F4**). **`fuelLoad`**, **`status`** (**`PlanStatus`**), **`pilotId`** (→ **`Pilot.collaboratorId`**), and **`simulationResult`** are root attributes.
+- **FP2.** **`flightDesignator`** correlates with **`Flight.flightDesignator`** and **`routeId`** with **`Flight.routeId`** (see **F4/F5**). **`fuelLoad`**, **`status`** (**`PlanStatus`**), **`pilotId`** (→ **`Pilot.collaboratorId`**), and **`simulationResult`** are root attributes.
 - **FP3 - Pilot reference.** **`pilotId`** must reference a **`Pilot`** root by **`collaboratorId`**, not a non-root entity of another aggregate.
 
 ### 3.14 Weather data

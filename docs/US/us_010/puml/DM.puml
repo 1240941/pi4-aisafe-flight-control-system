@@ -41,14 +41,14 @@ package "Air Control Area Aggregate" <<Aggregate>> {
 
     class FlightControlOperator <<Entity>> {
         + collaboratorId: String <<unique>>
-        + userId: String
+        + userId: String <<unique>>
         + position: String
         + airControlAreaId: String
     }
 
     class AirControlAreaCollaborator <<Entity>> {
         + collaboratorId: String <<unique>>
-        + userId: String
+        + userId: String <<unique>>
         + position: String
         + airControlAreaId: String
     }
@@ -137,7 +137,7 @@ package "AirTransportCompany Aggregate" <<Aggregate>> {
 
     class AirTransportCompanyCollaborator <<Entity>> {
         + collaboratorId: String <<unique>>
-        + userId: String
+        + userId: String <<unique>>
         + position: String
     }
 
@@ -152,7 +152,7 @@ package "Pilot Aggregate" <<Aggregate>> {
 
     class Pilot <<Aggregate Root>> {
         + collaboratorId: String <<unique>>
-        + userId: String
+        + userId: String <<unique>>
         + position: String
         + companyId: String
         + status: PilotStatus
@@ -232,6 +232,7 @@ package "Flight Aggregate" <<Aggregate>> {
         + passengerCount: Integer
         + cargoWeight: Double
         + flightPlanIds: List<String>
+        + currentValidatedPlanId: String
     }
 
     Flight *-- "1..*" DepartureSlot : departureSlots
@@ -246,6 +247,7 @@ package "FlightPlan Aggregate" <<Aggregate>> {
     class FlightPlan <<Aggregate Root>> {
         + planId: String <<unique>>
         + flightDesignator: String
+        + routeId: String
         + fuelLoad: Double
         + status: PlanStatus
         + pilotId: String
@@ -294,6 +296,8 @@ Flight "0..*" ..> "1" AirTransportCompany : companyId
 Flight "0..*" ..> "1" FlightRoute : routeId
 Flight "0..*" ..> "1" Aircraft : aircraftId
 Flight "0..*" ..> "1..*" FlightPlan : flightPlanIds
+Flight "0..*" ..> "1" FlightPlan : currentValidatedPlanId
+FlightPlan "0..*" ..> "1" FlightRoute : routeId
 
 FlightControlOperator "0..*" ..> "1" AirControlArea : airControlAreaId
 AirControlAreaCollaborator "0..*" ..> "1" AirControlArea : airControlAreaId

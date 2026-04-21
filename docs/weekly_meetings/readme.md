@@ -94,3 +94,25 @@ Each week must include:
   - List technical and documentation dependencies so Sprint 2 starts without blocking gaps.
 
 ---
+
+## Week 4 (19/04)
+
+### Contents Added This Week
+
+- **Sprint 1 closure and presentation**:
+  - Sprint 1 presentations were prepared and delivered.
+  - Team wrap-up was completed with feedback capture for the next sprint cycle.
+- **Sprint 2 kickoff analysis**:
+  - New requirements were analyzed as a team to identify scope, dependencies, and priority.
+  - Initial alignment was done against the updated backlog and expected deliverables.
+
+### Goals for Next Week
+
+- **Task distribution**:
+  - Break down Sprint 2 work into concrete tasks and assign ownership across the team.
+  - Confirm sequencing/dependencies to reduce blocking between stories.
+- **Start EAPLI implementation work**:
+  - Begin implementation of selected EAPLI user stories.
+  - Produce initial analysis/design artifacts and open the first implementation PRs/issues accordingly.
+
+---
