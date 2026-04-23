@@ -44,6 +44,10 @@
 		<skipCoverageGate>true</skipCoverageGate>
 	</properties>
 	<modules>
+		<module>aicontrol.infrastructure.application</module>
+		<module>aicontrol.core</module>
+		<module>aicontrol.persistence.impl</module>
+		<module>aicontrol.app.backoffice.console</module>
 		<module>exemplo.app.backoffice.console</module>
 		<module>exemplo.app.user.console</module>
 		<module>exemplo.app.other.console</module>
@@ -122,7 +126,7 @@
 	<dependencyManagement>
 		<dependencies></dependencies>
 	</dependencyManagement>
-	<!-- Nexus repository for EAPLI framwork -->
+	<!-- Nexus repository for EAPLI framework -->
 	<repositories>
 		<repository>
 			<id>jitpack.io</id>
