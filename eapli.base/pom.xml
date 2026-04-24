@@ -41,7 +41,7 @@
 		  Sprint 2: set to false to enforce 90% once your own domain/application code is in scope.
 		  Override without editing POM: mvn verify -DskipCoverageGate=false
 		-->
-		<skipCoverageGate>true</skipCoverageGate>
+		<skipCoverageGate>false</skipCoverageGate>
 	</properties>
 	<modules>
 		<module>aicontrol.infrastructure.application</module>
