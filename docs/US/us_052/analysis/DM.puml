@@ -1,0 +1,60 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+left to right direction
+title Domain Model - Airport Registration
+
+package "Country Aggregate" <<Aggregate>> {
+    class Country <<Aggregate Root>> {
+        + isoCode: String <<unique>>
+        + name: String
+    }
+}
+
+package "Air Control Area Aggregate" <<Aggregate>> {
+    class GeoCoordinates <<Value Object>> {
+        + latitude: Double
+        + longitude: Double
+    }
+
+    class RectangularExtent <<Value Object>> {
+        + cornerOne: GeoCoordinates
+        + cornerTwo: GeoCoordinates
+    }
+    RectangularExtent *-- "1" GeoCoordinates
+    RectangularExtent *-- "1" GeoCoordinates
+
+    class AirControlArea <<Aggregate Root>> {
+        + areaCode: String <<unique>>
+        + minFuelAtArrival: Double
+    }
+    AirControlArea *-- "1" RectangularExtent : geographicExtent
+
+}
+
+package "Airport Aggregate" <<Aggregate>> {
+    class AirportCoordinates <<Value Object>> {
+        + latitude: Double
+        + longitude: Double
+    }
+
+    class Airport <<Aggregate Root>> {
+        + name: String
+        + town: String
+        + iataCode: String <<unique>>
+        + icaoCode: String <<unique>>
+        + altitude: Double
+        + airControlAreaId: String
+        + countryId: String
+    }
+
+    Airport *-- "1" AirportCoordinates : coordinates
+}
+
+' Cross-aggregate references: dependency (..>) = identity / id only, not composition.
+
+Airport "0..*" ..> "1" AirControlArea
+Airport "0..*" ..> "1" Country
+
+@enduml
