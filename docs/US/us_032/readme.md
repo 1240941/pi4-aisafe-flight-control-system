@@ -79,3 +79,74 @@ Direct SVG links:
 PlantUML sources:
 - [Class diagram source](./puml/class-diagram.puml)
 - [Sequence diagram source](./puml/sequence-diagram.puml)
+
+### 4.2. Acceptance Tests
+
+**Test 1:** Verify that an administrator can disable an active backoffice user.  
+**Refers to Acceptance Criteria:** US032.1, US032.2
+
+```java
+@Test
+void disableActiveUserShouldSetInactiveStatus() {
+    // Arrange
+    final var adminSession = authenticatedAdminSession();
+    final var user = activeBackofficeUser();
+
+    // Act
+    final var updated = controller.disableUser(user);
+
+    // Assert
+    assertFalse(updated.isActive());
+}
+```
+
+**Test 2:** Verify that an administrator can enable an inactive backoffice user.  
+**Refers to Acceptance Criteria:** US032.1, US032.3
+
+```java
+@Test
+void enableInactiveUserShouldSetActiveStatus() {
+    // Arrange
+    final var adminSession = authenticatedAdminSession();
+    final var user = inactiveBackofficeUser();
+
+    // Act
+    final var updated = controller.enableUser(user);
+
+    // Assert
+    assertTrue(updated.isActive());
+}
+```
+
+**Test 3:** Verify that the updated status is visible in the users list.  
+**Refers to Acceptance Criteria:** US032.4
+
+```java
+@Test
+void listUsersShouldExposeUpdatedStatus() {
+    // Arrange
+    final var user = activeBackofficeUser();
+    controller.disableUser(user);
+
+    // Act
+    final var users = listController.allUsers();
+
+    // Assert
+    assertContainsUserWithInactiveStatus(users, user.email());
+}
+```
+
+**Test 4:** Verify repeated disable/enable commands are safely handled.  
+**Refers to Acceptance Criteria:** US032.5
+
+```java
+@Test
+void repeatedDisableShouldBeHandledSafely() {
+    // Arrange
+    final var user = activeBackofficeUser();
+    controller.disableUser(user);
+
+    // Act + Assert
+    assertDoesNotThrow(() -> controller.disableUser(user));
+}
+```
