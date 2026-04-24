@@ -1,0 +1,69 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "Administrator" as Admin
+participant ":DisableEnableUserUI" as UI
+participant ":DisableEnableUserController" as Ctrl
+participant ":AuthorizationService" as Authz
+participant ":UserManagementService" as UserSvc
+database ":SystemUserRepository" as Repo
+participant "user:SystemUser" as Target
+
+Admin -> UI : choose "Disable User"
+UI -> Ctrl : disableUser(user)
+activate Ctrl
+
+    Ctrl -> Authz : ensureAuthenticatedUserHasAnyOf(ADMIN)
+    activate Authz
+    Authz --> Ctrl : ok
+    deactivate Authz
+
+    Ctrl -> UserSvc : deactivateUser(user)
+    activate UserSvc
+        UserSvc -> Target : deactivate()
+        activate Target
+        Target --> UserSvc : inactive
+        deactivate Target
+
+        UserSvc -> Repo : save(user)
+        activate Repo
+        Repo --> UserSvc : updatedUser
+        deactivate Repo
+    UserSvc --> Ctrl : updatedUser
+    deactivate UserSvc
+
+Ctrl --> UI : confirmation(updatedUser)
+deactivate Ctrl
+UI --> Admin : "User disabled"
+
+== Re-enable flow ==
+
+Admin -> UI : choose "Enable User"
+UI -> Ctrl : enableUser(user)
+activate Ctrl
+
+    Ctrl -> Authz : ensureAuthenticatedUserHasAnyOf(ADMIN)
+    activate Authz
+    Authz --> Ctrl : ok
+    deactivate Authz
+
+    Ctrl -> UserSvc : activateUser(user)
+    activate UserSvc
+        UserSvc -> Target : activate()
+        activate Target
+        Target --> UserSvc : active
+        deactivate Target
+
+        UserSvc -> Repo : save(user)
+        activate Repo
+        Repo --> UserSvc : updatedUser
+        deactivate Repo
+    UserSvc --> Ctrl : updatedUser
+    deactivate UserSvc
+
+Ctrl --> UI : confirmation(updatedUser)
+deactivate Ctrl
+UI --> Admin : "User enabled"
+
+@enduml

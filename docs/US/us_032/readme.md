@@ -52,9 +52,30 @@ Main design rationale:
 - Keep user identity stable while access control changes.
 - Centralize authorization in application layer, not UI.
 
+![Domain Model](./svg/domain-model.svg)
+
 Supporting artifacts:
 - Domain model partial (this US): `docs/US/us_032/analysis/DM.puml`
 - Full domain model reference: `docs/US/us_010/puml/DM.puml`
 - Aggregate justification reference: `docs/US/us_011/readme.md`
 - Class diagram: `docs/US/us_032/puml/class-diagram-01.puml`
 - Sequence diagram: `docs/US/us_032/puml/sequence-diagram-01.puml`
+
+## 4. Design
+
+The design is split into:
+- domain perspective (partial domain model for this US),
+- realization perspective (class and sequence diagrams for disable/enable flow).
+
+### 4.1. Realization
+
+![Class Diagram](./svg/class-diagram.svg)
+![Sequence Diagram](./svg/sequence-diagram.svg)
+
+Direct SVG links:
+- [Class diagram SVG](./svg/class-diagram.svg)
+- [Sequence diagram SVG](./svg/sequence-diagram.svg)
+
+PlantUML sources:
+- [Class diagram source](./puml/class-diagram.puml)
+- [Sequence diagram source](./puml/sequence-diagram.puml)

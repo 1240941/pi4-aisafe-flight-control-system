@@ -1,0 +1,84 @@
+@startuml Class Diagram US032
+package "eapli.aicontrol.app.backoffice.console.presentation.authz" {
+
+class DisableEnableUserUI {
++ disableUser(user)
++ enableUser(user)
+
+}
+
+}
+
+
+
+package "eapli.aicontrol.usermanagement.application" {
+
+class DisableEnableUserController {
+- authz: AuthorizationService
+- userSvc: UserManagementService
++ disableUser(user: SystemUser): SystemUser
++ enableUser(user: SystemUser): SystemUser
+
+}
+
+}
+
+
+
+package "eapli.framework.infrastructure.authz.application" {
+
+class AuthorizationService {
++ ensureAuthenticatedUserHasAnyOf(roles)
+
+}
+
+
+
+class UserManagementService {
++ deactivateUser(user: SystemUser): SystemUser
++ activateUser(user: SystemUser): SystemUser
+
+}
+
+}
+
+
+
+package "eapli.framework.infrastructure.authz.domain.repositories" {
+
+interface UserRepository {
++ save(user: SystemUser): SystemUser
++ findAll(): Iterable<SystemUser>
+
+}
+
+}
+
+
+
+package "eapli.framework.infrastructure.authz.domain.model" {
+
+class SystemUser {
+- username: Username
+- email: EmailAddress
+- name: Name
+- active: boolean
++ deactivate()
++ activate()
+
+}
+
+}
+
+' UI delegates command handling to controller
+DisableEnableUserUI "1" --> "1" DisableEnableUserController : delegates to >
+
+' Controller enforces authorization and calls framework user service
+DisableEnableUserController "1" --> "1" AuthorizationService : authorizes with >
+DisableEnableUserController "1" --> "1" UserManagementService : invokes >
+
+' User service persists changes and updates entity state
+UserManagementService "1" --> "1" UserRepository : persists in >
+UserManagementService "1" --> "1" SystemUser : changes state >
+
+@enduml
