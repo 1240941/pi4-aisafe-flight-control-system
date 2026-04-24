@@ -1,0 +1,66 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "Backoffice Operator" as Admin
+participant ":RegisterAirControlAreaController" as Ctrl
+participant ":RegisterAirControlAreaService" as Svc
+participant ":AirControlAreaRepository" as Repo
+participant "area:AirControlArea" as Area
+
+Admin -> Ctrl : registerAirControlArea(areaCode,\ncorner1Lat, corner1Long,\ncorner2Lat, corner2Long,\nminFuelAtArrival)
+activate Ctrl
+
+    Ctrl -> Svc : registerAirControlArea(...)
+    activate Svc
+
+        Svc -> Repo : existsByAreaCode(areaCode)
+        activate Repo
+        Repo --> Svc : true/false
+        deactivate Repo
+
+        alt area code already exists
+            Svc --> Ctrl : errorDuplicateAreaCode
+            Ctrl --> Admin : displayError("Area code already exists")
+
+        else area code is unique
+
+            alt invalid geographic boundaries\nor invalid min fuel
+                Svc --> Ctrl : errorInvalidData
+                Ctrl --> Admin : displayError("Invalid boundaries or fuel value")
+
+            else all valid
+
+                Svc -> Area** : new(areaCode,\ncorner1Lat, corner1Long,\ncorner2Lat, corner2Long,\nminFuelAtArrival)
+                activate Area
+
+                    note over Area
+                        **INVARIANTS:**
+                        - Unique areaCode
+                        - Latitude between -90 and 90
+                        - Longitude between -180 and 180
+                        - minLatitude < maxLatitude
+                        - minLongitude < maxLongitude
+                        - minFuelAtArrival >= 0
+                    end note
+
+                    Area -> Area : validate()
+                    Area --> Svc : areaInstance
+
+                deactivate Area
+
+                Svc -> Repo : save(areaInstance)
+                activate Repo
+                Repo --> Svc : savedArea
+                deactivate Repo
+
+                Svc --> Ctrl : success
+                Ctrl --> Admin : displaySuccess
+
+            end
+        end
+
+deactivate Svc
+deactivate Ctrl
+
+@enduml

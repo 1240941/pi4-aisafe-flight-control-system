@@ -1,0 +1,60 @@
+@startuml Class Diagram US050
+title US050 - Register an Air Control Area
+
+package "eapli.aicontrol.aircontrolareamanagement.domain" {
+
+class AirControlArea {
+- areaCode: String
+- minLatitude: double
+- maxLatitude: double
+- minLongitude: double
+- maxLongitude: double
+- minFuelAtArrival: double
++ AirControlArea(areaCode, cornerOneLatitude, cornerOneLongitude, cornerTwoLatitude, cornerTwoLongitude, minFuelAtArrival)
++ areaCode(): String
++ containsStrictly(latitude, longitude): boolean
+}
+
+}
+
+package "eapli.aicontrol.aircontrolareamanagement.application" {
+
+class RegisterAirControlAreaController {
+- service: RegisterAirControlAreaService
++ RegisterAirControlAreaController(repository)
++ registerAirControlArea(areaCode, cornerOneLatitude, cornerOneLongitude, cornerTwoLatitude, cornerTwoLongitude, minFuelAtArrival): AirControlArea
+}
+
+class RegisterAirControlAreaService {
+- repository: AirControlAreaRepository
++ RegisterAirControlAreaService(repository)
++ registerAirControlArea(areaCode, cornerOneLatitude, cornerOneLongitude, cornerTwoLatitude, cornerTwoLongitude, minFuelAtArrival): AirControlArea
+}
+
+}
+
+package "eapli.aicontrol.aircontrolareamanagement.repositories" {
+
+interface AirControlAreaRepository {
++ existsByAreaCode(areaCode: String): boolean
++ save(area: AirControlArea): AirControlArea
++ findByAreaCode(areaCode: String): Optional<AirControlArea>
+}
+
+}
+
+package "eapli.aicontrol.aircontrolareamanagement.bootstrap" {
+
+class AirControlAreaBootstrapper {
+- controller: RegisterAirControlAreaController
++ AirControlAreaBootstrapper(repository)
++ execute(): boolean
+}
+
+}
+
+RegisterAirControlAreaController --> RegisterAirControlAreaService : delegates to >
+RegisterAirControlAreaService --> AirControlAreaRepository : persists in >
+AirControlAreaBootstrapper --> RegisterAirControlAreaController : uses >
+
+@enduml

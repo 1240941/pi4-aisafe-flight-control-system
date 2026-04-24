@@ -1,85 +1,130 @@
 # US 050
 
-*This is an example template*
-
 ## 1. Context
 
-*Explain the context for this task. It is the first time the task is assigned to be developed or this tasks was incomplete in a previous sprint and is to be completed in this sprint? Are we fixing some bug?*
+This user story belongs to the AISafe backoffice configuration module. The system requires the definition of air control areas so that airports, weather data, and flight control operations can be associated with valid managed regions.
+
+This functionality is part of the Sprint 2 EAPLI-related user stories and is marked as mandatory.
 
 ### 1.1 List of issues
 
 Analysis:
 
+* Identify required data for an air control area.
+* Determine uniqueness rules for the area code.
+* Define what constitutes valid geographic boundaries.
+
 Design:
+
+* Model the Air Control Area entity and validation rules.
+* Define repository/service/controller interactions.
 
 Implement:
 
+* Create registration use case.
+* Add uniqueness and boundary validation.
+* Support bootstrap creation.
+
 Test:
 
+* Verify successful creation.
+* Verify duplicate area code rejection.
+* Verify invalid boundaries rejection.
+* Verify bootstrap loading.
 
 ## 2. Requirements
 
-*In this section you should present the functionality that is being developed, how do you understand it, as well as possible correlations to other requirements (i.e., dependencies). You should also add acceptance criteria.*
+**US050** As a Backoffice Operator, I want to register an air control area. The area code must be unique in the system. Geographic boundaries must be valid.
 
-*Example*
-
-**US G101** As {Ator} I Want...
+This must also be achievable by a bootstrap process.
 
 **Acceptance Criteria:**
 
-- US666.1 The system should...Blá Blá Blá ...
-
-- US666.2. Blá Blá Blá ...
+* US050.1 A Backoffice Operator can register an air control area.
+* US050.2 The area code must be unique in the system.
+* US050.3 Geographic boundaries must be validated before creation.
+* US050.4 The system must support creation through bootstrap initialization.
 
 **Dependencies/References:**
 
-*Regarding this requirement we understand that it relates to...*
+* Air control areas are later used by airports (US052).
+* Air control areas are used for weather data registration/consultation (US041–US043).
+* Air control simulations operate on areas.
 
 ## 3. Analysis
 
-*In this section, the team should report the study/analysis/comparison that was done in order to take the best design decisions for the requirement. This section should also include supporting diagrams/artifacts (such as domain model; use case diagrams, etc.),*
+An air control area represents a managed geographic region used by flight control services. Since airports must belong to exactly one air control area, this entity becomes foundational.
+
+Main business rules:
+
+* Unique business identifier (area code).
+* Geographic limits must be coherent and valid.
+* Persisted data should support future queries and associations.
+* Bootstrap data enables initial system setup.
 
 ## 4. Design
 
-*In this sections, the team should present the solution design that was adopted to solve the requirement. This should include, at least, a diagram of the realization of the functionality (e.g., sequence diagram) and the specification of the main tests used to validade the functionality. A class diagram may be useful to describe the classes involved.*
+### 4.1 Realization
 
-### 4.1. Realization
+Suggested components:
 
-![a class diagram](class-diagram-01.svg "A Class Diagram")
+* **AirControlArea** (domain entity)
+* **AirControlAreaCode** (value object)
+* **Boundary** (value object for geographic limits)
+* **AirControlAreaRepository**
+* **RegisterAirControlAreaController**
+* **Bootstrapper**
 
+Flow:
 
-### 4.2. Acceptance Tests
+1. Backoffice Operator submits area data.
+2. Controller validates input.
+3. Repository checks uniqueness of code.
+4. Domain validates boundaries.
+5. Entity is persisted.
 
-Include here the main tests used to validate the functionality. Focus on how they relate to the acceptance criteria. May be automated or manual tests.
+### 4.2 Acceptance Tests
 
-**Test 1:** *Verifies that it is not possible to ...*
+**Test 1:** Registers an area with valid unique code and valid boundaries.
 
-**Refers to Acceptance Criteria:** US666.1
+**Refers to Acceptance Criteria:** US050.1, US050.2, US050.3
 
+**Test 2:** Rejects duplicated area code.
 
-```
-@Test(expected = IllegalArgumentException.class)
-public void ensureXxxxYyyy() {
-	...
-}
-````
+**Refers to Acceptance Criteria:** US050.2
+
+**Test 3:** Rejects invalid geographic boundaries.
+
+**Refers to Acceptance Criteria:** US050.3
+
+**Test 4:** Loads predefined areas through bootstrap.
+
+**Refers to Acceptance Criteria:** US050.4
 
 ## 5. Implementation
 
-*In this section the team should present, if necessary, some evidencies that the implementation is according to the design. It should also describe and explain other important artifacts necessary to fully understand the implementation like, for instance, configuration files.*
+Implementation should include:
 
-*It is also a best practice to include a listing (with a brief summary) of the major commits regarding this requirement.*
+* Domain validations for area code and boundaries.
+* Persistence mapping for AirControlArea.
+* Application/controller layer for registration.
+* Bootstrap script/class for default data loading.
 
 ## 6. Integration/Demonstration
 
-*In this section the team should describe the efforts realized in order to integrate this functionality with the other parts/components of the system*
+This functionality integrates with:
 
-*It is also important to explain any scripts or instructions required to execute an demonstrate this functionality*
+* Airport registration (areas required for airport association).
+* Weather services by area.
+* Flight control simulations by region.
+
+Demonstration steps:
+
+1. Login as Backoffice Operator.
+2. Register a new air control area.
+3. Confirm persistence.
+4. Restart system and verify bootstrap data exists.
 
 ## 7. Observations
 
-*This section should be used to include any content that does not fit any of the previous sections.*
-
-*The team should present here, for instance, a critical prespective on the developed work including the analysis of alternative solutioons or related works*
-
-*The team should include in this section statements/references regarding third party works that were used in the development this work.*
+The project requirements document does not define the exact boundary format (polygon, rectangle, coordinates list, etc.). The team must choose a consistent representation and document the validation rules adopted.
