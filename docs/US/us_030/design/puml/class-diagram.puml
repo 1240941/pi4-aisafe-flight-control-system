@@ -1,0 +1,63 @@
+@startuml Class Diagram US030
+
+
+package "eapli.aicontrol.usermanagement.domain" {
+    class AiControlPasswordPolicy {
+        + isSatisfiedBy(rawPassword: String): boolean
+    }
+
+    class UserBuilderHelper {
+        + builder(): SystemUserBuilder
+    }
+
+    class AiControlRoles {
+        + ADMIN: Role
+        + BACKOFFICE_OPERATOR: Role
+        + WEATHER_PERSON: Role
+        + FLIGHT_CONTROL_OPERATOR: Role
+        + AIR_TRANSPORT_COMPANY_COLLABORATOR: Role
+        + PILOT: Role
+    }
+}
+
+package "eapli.aicontrol.usermanagement.application" {
+    class ProtectedOperationController {
+        - authz: AuthorizationService
+        + executeProtectedOperation(): void
+    }
+}
+
+package "eapli.aicontrol.infrastructure.authz" {
+    interface CredentialHandler {
+        + authenticated(email: String, password: String, onlyWithThis: Role): boolean
+    }
+
+    class AuthenticationCredentialHandler {
+        - authenticationService: Authenticator
+        + authenticated(email: String, password: String, onlyWithThis: Role): boolean
+    }
+}
+
+package "eapli.aicontrol.app.backoffice.console.presentation.authz" {
+    class LoginUI {
+        - onlyWithThis: Role
+        - credentialHandler: CredentialHandler
+        + doShow(): boolean
+    }
+}
+
+package "eapli.aicontrol.app.backoffice.console" {
+    class AiControlBackoffice {
+        + main(args: String[]): void
+        + doMain(args: String[]): void
+    }
+}
+
+UserBuilderHelper ..> AiControlPasswordPolicy : configures builder with
+ProtectedOperationController ..> AiControlRoles : role checks
+AuthenticationCredentialHandler ..|> CredentialHandler
+LoginUI --> CredentialHandler : uses
+AiControlBackoffice --> AuthenticationCredentialHandler : creates
+AiControlBackoffice --> LoginUI : starts login flow
+
+@enduml

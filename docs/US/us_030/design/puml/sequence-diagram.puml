@@ -1,0 +1,37 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "Backoffice Operator" as BO
+participant "LoginUI" as LoginUI
+participant "AuthenticationCredentialHandler" as CredHandler
+participant "AuthzRegistry/Authenticator" as AuthSvc
+participant "ProtectedOperationController" as Ctrl
+participant "AuthorizationService" as Authz
+participant "ProtectedApplicationService" as ProtectedSvc
+
+BO -> LoginUI : submit(email, password)
+activate LoginUI
+LoginUI -> CredHandler : authenticated(email, password, BACKOFFICE_OPERATOR)
+activate CredHandler
+CredHandler -> AuthSvc : authenticate(usernameFromEmail, password, role)
+AuthSvc --> CredHandler : Optional<UserSession>
+CredHandler --> LoginUI : true/false
+deactivate CredHandler
+
+alt authentication failed
+    LoginUI --> BO : "Wrong email or password"
+else authentication succeeded
+    LoginUI --> BO : login success
+    BO -> Ctrl : executeProtectedOperation()
+    activate Ctrl
+    Ctrl -> Authz : ensureAuthenticatedUserHasAnyOf(ADMIN, BACKOFFICE_OPERATOR)
+    Authz --> Ctrl : authorized
+    Ctrl -> ProtectedSvc : execute()
+    ProtectedSvc --> Ctrl : success
+    Ctrl --> BO : operation result
+    deactivate Ctrl
+end
+deactivate LoginUI
+
+@enduml

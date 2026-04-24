@@ -1,0 +1,38 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+left to right direction
+title Domain Model - US030 Authentication and Authorization
+
+package "User Identity Aggregate" <<Aggregate>> {
+    class User <<Aggregate Root>> {
+        + email: String <<unique>>
+        + name: String
+        + phone: String
+        + securityClearanceExpiry: Date
+        + skillsAssessmentDate: Date
+        + status: UserStatus
+    }
+
+    enum UserStatus {
+        ACTIVE
+        INACTIVE
+    }
+
+    class AdminUser <<Entity>>
+    class BackofficeOperatorUser <<Entity>>
+    class WeatherPerson <<Entity>>
+    class FlightControlOperator <<Entity>>
+    class AirTransportCompanyCollaborator <<Entity>>
+    class Pilot <<Entity>>
+
+    User <|-- AdminUser
+    User <|-- BackofficeOperatorUser
+    User <|-- WeatherPerson
+    User <|-- FlightControlOperator
+    User <|-- AirTransportCompanyCollaborator
+    User <|-- Pilot
+}
+
+@enduml
