@@ -4,7 +4,7 @@
 
 ## 1. Context
 
-*Explain the context for this task. It is the first time the task is assigned to be developed or this tasks was incomplete in a previous sprint and is to be completed in this sprint? Are we fixing some bug?*
+This is the first implementation of the airport registration functionality. The task involves creating the domain model, application services, and bootstrap data for registering airports in air control areas.
 
 ### 1.1 List of issues
 
@@ -19,17 +19,14 @@ Test:
 
 ## 2. Requirements
 
-*In this section you should present the functionality that is being developed, how do you understand it, as well as possible correlations to other requirements (i.e., dependencies). You should also add acceptance criteria.*
-
-*Example*
-
-**US G101** As {Ator} I Want...
+**US G052** As a Backoffice Operator, I want to register an airport in a given air control area.
 
 **Acceptance Criteria:**
 
-- US666.1 The system should...Blá Blá Blá ...
-
-- US666.2. Blá Blá Blá ...
+- US052.1 The airport must be associated with exactly one air control area.
+- US052.2 ICAO and IATA codes must be unique worldwide.
+- US052.3 Coordinates and elevation (meters) must be valid.
+- US052.4 Bootstrap support is required.
 
 **Dependencies/References:**
 
@@ -50,19 +47,28 @@ Test:
 
 ### 4.2. Acceptance Tests
 
-Include here the main tests used to validate the functionality. Focus on how they relate to the acceptance criteria. May be automated or manual tests.
+**Test 1:** Verifies that an airport can be registered when codes are unique and coordinates are inside the area.
 
-**Test 1:** *Verifies that it is not possible to ...*
-
-**Refers to Acceptance Criteria:** US666.1
+**Refers to Acceptance Criteria:** US052.1, US052.2, US052.3
 
 
-```
-@Test(expected = IllegalArgumentException.class)
-public void ensureXxxxYyyy() {
-	...
-}
-````
+**Test 2:** Verifies that registration fails if IATA code is already used.
+
+**Refers to Acceptance Criteria:** US052.2
+
+
+
+**Test 3:** Verifies that registration fails if coordinates are outside the air control area.
+
+**Refers to Acceptance Criteria:** US052.1, US052.3
+
+
+
+**Test 4:** Verifies that registration fails for invalid elevation.
+
+**Refers to Acceptance Criteria:** US052.3
+
+
 
 ## 5. Implementation
 
@@ -78,8 +84,4 @@ public void ensureXxxxYyyy() {
 
 ## 7. Observations
 
-*This section should be used to include any content that does not fit any of the previous sections.*
-
-*The team should present here, for instance, a critical prespective on the developed work including the analysis of alternative solutioons or related works*
-
-*The team should include in this section statements/references regarding third party works that were used in the development this work.*
+The design ensures data integrity through domain validations and repository checks. The "strictly contains" check for coordinates ensures airports are properly inside areas, not on boundaries. Bootstrap support allows for initial system setup.
