@@ -1,0 +1,30 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+left to right direction
+title Domain Model - US033 List Users
+
+package "User Identity Aggregate" <<Aggregate>> {
+    class User <<Aggregate Root>> {
+        + email: String <<unique>>
+        + name: String
+        + phone: String
+        + securityClearanceExpiry: Date
+        + skillsAssessmentDate: Date
+        + status: UserStatus
+    }
+
+    enum UserStatus {
+        ACTIVE
+        INACTIVE
+    }
+
+    class AdminUser <<Entity>>
+    class BackofficeOperatorUser <<Entity>>
+
+    User <|-- AdminUser
+    User <|-- BackofficeOperatorUser
+}
+
+@enduml

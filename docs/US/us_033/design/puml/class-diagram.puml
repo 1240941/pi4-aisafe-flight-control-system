@@ -1,0 +1,35 @@
+@startuml Class Diagram US033
+
+
+package "eapli.aicontrol.usermanagement.application" {
+    class ListUsersController {
+        - authz: AuthorizationService
+        - userSvc: UserManagementService
+        + allUsers(): Iterable<SystemUser>
+    }
+}
+
+package "eapli.aicontrol.usermanagement.domain" {
+    class AiControlRoles {
+        + ADMIN: Role
+        + BACKOFFICE_OPERATOR: Role
+    }
+}
+
+package "eapli.aicontrol.app.backoffice.console.presentation.authz" {
+    class ListUsersUI {
+        - controller: ListUsersController
+        + elements(): Iterable<SystemUser>
+        + listHeader(): String
+    }
+
+    class SystemUserPrinter {
+        + visit(user: SystemUser): void
+    }
+}
+
+ListUsersUI --> ListUsersController : uses
+ListUsersUI --> SystemUserPrinter : uses
+ListUsersController ..> AiControlRoles : role check
+
+@enduml

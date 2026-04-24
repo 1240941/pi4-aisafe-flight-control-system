@@ -1,85 +1,126 @@
-# US 033
-
-*This is an example template*
+# US 033 - List Users
 
 ## 1. Context
 
-*Explain the context for this task. It is the first time the task is assigned to be developed or this tasks was incomplete in a previous sprint and is to be completed in this sprint? Are we fixing some bug?*
+This User Story is planned but not implemented yet.  
+The team already prepared a clean project baseline outside `exemplo.*`, using `aicontrol.*` modules as the architecture foundation.
+
+Goal for this document in the current state:
+
+- register requirement understanding;
+- register design decisions in advance;
+- define a test strategy to execute when implementation starts.
 
 ### 1.1 List of issues
 
 Analysis:
 
+- clarify if listing should include every system user or only backoffice users;
+- clarify expected fields in listing output (username, name, role, status).
+
 Design:
+
+- keep DDD/layered organization (`core`, `persistence.impl`, `app.backoffice.console`);
+- use application controller as use case facade;
+- expose a UI-friendly DTO/read model for listing.
 
 Implement:
 
+- not started.
+
 Test:
 
+- not started.
 
 ## 2. Requirements
 
-*In this section you should present the functionality that is being developed, how do you understand it, as well as possible correlations to other requirements (i.e., dependencies). You should also add acceptance criteria.*
-
-*Example*
-
-**US G101** As {Ator} I Want...
+**US033** As an Administrator, I want to be able to list the users of the backoffice, including their status.
 
 **Acceptance Criteria:**
 
-- US666.1 The system should...Blá Blá Blá ...
-
-- US666.2. Blá Blá Blá ...
+- US033.1 The system displays all registered backoffice users.
+- US033.2 Each listed user includes its current status (`Enabled` / `Disabled`).
 
 **Dependencies/References:**
 
-*Regarding this requirement we understand that it relates to...*
+- US030 Authentication and authorization;
+- US031 Register users;
+- US032 Disable/enable users;
+- Project Requirements
 
 ## 3. Analysis
 
-*In this section, the team should report the study/analysis/comparison that was done in order to take the best design decisions for the requirement. This section should also include supporting diagrams/artifacts (such as domain model; use case diagrams, etc.),*
+The team decided to implement this requirement using the project architecture baseline in `aicontrol.*`, not by extending `exemplo.*` code.
+
+Main analysis conclusions:
+
+- authorization must be validated in application layer (Administrator role);
+- presentation should not depend directly on domain/auth framework internals;
+- status mapping should be centralized in use case flow.
+
+US033-focused domain model artifact:
+
+- [`analysis/DM.puml`](analysis/DM.puml)
 
 ## 4. Design
 
-*In this sections, the team should present the solution design that was adopted to solve the requirement. This should include, at least, a diagram of the realization of the functionality (e.g., sequence diagram) and the specification of the main tests used to validade the functionality. A class diagram may be useful to describe the classes involved.*
+Planned design for this US:
+
+- `app.backoffice.console` triggers an action/UI for listing users;
+- `core.application` orchestrates use case and authorization;
+- `core.repositories` defines listing port;
+- `persistence.impl` provides concrete repository implementation.
 
 ### 4.1. Realization
 
-![a class diagram](class-diagram-01.svg "A Class Diagram")
+Design artifacts:
 
+- Domain Model (US-specific): [`analysis/DM.puml`](analysis/DM.puml)
+- Class Diagram: [`design/puml/class-diagram.puml`](design/puml/class-diagram.puml)
+- Sequence Diagram: [`design/puml/sequence-diagram.puml`](design/puml/sequence-diagram.puml)
+
+Rendered artifacts (SVG):
+
+![US033 Domain Model](analysis/DM.svg "US033 Domain Model")
+
+![US033 Class Diagram](design/puml/Class%20Diagram%20US033.svg "US033 Class Diagram")
+
+![US033 Sequence Diagram](design/puml/sequence-diagram.svg "US033 Sequence Diagram")
 
 ### 4.2. Acceptance Tests
 
-Include here the main tests used to validate the functionality. Focus on how they relate to the acceptance criteria. May be automated or manual tests.
+Planned tests:
 
-**Test 1:** *Verifies that it is not possible to ...*
+**Test 1:** Administrator can list users and see status.  
+**Refers to Acceptance Criteria:** US033.1, US033.2
 
-**Refers to Acceptance Criteria:** US666.1
+**Test 2:** Non-administrator cannot execute the use case.  
+**Refers to Acceptance Criteria:** US033.1
 
-
-```
-@Test(expected = IllegalArgumentException.class)
-public void ensureXxxxYyyy() {
-	...
-}
-````
+**Test 3:** Disabled users are shown with `Disabled` status.  
+**Refers to Acceptance Criteria:** US033.2
 
 ## 5. Implementation
 
-*In this section the team should present, if necessary, some evidencies that the implementation is according to the design. It should also describe and explain other important artifacts necessary to fully understand the implementation like, for instance, configuration files.*
+Current status: not implemented yet.
 
-*It is also a best practice to include a listing (with a brief summary) of the major commits regarding this requirement.*
+When development starts, this section will include:
+
+- classes created per module;
+- relevant configuration and wiring details;
+- commit list related to US033.
 
 ## 6. Integration/Demonstration
 
-*In this section the team should describe the efforts realized in order to integrate this functionality with the other parts/components of the system*
+Current status: pending.
 
-*It is also important to explain any scripts or instructions required to execute an demonstrate this functionality*
+Planned demonstration:
+
+- authenticate as Administrator;
+- execute "List Users" in backoffice app;
+- validate listed users and status values.
 
 ## 7. Observations
 
-*This section should be used to include any content that does not fit any of the previous sections.*
-
-*The team should present here, for instance, a critical prespective on the developed work including the analysis of alternative solutioons or related works*
-
-*The team should include in this section statements/references regarding third party works that were used in the development this work.*
+- This document was updated as a planning/design baseline.
+- The final version will be completed after implementation and tests.
