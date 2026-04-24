@@ -1,0 +1,42 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+left to right direction
+title Domain Model - US032 Disable/Enable Users
+
+package "User Identity Aggregate" <<Aggregate>> {
+    enum UserStatus {
+        ACTIVE
+        INACTIVE
+    }
+
+    class User <<Aggregate Root>> {
+        + email: String <<unique>>
+        + name: String
+        + phone: String
+        + securityClearanceExpiry: String
+        + skillsAssessmentDate: String
+        + status: UserStatus
+    }
+
+    class AdminUser <<Entity>> {
+        + adminScope: String
+    }
+
+    class BackofficeOperator <<Entity>> {
+        + operationScope: String
+    }
+
+    AdminUser --|> User
+    BackofficeOperator --|> User
+    User --> UserStatus
+}
+
+note bottom of User
+US032 focuses on lifecycle transitions:
+ACTIVE -> INACTIVE (disable)
+INACTIVE -> ACTIVE (enable)
+end note
+
+@enduml

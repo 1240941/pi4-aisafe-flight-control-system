@@ -1,85 +1,60 @@
 # US 032
 
-*This is an example template*
-
 ## 1. Context
 
-*Explain the context for this task. It is the first time the task is assigned to be developed or this tasks was incomplete in a previous sprint and is to be completed in this sprint? Are we fixing some bug?*
+This requirement is part of Sprint 2 and continues user management after `US031` (register users).
+The goal is to support account lifecycle control through disable/enable operations, preserving user data and audit traceability.
 
 ### 1.1 List of issues
 
 Analysis:
+- Confirm scope of users affected by disable/enable.
+- Define expected behavior for repeated operations on same state.
 
 Design:
+- Use `User.status` transition (`ACTIVE <-> INACTIVE`) as the business mechanism.
+- Ensure only Administrator can execute the operation.
 
 Implement:
+- Add application service operation to change user status.
+- Persist state transitions through repository.
 
 Test:
+- Validate successful disable and enable flows.
+- Validate authorization and not-found scenarios.
 
 
 ## 2. Requirements
 
-*In this section you should present the functionality that is being developed, how do you understand it, as well as possible correlations to other requirements (i.e., dependencies). You should also add acceptance criteria.*
-
-*Example*
-
-**US G101** As {Ator} I Want...
+**US032** As Administrator, I want to be able to disable/enable users of the backoffice.
 
 **Acceptance Criteria:**
 
-- US666.1 The system should...Blá Blá Blá ...
-
-- US666.2. Blá Blá Blá ...
+- US032.1 The system shall allow only authorized administrators to disable/enable users.
+- US032.2 The system shall set user status to `INACTIVE` when disabling an active user.
+- US032.3 The system shall set user status to `ACTIVE` when enabling an inactive user.
+- US032.4 The updated status shall be visible in user listing (`US033`).
+- US032.5 Repeating the same command over the same state must be handled safely (idempotent or controlled business message).
 
 **Dependencies/References:**
 
-*Regarding this requirement we understand that it relates to...*
+- `US030` (Authentication and authorization)
+- `US031` (Register users)
+- `US033` (List users)
+- `Project_Requirements_V2a.pdf` (`US032`, `NFR09`)
 
 ## 3. Analysis
 
-*In this section, the team should report the study/analysis/comparison that was done in order to take the best design decisions for the requirement. This section should also include supporting diagrams/artifacts (such as domain model; use case diagrams, etc.),*
+The requirement is lifecycle-oriented, not deletion-oriented. Therefore, the preferred domain approach is to maintain user records and control operational access through status transitions.
 
-## 4. Design
+Main design rationale:
+- Preserve auditability/history of user records.
+- Keep user identity stable while access control changes.
+- Centralize authorization in application layer, not UI.
 
-*In this sections, the team should present the solution design that was adopted to solve the requirement. This should include, at least, a diagram of the realization of the functionality (e.g., sequence diagram) and the specification of the main tests used to validade the functionality. A class diagram may be useful to describe the classes involved.*
-
-### 4.1. Realization
-
-![a class diagram](class-diagram-01.svg "A Class Diagram")
-
-
-### 4.2. Acceptance Tests
-
-Include here the main tests used to validate the functionality. Focus on how they relate to the acceptance criteria. May be automated or manual tests.
-
-**Test 1:** *Verifies that it is not possible to ...*
-
-**Refers to Acceptance Criteria:** US666.1
-
-
-```
-@Test(expected = IllegalArgumentException.class)
-public void ensureXxxxYyyy() {
-	...
-}
-````
-
-## 5. Implementation
-
-*In this section the team should present, if necessary, some evidencies that the implementation is according to the design. It should also describe and explain other important artifacts necessary to fully understand the implementation like, for instance, configuration files.*
-
-*It is also a best practice to include a listing (with a brief summary) of the major commits regarding this requirement.*
-
-## 6. Integration/Demonstration
-
-*In this section the team should describe the efforts realized in order to integrate this functionality with the other parts/components of the system*
-
-*It is also important to explain any scripts or instructions required to execute an demonstrate this functionality*
-
-## 7. Observations
-
-*This section should be used to include any content that does not fit any of the previous sections.*
-
-*The team should present here, for instance, a critical prespective on the developed work including the analysis of alternative solutioons or related works*
-
-*The team should include in this section statements/references regarding third party works that were used in the development this work.*
+Supporting artifacts:
+- Domain model partial (this US): `docs/US/us_032/analysis/DM.puml`
+- Full domain model reference: `docs/US/us_010/puml/DM.puml`
+- Aggregate justification reference: `docs/US/us_011/readme.md`
+- Class diagram: `docs/US/us_032/puml/class-diagram-01.puml`
+- Sequence diagram: `docs/US/us_032/puml/sequence-diagram-01.puml`
