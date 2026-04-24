@@ -22,14 +22,8 @@ package eapli.exemplo.app.bootstrap;
 
 import eapli.exemplo.app.common.console.BaseApp;
 import eapli.exemplo.infrastructure.bootstrapers.ExemploBootstrapper;
-import eapli.exemplo.infrastructure.bootstrapers.demo.DemoBootstrapper;
 import eapli.exemplo.infrastructure.persistence.PersistenceContext;
-import eapli.exemplo.infrastructure.smoketests.DemoSmokeTester;
-import eapli.exemplo.usermanagement.application.eventhandlers.SignupAcceptedWatchDog;
 import eapli.exemplo.usermanagement.domain.ExemploPasswordPolicy;
-import eapli.exemplo.utentemanagement.application.eventhandlers.NewUserRegisteredFromSignupWatchDog;
-import eapli.exemplo.utentemanagement.domain.events.NewUserRegisteredFromSignupEvent;
-import eapli.exemplo.utentemanagement.domain.events.SignupAcceptedEvent;
 import eapli.framework.collections.util.ArrayPredicates;
 import eapli.framework.infrastructure.authz.application.AuthzRegistry;
 import eapli.framework.infrastructure.authz.domain.model.PlainTextEncoder;
@@ -47,7 +41,6 @@ public final class ExemploBootstrap extends BaseApp {
 	}
 
 	private boolean isToBootstrapDemoData;
-	private boolean isToRunSampleE2E;
 
 	public static void main(final String[] args) {
 
@@ -66,21 +59,12 @@ public final class ExemploBootstrap extends BaseApp {
 
 		if (isToBootstrapDemoData) {
 			System.out.println("\n\n------- DEMO DATA -------");
-			new DemoBootstrapper().execute();
-		}
-		if (isToRunSampleE2E) {
-			System.out.println("\n\n------- BASIC SCENARIO -------");
-			new DemoSmokeTester().execute();
+			// No demo datasets currently configured.
 		}
 	}
 
 	private void handleArgs(final String[] args) {
-		isToRunSampleE2E = ArrayPredicates.contains(args, "-smoke:basic");
-		if (isToRunSampleE2E) {
-			isToBootstrapDemoData = true;
-		} else {
-			isToBootstrapDemoData = ArrayPredicates.contains(args, "-bootstrap:demo");
-		}
+		isToBootstrapDemoData = ArrayPredicates.contains(args, "-bootstrap:demo");
 	}
 
 	@Override
@@ -96,7 +80,6 @@ public final class ExemploBootstrap extends BaseApp {
 	@SuppressWarnings("unchecked")
 	@Override
 	protected void doSetupEventHandlers(final EventDispatcher dispatcher) {
-		dispatcher.subscribe(new NewUserRegisteredFromSignupWatchDog(), NewUserRegisteredFromSignupEvent.class);
-		dispatcher.subscribe(new SignupAcceptedWatchDog(), SignupAcceptedEvent.class);
+		// No domain event handlers registered at bootstrap time.
 	}
 }

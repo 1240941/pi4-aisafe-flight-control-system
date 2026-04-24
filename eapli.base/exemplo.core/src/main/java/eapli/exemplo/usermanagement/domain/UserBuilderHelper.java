@@ -23,7 +23,6 @@
  */
 package eapli.exemplo.usermanagement.domain;
 
-import eapli.exemplo.utentemanagement.domain.SignupRequestBuilder;
 import eapli.framework.infrastructure.authz.domain.model.PlainTextEncoder;
 import eapli.framework.infrastructure.authz.domain.model.SystemUserBuilder;
 import eapli.framework.util.Utility;
@@ -43,7 +42,4 @@ public class UserBuilderHelper {
         return new SystemUserBuilder(new ExemploPasswordPolicy(), new PlainTextEncoder());
     }
 
-    public static SignupRequestBuilder signupBuilder() {
-        return new SignupRequestBuilder(new ExemploPasswordPolicy(), new PlainTextEncoder());
-    }
 }

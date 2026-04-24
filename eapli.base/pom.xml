@@ -49,8 +49,6 @@
 		<module>aicontrol.persistence.impl</module>
 		<module>aicontrol.app.backoffice.console</module>
 		<module>exemplo.app.backoffice.console</module>
-		<module>exemplo.app.user.console</module>
-		<module>exemplo.app.other.console</module>
 		<module>exemplo.app.common.console</module>
 		<module>exemplo.app.bootstrap</module>
 		<module>exemplo.bootstrappers</module>
