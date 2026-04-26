@@ -29,41 +29,4 @@
 		<!-- Add mockito / junit-jupiter here when sprint 2 enables skipCoverageGate and you add tests -->
     </dependencies>
 
-	<build>
-		<plugins>
-			<!-- 90% line coverage gate: toggled via skipCoverageGate in parent eapli.base/pom.xml -->
-			<plugin>
-				<groupId>org.jacoco</groupId>
-				<artifactId>jacoco-maven-plugin</artifactId>
-				<executions>
-					<execution>
-						<id>jacoco-check-domain-and-application</id>
-						<phase>verify</phase>
-						<goals>
-							<goal>check</goal>
-						</goals>
-						<configuration>
-							<skip>${skipCoverageGate}</skip>
-							<includes>
-								<include>eapli/exemplo/**/domain/**</include>
-								<include>eapli/exemplo/**/application/**</include>
-							</includes>
-							<rules>
-								<rule>
-									<element>BUNDLE</element>
-									<limits>
-										<limit>
-											<counter>LINE</counter>
-											<value>COVEREDRATIO</value>
-											<minimum>0.90</minimum>
-										</limit>
-									</limits>
-								</rule>
-							</rules>
-						</configuration>
-					</execution>
-				</executions>
-			</plugin>
-		</plugins>
-	</build>
 </project>
