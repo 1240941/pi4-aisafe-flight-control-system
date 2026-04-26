@@ -55,7 +55,7 @@ Main design rationale:
 ![Domain Model](./svg/domain-model.svg)
 
 Supporting artifacts:
-- Domain model partial (this US): `docs/US/us_032/analysis/DM.puml`
+- Domain model partial (this US): `docs/US/us_032/puml/DM.puml`
 - Full domain model reference: `docs/US/us_010/puml/DM.puml`
 - Aggregate justification reference: `docs/US/us_011/readme.md`
 - Class diagram: `docs/US/us_032/puml/class-diagram-01.puml`
@@ -77,6 +77,7 @@ Direct SVG links:
 - [Sequence diagram SVG](./svg/sequence-diagram.svg)
 
 PlantUML sources:
+- [Domain model partial](./puml/DM.puml)
 - [Class diagram source](./puml/class-diagram.puml)
 - [Sequence diagram source](./puml/sequence-diagram.puml)
 
@@ -150,3 +151,42 @@ void repeatedDisableShouldBeHandledSafely() {
     assertDoesNotThrow(() -> controller.disableUser(user));
 }
 ```
+
+## 5. Implementation
+
+US032 was implemented in the application layer by introducing a dedicated controller for lifecycle transitions and by reusing framework services for authorization and user state updates.
+
+Main implementation artifacts:
+- `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/usermanagement/application/DisableEnableUserController.java`
+  - Implements `disableUser(user)` and `enableUser(user)`.
+  - Enforces authorization with `AiControlRoles.ADMIN`.
+  - Delegates state changes to framework `UserManagementService` (`deactivateUser` / `activateUser`).
+- `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/usermanagement/application/DisableEnableUserControllerTest.java`
+  - Covers disable flow.
+  - Covers enable flow.
+  - Covers authorization invariant (admin-only).
+  - Covers repeated disable safety behavior.
+  - Covers listing consistency after status transition through interaction with `ListUsersController`.
+
+Technical alignment:
+- Authentication/authorization infrastructure is provided by US030 and framework integration.
+- User listing dependency is aligned with US033 through `ListUsersController`.
+
+## 6. Integration/Demonstration
+
+Demonstration flow:
+1. Authenticate as an administrator user (dependency on US030).
+2. Execute disable operation for a target backoffice user through `DisableEnableUserController`.
+3. List users and confirm the target user reflects the updated lifecycle state.
+4. Execute enable operation for the same user and confirm restoration.
+5. Repeat disable on already-disabled user to validate safe repeated command handling.
+
+Execution evidence:
+- Build validation: `mvn -q -DskipTests compile`
+- Test validation: `mvn -q -pl aicontrol.core -am test`
+
+## 7. Observations
+
+- US032 is intentionally lifecycle-based (disable/enable), not deletion-based, to preserve user identity and history.
+- Test implementation is currently focused on controller invariants and framework-service integration points.
+- The README test snippets are illustrative; the executable test suite is located in `aicontrol.core` test sources.
