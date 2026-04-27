@@ -67,28 +67,46 @@ Supporting artifacts:
 
 ## 4. Design
 
-*In this sections, the team should present the solution design that was adopted to solve the requirement. This should include, at least, a diagram of the realization of the functionality (e.g., sequence diagram) and the specification of the main tests used to validade the functionality. A class diagram may be useful to describe the classes involved.*
+The design separates:
+- domain perspective (partial domain model with US056 concepts and invariants),
+- realization perspective (application flow from actor to controller/service/repository and aggregate validation).
 
 ### 4.1. Realization
 
-![a class diagram](class-diagram-01.svg "A Class Diagram")
+![a class diagram](./svg/class-diagram.svg "A Class Diagram")
+![a sequence diagram](./svg/sequence-diagram.svg "A Sequence Diagram")
+
+Direct SVG links:
+- [Class diagram SVG](./svg/class-diagram.svg)
+- [Sequence diagram SVG](./svg/sequence-diagram.svg)
+
+PlantUML sources:
+- [Domain model partial](./analysis/DM.puml)
+- [Class diagram source](./design/puml/class-diagram.puml)
+- [Sequence diagram source](./design/puml/sequence-diagram.puml)
 
 
 ### 4.2. Acceptance Tests
 
-Include here the main tests used to validate the functionality. Focus on how they relate to the acceptance criteria. May be automated or manual tests.
+**Test 1:** Verifies successful registration when `(name, manufacturer)` is unique and technical attributes are valid.
 
-**Test 1:** *Verifies that it is not possible to ...*
+**Refers to Acceptance Criteria:** US056.1, US056.2, US056.3
 
-**Refers to Acceptance Criteria:** US666.1
+**Test 2:** Verifies registration is rejected when an engine model with same `(name, manufacturer)` already exists.
 
+**Refers to Acceptance Criteria:** US056.2
 
-```
-@Test(expected = IllegalArgumentException.class)
-public void ensureXxxxYyyy() {
-	...
-}
-````
+**Test 3:** Verifies registration is rejected for invalid technical values (e.g., non-positive power or efficiency).
+
+**Refers to Acceptance Criteria:** US056.3
+
+**Test 4:** Verifies only Backoffice Operator can execute the registration command.
+
+**Refers to Acceptance Criteria:** US056.1
+
+**Test 5:** Verifies bootstrap process can create initial engine model entries.
+
+**Refers to Acceptance Criteria:** US056.4
 
 ## 5. Implementation
 

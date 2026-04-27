@@ -1,0 +1,93 @@
+@startuml Class Diagram US056
+package "eapli.aicontrol.enginemodelmanagement.domain" {
+
+class EngineModel {
+- name: String
+- manufacturerName: String
+- type: EngineType
+- power: double
+- fuel: String
+- efficiency: double
++ EngineModel(name, manufacturerName, type, power, fuel, efficiency)
++ name(): String
++ manufacturerName(): String
++ type(): EngineType
++ power(): double
++ fuel(): String
++ efficiency(): double
+
+}
+
+
+
+enum EngineType {
+TURBOPROP
+TURBOFAN
+TURBOJET
+RAMJET
+ELECTRIC_PROPELLER
+OTHER
+}
+
+}
+
+
+
+package "eapli.aicontrol.enginemodelmanagement.application" {
+
+class RegisterEngineModelController {
+- service: RegisterEngineModelService
++ RegisterEngineModelController(engineModelRepository)
++ registerEngineModel(name, manufacturerName, type, power, fuel, efficiency): EngineModel
+
+}
+
+
+
+class RegisterEngineModelService {
+- engineModelRepository: EngineModelRepository
++ RegisterEngineModelService(engineModelRepository)
++ registerEngineModel(name, manufacturerName, type, power, fuel, efficiency): EngineModel
+
+}
+
+}
+
+
+
+package "eapli.aicontrol.enginemodelmanagement.repositories" {
+
+interface EngineModelRepository {
++ existsByNameAndManufacturer(name: String, manufacturerName: String): boolean
++ save(engineModel: EngineModel): EngineModel
+
+}
+
+}
+
+
+
+package "eapli.aicontrol.enginemodelmanagement.bootstrap" {
+
+class EngineModelBootstrapper {
+- registerEngineModelController: RegisterEngineModelController
++ EngineModelBootstrapper(engineModelRepository)
++ execute(): boolean
+
+}
+
+}
+
+' Controller delegates to service
+RegisterEngineModelController "1" --> "1" RegisterEngineModelService : delegates to >
+
+' Service enforces uniqueness and persists aggregate
+RegisterEngineModelService "1" --> "1" EngineModelRepository : checks/saves in >
+
+' Domain enum used by aggregate
+EngineModel "1" --> "1" EngineType : uses >
+
+' Bootstrapper uses controller for initial data load
+EngineModelBootstrapper "1" --> "1" RegisterEngineModelController : utilizes >
+
+@enduml

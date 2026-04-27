@@ -1,0 +1,49 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "Backoffice Operator" as BOP
+participant ":RegisterEngineModelController" as Ctrl
+participant ":RegisterEngineModelService" as Svc
+participant ":EngineModelRepository" as Repo
+participant "engineModel:EngineModel" as EM
+
+BOP -> Ctrl : registerEngineModel(name, manufacturerName, type, power, fuel, efficiency)
+activate Ctrl
+
+    Ctrl -> Svc : registerEngineModel(name, manufacturerName, type, power, fuel, efficiency)
+    activate Svc
+
+        Svc -> Repo : existsByNameAndManufacturer(name, manufacturerName)
+        activate Repo
+        Repo --> Svc : exists?
+        deactivate Repo
+
+        alt duplicate (name, manufacturer)
+            Svc --> Ctrl : errorDuplicateEngineModel
+            Ctrl --> BOP : displayError("Engine model already exists")
+        else unique pair
+            Svc -> EM** : new(name, manufacturerName, type, power, fuel, efficiency)
+            activate EM
+                note over EM
+                    **INVARIANTS:**
+                    - (name, manufacturerName) is unique.
+                    - type, power, fuel, efficiency are mandatory.
+                    - power and efficiency must be valid positive values.
+                end note
+                EM -> EM : validate()
+                EM --> Svc : engineModelInstance
+            deactivate EM
+
+            Svc -> Repo : save(engineModelInstance)
+            activate Repo
+            Repo --> Svc : savedEngineModel
+            deactivate Repo
+
+            Svc --> Ctrl : success(savedEngineModel)
+            Ctrl --> BOP : displaySuccess
+        end
+
+    deactivate Svc
+deactivate Ctrl
+@enduml
