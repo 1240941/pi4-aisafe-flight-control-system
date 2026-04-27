@@ -1,43 +1,69 @@
 # US 056
 
-*This is an example template*
-
 ## 1. Context
 
-*Explain the context for this task. It is the first time the task is assigned to be developed or this tasks was incomplete in a previous sprint and is to be completed in this sprint? Are we fixing some bug?*
+US056 is part of Sprint 2 basic configuration work and introduces registration of aircraft engine models by Backoffice Operators. This is the first implementation cycle for engine model master data and is foundational for US055/US057, where aircraft models depend on valid and unique engine model records.
 
 ### 1.1 List of issues
 
 Analysis:
+- Clarify which engine model attributes are mandatory according to requirements (`name`, `manufacturer`, `type`, `power`, `fuel`, `efficiency`).
+- Define uniqueness rule precisely: `(model name + manufacturer)` must be unique.
+- Define whether engine model identity should be business-based and human-readable for backoffice operations.
 
 Design:
+- Model `EngineModel` as an aggregate root in the corresponding aggregate.
+- Enforce `(name, manufacturer)` uniqueness as an invariant at domain/service level and at persistence level.
+- Use value-object style constraints for numeric technical attributes (positive/non-null bounds).
 
 Implement:
+- Add use-case entrypoint for Backoffice Operator to create engine model.
+- Validate mandatory attributes and uniqueness before persistence.
+- Support bootstrap creation path, as required by US056.
 
 Test:
+- Validate successful creation with valid unique `(name, manufacturer)`.
+- Validate rejection for duplicate `(name, manufacturer)`.
+- Validate rejection for missing/invalid technical fields.
+- Validate authorization guard (Backoffice Operator role).
 
 
 ## 2. Requirements
 
-*In this section you should present the functionality that is being developed, how do you understand it, as well as possible correlations to other requirements (i.e., dependencies). You should also add acceptance criteria.*
+**US056** As a Backoffice Operator, I want to register a new engine model to be used by aircraft.
 
-*Example*
-
-**US G101** As {Ator} I Want...
+The model’s name and manufacturer combination must be unique. Other important information regarding engine type, power, fuel, and efficiency should be included. This must also be achievable through a bootstrap process.
 
 **Acceptance Criteria:**
 
-- US666.1 The system should...Blá Blá Blá ...
-
-- US666.2. Blá Blá Blá ...
+- US056.1 Only authorized Backoffice Operators can register engine models.
+- US056.2 The pair `(model name, manufacturer)` must be unique in the system.
+- US056.3 Engine model registration requires core technical attributes (`type`, `power`, `fuel`, `efficiency`) and they must be valid.
+- US056.4 Registration must be available through bootstrap data loading.
 
 **Dependencies/References:**
 
-*Regarding this requirement we understand that it relates to...*
+- `Project_Requirements_V2a.pdf` (US056 and section `3.2` aircraft/engine concepts).
+- `US055` (Create aircraft model), which consumes engine model references.
+- `US057` and `US058`, which add/remove certified engines in aircraft models.
+- `US030` (AuthN/AuthZ), for role-based access enforcement.
+- `docs/US/us_010/puml/DM.puml` and `docs/US/us_010/readme.md` (domain/invariant alignment).
 
 ## 3. Analysis
 
-*In this section, the team should report the study/analysis/comparison that was done in order to take the best design decisions for the requirement. This section should also include supporting diagrams/artifacts (such as domain model; use case diagrams, etc.),*
+US056 is a master-data use case with strong integrity constraints. The critical design decision is to model uniqueness by business meaning, not technical surrogate IDs, so engine models remain stable references for later use cases and documentation.
+
+Key analysis decisions:
+- **Identity strategy:** use business uniqueness `(name, manufacturer)` as the primary functional identity rule.
+- **Validation strategy:** enforce invariants in domain/application layer before save, and mirror uniqueness in persistence for safety.
+- **Attribute completeness:** include the required technical fields from requirements (`type`, `power`, `fuel`, `efficiency`) at creation time to avoid incomplete records.
+- **Authorization boundary:** Backoffice Operator is the actor; access check must be enforced in the use-case controller/service.
+- **Forward compatibility:** US055/US057 rely on engine model correctness, so validation in US056 must be strict to prevent downstream inconsistencies.
+
+Supporting artifacts:
+- Domain model partial (this US): `docs/US/us_056/analysis/DM.puml`
+- Full domain model reference: `docs/US/us_010/puml/DM.puml`
+- Invariants reference: `docs/US/us_010/readme.md`
 
 ## 4. Design
 

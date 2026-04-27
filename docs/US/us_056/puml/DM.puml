@@ -1,0 +1,43 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+left to right direction
+title Domain Model - US056 Create Aircraft Engine Model
+
+package "Manufacturer Aggregate" <<Aggregate>> {
+    class Manufacturer <<Aggregate Root>> {
+        + name: String <<unique>>
+        + countryId: String
+    }
+}
+
+package "Engine Model Aggregate" <<Aggregate>> {
+    enum EngineType {
+        TURBOPROP
+        TURBOFAN
+        TURBOJET
+        RAMJET
+        ELECTRIC_PROPELLER
+        OTHER
+    }
+
+    class EngineModel <<Aggregate Root>> {
+        + name: String
+        + manufacturerName: String
+        + type: EngineType
+        + power: Double
+        + fuel: String
+        + efficiency: Double
+    }
+
+    note right of EngineModel
+    Invariant:
+    (name, manufacturerName) is unique.
+    end note
+}
+
+' Cross-aggregate reference by identity (no composition between aggregates)
+EngineModel "0..*" ..> "1" Manufacturer
+
+@enduml
