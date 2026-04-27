@@ -19,7 +19,6 @@ package "Engine Model Aggregate" <<Aggregate>> {
         TURBOJET
         RAMJET
         ELECTRIC_PROPELLER
-        OTHER
     }
 
     class EngineModel <<Aggregate Root>> {

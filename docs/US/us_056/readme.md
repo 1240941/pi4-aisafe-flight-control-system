@@ -177,20 +177,49 @@ void bootstrapRegistersInitialEngineModels() {
 
 ## 5. Implementation
 
-*In this section the team should present, if necessary, some evidencies that the implementation is according to the design. It should also describe and explain other important artifacts necessary to fully understand the implementation like, for instance, configuration files.*
+US056 implementation was added in the `aicontrol.*` modules using the same framework integration approach used in US030/US032.
 
-*It is also a best practice to include a listing (with a brief summary) of the major commits regarding this requirement.*
+Implemented artifacts:
+- Domain:
+  - `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/enginemodelmanagement/domain/EngineModel.java`
+  - `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/enginemodelmanagement/domain/EngineType.java`
+- Application:
+  - `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/enginemodelmanagement/application/RegisterEngineModelController.java`
+  - `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/enginemodelmanagement/application/RegisterEngineModelService.java`
+  - `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/enginemodelmanagement/application/H2EngineModelRepository.java`
+- Repository contract:
+  - `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/enginemodelmanagement/repositories/EngineModelRepository.java`
+- Backoffice UI/bootstrap integration:
+  - `eapli.base/aicontrol.app.backoffice.console/src/main/java/eapli/aicontrol/app/backoffice/console/presentation/enginemodel/RegisterEngineModelUI.java`
+  - `eapli.base/aicontrol.app.backoffice.console/src/main/java/eapli/aicontrol/app/backoffice/console/presentation/MainMenu.java`
+  - `eapli.base/aicontrol.app.backoffice.console/src/main/java/eapli/aicontrol/app/backoffice/console/infrastructure/bootstrap/EngineModelBootstrapper.java`
+  - `eapli.base/aicontrol.app.backoffice.console/src/main/java/eapli/aicontrol/app/backoffice/console/infrastructure/bootstrap/AiControlBootstrapper.java`
+
+Implementation notes:
+- Access control is enforced in `RegisterEngineModelController` using `AiControlRoles.BACKOFFICE_OPERATOR`.
+- Uniqueness `(name, manufacturer)` is enforced before persistence in `RegisterEngineModelService`.
+- Attribute validation (`type`, `power`, `fuel`, `efficiency`) is enforced in `EngineModel`.
+- Persistence is implemented with local H2 database (`jdbc:h2:~/eapliaicontrol`) through `H2EngineModelRepository`.
+- Bootstrap registers initial engine models and tolerates duplicate bootstrap executions.
 
 ## 6. Integration/Demonstration
 
-*In this section the team should describe the efforts realized in order to integrate this functionality with the other parts/components of the system*
+Integration with existing modules:
+- Integrated with the existing backoffice login/AuthZ flow from US030 (`AuthzRegistry` + role checks).
+- Added a new backoffice menu entry `Engine Models > Register engine model`.
+- Added bootstrap path via `AiControlBootstrapper` to preload engine model master data.
+- Kept domain/application logic in `aicontrol.core`, with console interaction in `aicontrol.app.backoffice.console`.
 
-*It is also important to explain any scripts or instructions required to execute an demonstrate this functionality*
+Demonstration steps:
+1. Run the app (`aicontrol.app.backoffice.console`).
+2. Login as `backoffice@aicontrol.local` with password `Password1`.
+3. Open `Engine Models > Register engine model`.
+4. Provide valid values (`name`, `manufacturer`, `type`, `power`, `fuel`, `efficiency`) and confirm success.
+5. Repeat with the same `(name, manufacturer)` and confirm rejection.
 
 ## 7. Observations
 
-*This section should be used to include any content that does not fit any of the previous sections.*
-
-*The team should present here, for instance, a critical prespective on the developed work including the analysis of alternative solutioons or related works*
-
-*The team should include in this section statements/references regarding third party works that were used in the development this work.*
+- The current repository implementation for US056 uses local H2 storage and persists data across app restarts.
+- The repository contract still allows migration to other persistence implementations in future sprints.
+- This implementation already protects downstream use cases (US055/US057/US058) by enforcing strict engine model integrity at creation time.
+- Validation and authorization are fail-fast, which keeps errors localized and easier to test.
