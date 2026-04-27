@@ -92,21 +92,88 @@ PlantUML sources:
 
 **Refers to Acceptance Criteria:** US056.1, US056.2, US056.3
 
+```java
+@Test
+void registerEngineModelWithValidUniqueData() {
+    when(repo.existsByNameAndManufacturer("CFM56-7B", "CFM International")).thenReturn(false);
+    when(repo.save(any(EngineModel.class))).thenAnswer(inv -> inv.getArgument(0));
+
+    final EngineModel result = controller.registerEngineModel(
+            "CFM56-7B", "CFM International", EngineType.TURBOFAN, 121.4, "Jet A-1", 0.86);
+
+    assertNotNull(result);
+    verify(repo).save(any(EngineModel.class));
+}
+```
+
 **Test 2:** Verifies registration is rejected when an engine model with same `(name, manufacturer)` already exists.
 
 **Refers to Acceptance Criteria:** US056.2
+
+```java
+@Test
+void rejectDuplicateNameAndManufacturer() {
+    when(repo.existsByNameAndManufacturer("CFM56-7B", "CFM International")).thenReturn(true);
+
+    assertThrows(IllegalArgumentException.class, () ->
+            controller.registerEngineModel(
+                    "CFM56-7B", "CFM International", EngineType.TURBOFAN, 121.4, "Jet A-1", 0.86));
+
+    verify(repo, never()).save(any());
+}
+```
 
 **Test 3:** Verifies registration is rejected for invalid technical values (e.g., non-positive power or efficiency).
 
 **Refers to Acceptance Criteria:** US056.3
 
+```java
+@Test
+void rejectInvalidTechnicalValues() {
+    when(repo.existsByNameAndManufacturer("PT6A-34", "Pratt & Whitney")).thenReturn(false);
+
+    assertThrows(IllegalArgumentException.class, () ->
+            controller.registerEngineModel(
+                    "PT6A-34", "Pratt & Whitney", EngineType.TURBOPROP, -1.0, "Jet A", 0.78));
+
+    assertThrows(IllegalArgumentException.class, () ->
+            controller.registerEngineModel(
+                    "PT6A-35", "Pratt & Whitney", EngineType.TURBOPROP, 560.0, "Jet A", 0.0));
+}
+```
+
 **Test 4:** Verifies only Backoffice Operator can execute the registration command.
 
 **Refers to Acceptance Criteria:** US056.1
 
+```java
+@Test
+void registerEngineModelRequiresBackofficeRole() {
+    doThrow(new IllegalStateException("forbidden"))
+            .when(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.BACKOFFICE_OPERATOR);
+
+    assertThrows(IllegalStateException.class, () ->
+            controller.registerEngineModel(
+                    "GE90-115B", "GE Aerospace", EngineType.TURBOFAN, 513.0, "Jet A-1", 0.89));
+}
+```
+
 **Test 5:** Verifies bootstrap process can create initial engine model entries.
 
 **Refers to Acceptance Criteria:** US056.4
+
+```java
+@Test
+void bootstrapRegistersInitialEngineModels() {
+    when(repo.existsByNameAndManufacturer(anyString(), anyString())).thenReturn(false);
+    when(repo.save(any(EngineModel.class))).thenAnswer(inv -> inv.getArgument(0));
+
+    final boolean result = bootstrapper.execute();
+
+    assertTrue(result);
+    verify(repo, atLeastOnce()).save(any(EngineModel.class));
+}
+```
 
 ## 5. Implementation
 
