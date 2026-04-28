@@ -1,85 +1,181 @@
-# US 057
-
-*This is an example template*
+# US 057 - Add Engine to Aircraft Model
 
 ## 1. Context
 
-*Explain the context for this task. It is the first time the task is assigned to be developed or this tasks was incomplete in a previous sprint and is to be completed in this sprint? Are we fixing some bug?*
+US057 extends the aircraft model lifecycle by allowing a Backoffice Operator to add an engine model to an aircraft model's list of certified engines.
+This use case depends directly on prior catalog use cases: aircraft models (US055) and engine models (US056).
+
+Current project state:
+- engine model management exists in `aicontrol.core` (`enginemodelmanagement`);
+- aircraft model management has not been implemented yet in `aicontrol.*`.
+
+Goal in this iteration:
+- establish analysis and design artifacts for US057;
+- stage acceptance tests first (TDD Red phase) before full implementation.
 
 ### 1.1 List of issues
 
 Analysis:
+- Define the compatibility rule between aircraft type and engine type.
+- Define the identity used to detect duplicate certified engines in one aircraft model.
+- Define whether this operation updates existing aggregate state atomically.
 
 Design:
+- Keep DDD boundaries: `AircraftModel` aggregate owns `certifiedEngineNames`.
+- Perform compatibility and duplicate checks in domain/application service before save.
+- Keep role enforcement at controller boundary (`BACKOFFICE_OPERATOR`).
 
 Implement:
+- test-first skeleton only (no business implementation yet).
 
 Test:
-
+- implemented as staged/disabled tests for Red-first commit workflow.
 
 ## 2. Requirements
 
-*In this section you should present the functionality that is being developed, how do you understand it, as well as possible correlations to other requirements (i.e., dependencies). You should also add acceptance criteria.*
-
-*Example*
-
-**US G101** As {Ator} I Want...
+**US057** As a Backoffice Operator, I want to add an engine model to an aircraft model's list of certified engines.
 
 **Acceptance Criteria:**
-
-- US666.1 The system should...Blá Blá Blá ...
-
-- US666.2. Blá Blá Blá ...
+- US057.1 Engine type must be compatible with the aircraft model type.
+- US057.2 The same engine model cannot be added twice to the same aircraft model.
 
 **Dependencies/References:**
-
-*Regarding this requirement we understand that it relates to...*
+- US030 (Authentication/Authorization).
+- US055 (Aircraft model creation and storage).
+- US056 (Engine model creation and storage).
+- `docs/US/us_010/puml/DM.puml` and `docs/US/us_010/readme.md` (domain relationships and invariants).
 
 ## 3. Analysis
 
-*In this section, the team should report the study/analysis/comparison that was done in order to take the best design decisions for the requirement. This section should also include supporting diagrams/artifacts (such as domain model; use case diagrams, etc.),*
+US057 is a cross-aggregate validation use case:
+- target aggregate: `AircraftModel`;
+- referenced aggregate: `EngineModel`.
+
+Main analysis decisions:
+- The operation is modeled as an update to `AircraftModel.certifiedEngineNames`.
+- Compatibility is checked using `AircraftType` and `EngineType` before mutation.
+- Duplicate prevention is enforced against current `certifiedEngineNames` set/list semantics.
+- The controller enforces Backoffice role and delegates business rules to application/domain service.
+
+Supporting artifacts:
+- Domain model partial (this US): `analysis/DM.puml`
+- Full domain model reference: `docs/US/us_010/puml/DM.puml`
 
 ## 4. Design
 
-*In this sections, the team should present the solution design that was adopted to solve the requirement. This should include, at least, a diagram of the realization of the functionality (e.g., sequence diagram) and the specification of the main tests used to validade the functionality. A class diagram may be useful to describe the classes involved.*
-
 ### 4.1. Realization
 
-![a class diagram](class-diagram-01.svg "A Class Diagram")
-
+Design artifacts:
+- Domain Model (US-specific): `analysis/DM.puml`
+- Class Diagram: `design/puml/class-diagram.puml`
+- Sequence Diagram: `design/puml/sequence-diagram.puml`
 
 ### 4.2. Acceptance Tests
 
-Include here the main tests used to validate the functionality. Focus on how they relate to the acceptance criteria. May be automated or manual tests.
+**Test 1:** Verifies a compatible engine model can be added to an aircraft model certified engines list.
 
-**Test 1:** *Verifies that it is not possible to ...*
+**Refers to Acceptance Criteria:** US057.1
 
-**Refers to Acceptance Criteria:** US666.1
+```java
+@Test
+void addCompatibleEngineToAircraftModel() {
+    when(aircraftRepo.ofIdentity("A320-200")).thenReturn(Optional.of(aircraftModel));
+    when(engineRepo.findAll()).thenReturn(List.of(compatibleEngine));
 
+    service.addCertifiedEngine("A320-200", "CFM56-5B");
 
-```
-@Test(expected = IllegalArgumentException.class)
-public void ensureXxxxYyyy() {
-	...
+    verify(aircraftRepo).save(aircraftModel);
 }
-````
+```
+
+**Test 2:** Verifies operation is rejected when engine type is not compatible with aircraft type.
+
+**Refers to Acceptance Criteria:** US057.1
+
+```java
+@Test
+void rejectIncompatibleEngineType() {
+    when(aircraftRepo.ofIdentity("A320-200")).thenReturn(Optional.of(aircraftModel));
+    when(engineRepo.findAll()).thenReturn(List.of(incompatibleEngine));
+
+    assertThrows(IllegalArgumentException.class,
+            () -> service.addCertifiedEngine("A320-200", "PT6A-34"));
+}
+```
+
+**Test 3:** Verifies duplicate certified engine is rejected for the same aircraft model.
+
+**Refers to Acceptance Criteria:** US057.2
+
+```java
+@Test
+void rejectDuplicateCertifiedEngineInSameAircraftModel() {
+    aircraftModel.addCertifiedEngine("CFM56-5B");
+    when(aircraftRepo.ofIdentity("A320-200")).thenReturn(Optional.of(aircraftModel));
+    when(engineRepo.findAll()).thenReturn(List.of(compatibleEngine));
+
+    assertThrows(IllegalArgumentException.class,
+            () -> service.addCertifiedEngine("A320-200", "CFM56-5B"));
+}
+```
+
+**Test 4:** Verifies only Backoffice Operator can execute command.
+
+**Refers to Acceptance Criteria:** US057.1, US057.2
+
+```java
+@Test
+void addCertifiedEngineRequiresBackofficeRole() {
+    doThrow(new IllegalStateException("forbidden"))
+            .when(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.BACKOFFICE_OPERATOR);
+
+    assertThrows(IllegalStateException.class,
+            () -> controller.addCertifiedEngine("A320-200", "CFM56-5B"));
+}
+```
+
+Current staged test files:
+- `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/aircraftmodelmanagement/application/AddCertifiedEngineServiceTest.java`
+- `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/aircraftmodelmanagement/application/AddCertifiedEngineControllerTest.java`
+
+Current status for commit strategy:
+- both test classes are marked `@Disabled` to allow a tests-first commit before implementation;
+- tests are ready to be enabled when Green phase starts.
 
 ## 5. Implementation
 
-*In this section the team should present, if necessary, some evidencies that the implementation is according to the design. It should also describe and explain other important artifacts necessary to fully understand the implementation like, for instance, configuration files.*
+Current status: test-first stage in progress.
 
-*It is also a best practice to include a listing (with a brief summary) of the major commits regarding this requirement.*
+Planned implementation artifacts:
+- Domain (`aircraftmodelmanagement.domain`):
+  - `AircraftModel` (or extension of existing aggregate when US055 exists);
+  - compatibility rule component (policy/service).
+- Application:
+  - `AddCertifiedEngineController`;
+  - `AddCertifiedEngineService`.
+- Repositories:
+  - `AircraftModelRepository`;
+  - reuse `EngineModelRepository`.
+- Console integration:
+  - `AddCertifiedEngineUI`;
+  - menu entry under aircraft model management.
+
+Existing (temporary) skeletons to support compilation:
+- `AddCertifiedEngineController`
+- `AddCertifiedEngineService`
+- `AircraftModel`, `AircraftType`, `EngineCompatibilityPolicy`
+- `AircraftModelRepository`
 
 ## 6. Integration/Demonstration
 
-*In this section the team should describe the efforts realized in order to integrate this functionality with the other parts/components of the system*
-
-*It is also important to explain any scripts or instructions required to execute an demonstrate this functionality*
+Planned demonstration flow:
+1. Login as Backoffice Operator.
+2. Select aircraft model and engine model.
+3. Execute add-certified-engine command.
+4. Confirm success for compatible, non-duplicate case.
+5. Confirm rejection for incompatible or duplicate case.
 
 ## 7. Observations
 
-*This section should be used to include any content that does not fit any of the previous sections.*
-
-*The team should present here, for instance, a critical prespective on the developed work including the analysis of alternative solutioons or related works*
-
-*The team should include in this section statements/references regarding third party works that were used in the development this work.*
+- US057 implementation depends on existence of US055 aggregate/repository structure in `aicontrol.*`.
+- Compatibility matrix should be validated with Product Owner if additional constraints are required beyond `AircraftType` vs `EngineType`.

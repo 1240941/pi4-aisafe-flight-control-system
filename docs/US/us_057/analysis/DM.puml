@@ -1,7 +1,7 @@
 @startuml
 skinparam style strictuml
 skinparam linetype ortho
-hide empty members
+
 left to right direction
 title Domain Model - US057 Add Engine to Aircraft Model
 
