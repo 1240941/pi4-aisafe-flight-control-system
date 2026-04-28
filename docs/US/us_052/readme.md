@@ -47,26 +47,95 @@ Test:
 
 ### 4.2. Acceptance Tests
 
-**Test 1:** Verifies that an airport can be registered when codes are unique and coordinates are inside the area.
+Business rules tests were created in:
 
-**Refers to Acceptance Criteria:** US052.1, US052.2, US052.3
+- `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/airportmanagement/domain/AirportTest.java`
+- `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/airportmanagement/domain/AirportCoordinatesTest.java`
+- `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/airportmanagement/domain/AirControlAreaTest.java`
 
+These files follow the project test organization style (one test class per domain concept) and are prepared as placeholders for invariant tests.
 
-**Test 2:** Verifies that registration fails if IATA code is already used.
+Planned invariant-focused acceptance tests:
 
-**Refers to Acceptance Criteria:** US052.2
-
-
-
-**Test 3:** Verifies that registration fails if coordinates are outside the air control area.
+**Test 1:** Creates an airport with valid coordinates, positive elevation, and one valid air control area association.
 
 **Refers to Acceptance Criteria:** US052.1, US052.3
 
+```java
+@Test
+void createValidAirport() {
+    final AirportCoordinates coordinates = new AirportCoordinates(41.1579, -8.6291);
+    final Airport airport = new Airport("Porto Airport", "Maia", "OPO", "LPPR", coordinates, 69.0, "PT_NORTH");
 
+    assertEquals("OPO", airport.iataCode());
+}
+```
 
-**Test 4:** Verifies that registration fails for invalid elevation.
+**Test 2:** Rejects airport creation when elevation is invalid (negative value).
 
 **Refers to Acceptance Criteria:** US052.3
+
+```java
+@Test
+void rejectInvalidElevation() {
+    final AirportCoordinates coordinates = new AirportCoordinates(41.1579, -8.6291);
+
+    assertThrows(IllegalArgumentException.class,
+            () -> new Airport("Porto Airport", "Maia", "OPO", "LPPR", coordinates, -1.0, "PT_NORTH"));
+}
+```
+
+**Test 3:** Rejects coordinate creation for invalid latitude/longitude ranges.
+
+**Refers to Acceptance Criteria:** US052.3
+
+```java
+@Test
+void rejectLatitudeAndLongitudeOutsideRange() {
+    assertThrows(IllegalArgumentException.class, () -> new AirportCoordinates(91.0, -8.6291));
+    assertThrows(IllegalArgumentException.class, () -> new AirportCoordinates(41.1579, -181.0));
+}
+```
+
+**Test 4:** Rejects airport creation when air control area association is missing or blank.
+
+**Refers to Acceptance Criteria:** US052.1
+
+```java
+@Test
+void rejectMissingAirControlAreaAssociation() {
+    final AirportCoordinates coordinates = new AirportCoordinates(41.1579, -8.6291);
+
+    assertThrows(IllegalArgumentException.class,
+            () -> new Airport("Porto Airport", "Maia", "OPO", "LPPR", coordinates, 69.0, " "));
+}
+```
+
+**Test 5:** Validates strict containment rule by confirming a boundary coordinate is not strictly inside an air control area.
+
+**Refers to Acceptance Criteria:** US052.1, US052.3
+
+```java
+@Test
+void boundaryCoordinateIsNotStrictlyInsideArea() {
+    final AirControlArea area = new AirControlArea("PT_NORTH", 40.0, -9.0, 42.0, -7.0);
+    final AirportCoordinates boundaryPoint = new AirportCoordinates(40.0, -8.5);
+
+    assertFalse(area.containsStrictly(boundaryPoint));
+}
+```
+
+**Note:** Uniqueness tests for IATA/ICAO (US052.2) will be finalized in application/service tests when repositories and registration service are implemented.
+
+```java
+@Test
+void rejectDuplicateCodes() {
+    when(airportRepository.existsByIataCode("OPO")).thenReturn(true);
+
+    assertThrows(IllegalArgumentException.class,
+            () -> service.registerAirport("Porto Airport", "Maia", "OPO", "LPPR", coordinates, 69.0, "PT_NORTH"));
+}
+```
 
 
 

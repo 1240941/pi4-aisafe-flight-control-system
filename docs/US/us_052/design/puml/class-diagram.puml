@@ -62,7 +62,7 @@ package "eapli.aicontrol.airportmanagement.domain" {
  - airportRepository: AirportRepository
  - airControlAreaRepository: AirControlAreaRepository
  + RegisterAirportService(airportRepository, airControlAreaRepository)
- - registerAirport(name, town, iataCode, icaoCode, coordinates, elevationInMeters, airControlAreaId): Airport
+ + registerAirport(name, town, iataCode, icaoCode, coordinates, elevationInMeters, airControlAreaId): Airport
 
  }
 
