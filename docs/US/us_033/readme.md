@@ -2,14 +2,14 @@
 
 ## 1. Context
 
-This User Story is planned but not implemented yet.  
-The team already prepared a clean project baseline outside `exemplo.*`, using `aicontrol.*` modules as the architecture foundation.
+This User Story is in test-first progress.
+The team prepared and executed both unit and integration tests for listing users, while full UI/status presentation completion is still pending.
 
 Goal for this document in the current state:
 
 - register requirement understanding;
 - register design decisions in advance;
-- define a test strategy to execute when implementation starts.
+- register implemented tests and pending implementation work.
 
 ### 1.1 List of issues
 
@@ -26,11 +26,11 @@ Design:
 
 Implement:
 
-- not started.
+- in progress (controller-level and persistence integration tests available).
 
 Test:
 
-- not started.
+- in progress (unit tests in `aicontrol.core` and integration test in `aicontrol.persistence.impl`).
 
 ## 2. Requirements
 
@@ -89,38 +89,88 @@ Rendered artifacts (SVG):
 
 ### 4.2. Acceptance Tests
 
-Planned tests:
+**Test 1:** Verifies administrator can execute list users and retrieve registered users.
 
-**Test 1:** Administrator can list users and see status.  
-**Refers to Acceptance Criteria:** US033.1, US033.2
-
-**Test 2:** Non-administrator cannot execute the use case.  
 **Refers to Acceptance Criteria:** US033.1
 
-**Test 3:** Disabled users are shown with `Disabled` status.  
+```java
+@Test
+void adminCanListUsersIncludingEnabledAndDisabled() throws Exception {
+    doNothing().when(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.ADMIN);
+    when(userSvc.allUsers()).thenReturn(List.of(enabledUser, disabledUser));
+
+    final Iterable<SystemUser> result = controller.allUsers();
+
+    assertEquals(2, ((List<SystemUser>) result).size());
+    verify(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.ADMIN);
+    verify(userSvc).allUsers();
+}
+```
+
+**Test 2:** Verifies non-administrator execution is rejected.
+
+**Refers to Acceptance Criteria:** US033.1
+
+```java
+@Test
+void nonAdminCannotListUsers() throws Exception {
+    doThrow(new IllegalStateException("forbidden"))
+            .when(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.ADMIN);
+
+    assertThrows(IllegalStateException.class, controller::allUsers);
+}
+```
+
+**Test 3:** Verifies the listed output includes user status (`Enabled` / `Disabled`) in presentation.
+
 **Refers to Acceptance Criteria:** US033.2
+
+```java
+@Test
+void listUsersOutputIncludesEnabledAndDisabledStatus() {
+    // pending UI-level implementation and assertions on rendered output
+}
+```
+
+Current test implementation status:
+
+- Unit/acceptance-oriented test class in `aicontrol.core`:
+  - `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/usermanagement/application/ListUsersControllerAcceptanceTest.java`
+- Integration test class with real JPA/H2 repository in `aicontrol.persistence.impl`:
+  - `eapli.base/aicontrol.persistence.impl/src/test/java/eapli/aicontrol/usermanagement/application/ListUsersControllerIntegrationTest.java`
+- Persistence test configuration:
+  - `eapli.base/aicontrol.persistence.impl/src/test/resources/application.properties`
+- Unit/acceptance tests are currently marked as disabled until final US033 behavior is completed.
+- Integration test is active and validates repository-backed listing from persisted users.
 
 ## 5. Implementation
 
-Current status: not implemented yet.
+Current status: partially implemented.
 
-When development starts, this section will include:
+Implemented artifacts:
 
-- classes created per module;
-- relevant configuration and wiring details;
-- commit list related to US033.
+- `ListUsersControllerAcceptanceTest` (test-first acceptance scenarios, currently disabled);
+- `ListUsersControllerIntegrationTest` (active integration test over JPA/H2);
+- test runtime properties for persistence module.
+
+Implementation notes:
+
+- Integration test uses configured repository factory and persistence unit (`eapli.aicontrol`);
+- test database target is H2 file-based URL from persistence configuration: `jdbc:h2:~\eapliaicontrol`;
+- schema generation for test execution is enabled through test `application.properties` with `jakarta.persistence.schema-generation.database.action=update`.
 
 ## 6. Integration/Demonstration
 
-Current status: pending.
+Current status: partially available (integration test executed).
 
 Planned demonstration:
 
 - authenticate as Administrator;
 - execute "List Users" in backoffice app;
 - validate listed users and status values.
+- run `mvn -B -pl aicontrol.persistence.impl -am test` to validate persistence-backed list users flow.
 
 ## 7. Observations
 
-- This document was updated as a planning/design baseline.
-- The final version will be completed after implementation and tests.
+- Unit and integration tests were intentionally kept in different modules to respect layered architecture boundaries (`core` vs `persistence.impl`).
+- The remaining gap for US033 is final status representation in presentation output (`Enabled` / `Disabled`) and enabling the currently disabled acceptance tests.
