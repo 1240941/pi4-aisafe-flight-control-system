@@ -1,0 +1,32 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+left to right direction
+
+title Domain Model - US050 Register Air Control Area
+
+package "Air Control Area Aggregate" <<Aggregate>> {
+
+    class GeoCoordinates <<Value Object>> {
+        + latitude: Double
+        + longitude: Double
+    }
+
+    class RectangularExtent <<Value Object>> {
+        + cornerOne: GeoCoordinates
+        + cornerTwo: GeoCoordinates
+    }
+
+    RectangularExtent *-- "1" GeoCoordinates
+    RectangularExtent *-- "1" GeoCoordinates
+
+    class AirControlArea <<Aggregate Root>> {
+        + areaCode: String <<unique>>
+        + minFuelAtArrival: Double
+    }
+
+    AirControlArea *-- "1" RectangularExtent : geographicExtent
+}
+
+@enduml

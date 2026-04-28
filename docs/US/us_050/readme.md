@@ -89,17 +89,81 @@ Flow:
 
 **Refers to Acceptance Criteria:** US050.1, US050.2, US050.3
 
+```java
+@Test
+void registerValidAirControlArea() {
+when(repo.existsByAreaCode("PT01")).thenReturn(false);
+when(repo.save(any(AirControlArea.class))).thenAnswer(inv -> inv.getArgument(0));
+
+    AirControlArea result =
+        controller.registerAirControlArea(
+            "PT01",
+            40.0, -9.0,
+            42.0, -7.0,
+            5000.0
+        );
+
+    assertNotNull(result);
+    verify(repo).save(any(AirControlArea.class));
+}
+```
+
 **Test 2:** Rejects duplicated area code.
 
 **Refers to Acceptance Criteria:** US050.2
+
+```java
+@Test
+void rejectDuplicateAreaCode() {
+when(repo.existsByAreaCode("PT01")).thenReturn(true);
+
+    assertThrows(IllegalArgumentException.class, () ->
+        controller.registerAirControlArea(
+            "PT01",
+            40.0, -9.0,
+            42.0, -7.0,
+            5000.0
+        ));
+
+    verify(repo, never()).save(any());
+}
+```
 
 **Test 3:** Rejects invalid geographic boundaries.
 
 **Refers to Acceptance Criteria:** US050.3
 
+```java
+@Test
+void rejectInvalidBoundaries() {
+when(repo.existsByAreaCode("PT01")).thenReturn(false);
+
+    assertThrows(IllegalArgumentException.class, () ->
+        controller.registerAirControlArea(
+            "PT01",
+            45.0, -9.0,
+            40.0, -7.0,
+            5000.0
+        ));
+}
+```
+
 **Test 4:** Loads predefined areas through bootstrap.
 
 **Refers to Acceptance Criteria:** US050.4
+
+```java
+@Test
+void bootstrapRegistersInitialAreas() {
+when(repo.existsByAreaCode(anyString())).thenReturn(false);
+when(repo.save(any(AirControlArea.class))).thenAnswer(inv -> inv.getArgument(0));
+
+    boolean result = bootstrapper.execute();
+
+    assertTrue(result);
+    verify(repo, atLeastOnce()).save(any(AirControlArea.class));
+}
+```
 
 ## 5. Implementation
 
