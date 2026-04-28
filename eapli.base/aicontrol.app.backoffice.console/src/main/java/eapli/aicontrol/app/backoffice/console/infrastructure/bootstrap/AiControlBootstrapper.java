@@ -6,6 +6,7 @@ import eapli.aicontrol.usermanagement.domain.UserBuilderHelper;
 import eapli.framework.domain.repositories.ConcurrencyException;
 import eapli.framework.domain.repositories.IntegrityViolationException;
 import eapli.framework.infrastructure.authz.domain.model.SystemUser;
+import eapli.framework.infrastructure.authz.domain.model.Username;
 import eapli.framework.infrastructure.authz.domain.repositories.UserRepository;
 
 public class AiControlBootstrapper {
@@ -23,6 +24,10 @@ public class AiControlBootstrapper {
     private void registerUser(final String username, final String password, final String firstName,
                               final String lastName, final String email,
                               final eapli.framework.infrastructure.authz.domain.model.Role... roles) {
+        if (userRepository.ofIdentity(Username.valueOf(username)).isPresent()) {
+            return;
+        }
+
         final var builder = UserBuilderHelper.builder();
         builder.withUsername(username).withPassword(password).withName(firstName, lastName).withEmail(email)
                 .withRoles(roles);
