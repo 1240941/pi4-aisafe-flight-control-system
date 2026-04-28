@@ -164,7 +164,7 @@ class DisableEnableUserControllerTest {
         setField(listController, "userSvc", userSvc);
 
         doNothing().when(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.ADMIN);
-        doNothing().when(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.ADMIN, AiControlRoles.BACKOFFICE_OPERATOR);
+        doNothing().when(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.ADMIN);
         when(userSvc.deactivateUser(activeUser)).thenReturn(inactiveUser);
         when(userSvc.allUsers()).thenReturn(List.of(inactiveUser));
 

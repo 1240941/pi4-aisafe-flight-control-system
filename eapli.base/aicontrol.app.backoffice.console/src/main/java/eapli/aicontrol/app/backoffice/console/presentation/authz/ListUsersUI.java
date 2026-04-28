@@ -35,6 +35,6 @@ public class ListUsersUI extends AbstractListUI<SystemUser> {
 
     @Override
     protected String listHeader() {
-        return String.format("#  %-15s%-30s%-25s", "USERNAME", "EMAIL", "NAME");
+        return String.format("#  %-15s%-30s%-25s%-10s", "USERNAME", "EMAIL", "NAME", "STATUS");
     }
 }

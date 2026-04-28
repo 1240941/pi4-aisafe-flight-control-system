@@ -21,10 +21,8 @@ package "User Identity Aggregate" <<Aggregate>> {
     }
 
     class AdminUser <<Entity>>
-    class BackofficeOperatorUser <<Entity>>
 
     User <|-- AdminUser
-    User <|-- BackofficeOperatorUser
 }
 
 @enduml

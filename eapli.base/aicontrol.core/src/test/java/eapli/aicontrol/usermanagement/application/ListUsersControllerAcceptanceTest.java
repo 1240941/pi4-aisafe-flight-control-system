@@ -14,7 +14,6 @@ import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -32,9 +31,8 @@ import eapli.framework.infrastructure.authz.domain.repositories.UserRepository;
 
 /**
  * Acceptance test-first specification for listing users.
- * Enable these tests when implementation starts.
+ * US033 acceptance scenarios.
  */
-@Disabled("List users with status is not implemented yet - enable after implementation")
 class ListUsersControllerAcceptanceTest {
 
     @BeforeAll

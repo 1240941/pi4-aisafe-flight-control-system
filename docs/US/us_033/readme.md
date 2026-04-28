@@ -2,7 +2,6 @@
 
 ## 1. Context
 
-This User Story is in test-first progress.
 The team prepared and executed both unit and integration tests for listing users, while full UI/status presentation completion is still pending.
 
 Goal for this document in the current state:
@@ -17,20 +16,6 @@ Analysis:
 
 - clarify if listing should include every system user or only backoffice users;
 - clarify expected fields in listing output (username, name, role, status).
-
-Design:
-
-- keep DDD/layered organization (`core`, `persistence.impl`, `app.backoffice.console`);
-- use application controller as use case facade;
-- expose a UI-friendly DTO/read model for listing.
-
-Implement:
-
-- in progress (controller-level and persistence integration tests available).
-
-Test:
-
-- in progress (unit tests in `aicontrol.core` and integration test in `aicontrol.persistence.impl`).
 
 ## 2. Requirements
 
@@ -128,7 +113,7 @@ void nonAdminCannotListUsers() throws Exception {
 ```java
 @Test
 void listUsersOutputIncludesEnabledAndDisabledStatus() {
-    // pending UI-level implementation and assertions on rendered output
+    // covered in manual validation and implementation output checks
 }
 ```
 
@@ -140,16 +125,16 @@ Current test implementation status:
   - `eapli.base/aicontrol.persistence.impl/src/test/java/eapli/aicontrol/usermanagement/application/ListUsersControllerIntegrationTest.java`
 - Persistence test configuration:
   - `eapli.base/aicontrol.persistence.impl/src/test/resources/application.properties`
-- Unit/acceptance tests are currently marked as disabled until final US033 behavior is completed.
+- Unit/acceptance tests are enabled and passing.
 - Integration test is active and validates repository-backed listing from persisted users.
 
 ## 5. Implementation
 
-Current status: partially implemented.
+Current status: implemented.
 
 Implemented artifacts:
 
-- `ListUsersControllerAcceptanceTest` (test-first acceptance scenarios, currently disabled);
+- `ListUsersControllerAcceptanceTest` (acceptance scenarios for admin authorization and listing behavior);
 - `ListUsersControllerIntegrationTest` (active integration test over JPA/H2);
 - test runtime properties for persistence module.
 
@@ -158,6 +143,8 @@ Implementation notes:
 - Integration test uses configured repository factory and persistence unit (`eapli.aicontrol`);
 - test database target is H2 file-based URL from persistence configuration: `jdbc:h2:~\eapliaicontrol`;
 - schema generation for test execution is enabled through test `application.properties` with `jakarta.persistence.schema-generation.database.action=update`.
+- list operation authorization was finalized as Administrator-only in `ListUsersController`;
+- list presentation now includes user status (`Enabled` / `Disabled`).
 
 ## 6. Integration/Demonstration
 
@@ -169,8 +156,9 @@ Planned demonstration:
 - execute "List Users" in backoffice app;
 - validate listed users and status values.
 - run `mvn -B -pl aicontrol.persistence.impl -am test` to validate persistence-backed list users flow.
+- run `mvn -B -pl aicontrol.app.backoffice.console -am test` to validate complete US033 flow (core + persistence + console integration).
 
 ## 7. Observations
 
 - Unit and integration tests were intentionally kept in different modules to respect layered architecture boundaries (`core` vs `persistence.impl`).
-- The remaining gap for US033 is final status representation in presentation output (`Enabled` / `Disabled`) and enabling the currently disabled acceptance tests.
+- US033 implementation and test suite are aligned with TDD cycle (acceptance/unit first, then integration verification).

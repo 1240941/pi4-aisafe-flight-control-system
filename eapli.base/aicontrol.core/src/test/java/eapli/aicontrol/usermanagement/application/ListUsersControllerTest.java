@@ -80,14 +80,14 @@ class ListUsersControllerTest {
         setField(controller, "authz", authz);
         setField(controller, "userSvc", userSvc);
 
-        doNothing().when(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.ADMIN, AiControlRoles.BACKOFFICE_OPERATOR);
+        doNothing().when(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.ADMIN);
         when(userSvc.allUsers()).thenReturn(expected);
 
         final Iterable<SystemUser> users = controller.allUsers();
 
         assertTrue(users.iterator().hasNext());
         assertEquals(expected, users);
-        verify(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.ADMIN, AiControlRoles.BACKOFFICE_OPERATOR);
+        verify(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.ADMIN);
         verify(userSvc).allUsers();
     }
 
