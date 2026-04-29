@@ -377,6 +377,10 @@ package "FlightRoute Aggregate" <<Aggregate>> {
         + companyName: AirTransportCompanyName
     }
 
+    class AircraftRegistration <<Value Object>>{
+        + registration: AircraftRegistration
+    }
+
     FlightRoute "0..*" ..> "1" AirTransportCompany
     FlightRoute *-- "1" AirTransportCompanyName: has
 
@@ -387,6 +391,7 @@ package "FlightRoute Aggregate" <<Aggregate>> {
     FlightRoute *-- "1" ArrivalAirportId: has
 
     FlightRoute "0..*" ..> "1" Aircraft
+    FlightRoute *-- "1" AircraftRegistration: has
 
 }
 
