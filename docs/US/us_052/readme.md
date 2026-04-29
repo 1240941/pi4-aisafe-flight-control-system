@@ -1,156 +1,217 @@
 # US 052
 
-*This is an example template*
-
 ## 1. Context
 
-This is the first implementation of the airport registration functionality. The task involves creating the domain model, application services, and bootstrap data for registering airports in air control areas.
+As a Backoffice Operator, this user story introduces airport registration in a given air control area, with domain invariants, uniqueness validations, persistence support, console interaction, and bootstrap data.
 
 ### 1.1 List of issues
 
 Analysis:
 
+* Identify required data to register an airport in an air control area.
+* Determine uniqueness rules for IATA and ICAO codes.
+* Define valid coordinate and elevation constraints.
+
 Design:
+
+* Model `Airport`, `AirportCoordinates`, and area containment rules.
+* Define repository/service/controller interactions for registration.
 
 Implement:
 
+* Create airport registration use case in the application layer.
+* Add uniqueness and geographic business validations.
+* Support H2 persistence, backoffice UI flow, and bootstrap creation.
+
 Test:
 
+* Verify successful airport registration with valid input.
+* Verify duplicate IATA/ICAO rejection.
+* Verify invalid coordinates/elevation rejection.
+* Verify air control area existence/containment validation.
+* Verify bootstrap loading of predefined areas and airports.
 
 ## 2. Requirements
 
 **US G052** As a Backoffice Operator, I want to register an airport in a given air control area.
 
-**Acceptance Criteria:**
+**Acceptance Criteria**
 
 - US052.1 The airport must be associated with exactly one air control area.
 - US052.2 ICAO and IATA codes must be unique worldwide.
 - US052.3 Coordinates and elevation (meters) must be valid.
 - US052.4 Bootstrap support is required.
 
-**Dependencies/References:**
-
-*Regarding this requirement we understand that it relates to...*
-
 ## 3. Analysis
 
-*In this section, the team should report the study/analysis/comparison that was done in order to take the best design decisions for the requirement. This section should also include supporting diagrams/artifacts (such as domain model; use case diagrams, etc.),*
+The implementation was split by responsibility:
+
+- Domain invariants in `airportmanagement.domain`.
+- Use case orchestration and business checks in `airportmanagement.application`.
+- Persistence contracts and H2 implementations in `airportmanagement.repositories` and `airportmanagement.application`.
+- Backoffice interaction and bootstrap integration in `aicontrol.app.backoffice.console`.
 
 ## 4. Design
 
-*In this sections, the team should present the solution design that was adopted to solve the requirement. This should include, at least, a diagram of the realization of the functionality (e.g., sequence diagram) and the specification of the main tests used to validade the functionality. A class diagram may be useful to describe the classes involved.*
+### 4.1 Realization
 
-### 4.1. Realization
+Main class diagram artifact:
 
-![a class diagram](class-diagram-01.svg "A Class Diagram")
+- `docs/US/us_052/design/puml/class-diagram.puml`
 
+### 4.2 Acceptance Tests
 
-### 4.2. Acceptance Tests
+**Test 1:** Registers an airport with valid unique codes, valid coordinates/elevation, and an existing area.
 
-Business rules tests were created in:
-
-- `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/airportmanagement/domain/AirportTest.java`
-- `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/airportmanagement/domain/AirportCoordinatesTest.java`
-- `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/airportmanagement/domain/AirControlAreaTest.java`
-
-These files follow the project test organization style (one test class per domain concept) and are prepared as placeholders for invariant tests.
-
-Planned invariant-focused acceptance tests:
-
-**Test 1:** Creates an airport with valid coordinates, positive elevation, and one valid air control area association.
-
-**Refers to Acceptance Criteria:** US052.1, US052.3
+**Refers to Acceptance Criteria:** US052.1, US052.2, US052.3
 
 ```java
 @Test
-void createValidAirport() {
+void registerSavesWhenCodesAreUniqueAndCoordinatesInsideArea() {
+    final AirportRepository airportRepository = mock(AirportRepository.class);
+    final AirControlAreaRepository areaRepository = mock(AirControlAreaRepository.class);
+    final RegisterAirportService service = new RegisterAirportService(airportRepository, areaRepository);
     final AirportCoordinates coordinates = new AirportCoordinates(41.1579, -8.6291);
-    final Airport airport = new Airport("Porto Airport", "Maia", "OPO", "LPPR", coordinates, 69.0, "PT_NORTH");
+    final AirControlArea area = new AirControlArea("PT_NORTH", 40.0, -9.0, 42.0, -7.0);
 
-    assertEquals("OPO", airport.iataCode());
+    when(airportRepository.existsByIataCode("OPO")).thenReturn(false);
+    when(airportRepository.existsByIcaoCode("LPPR")).thenReturn(false);
+    when(areaRepository.findByAreaCode("PT_NORTH")).thenReturn(Optional.of(area));
+    when(airportRepository.save(any(Airport.class))).thenAnswer(inv -> inv.getArgument(0));
+
+    final Airport result = service.registerAirport(
+            "Porto Airport", "Maia", "OPO", "LPPR", coordinates, 69.0, "PT_NORTH");
+
+    assertEquals("OPO", result.iataCode());
 }
 ```
 
-**Test 2:** Rejects airport creation when elevation is invalid (negative value).
+**Source:** `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/airportmanagement/application/RegisterAirportServiceTest.java`
+
+**Test 2:** Rejects duplicate airport codes.
+
+**Refers to Acceptance Criteria:** US052.2
+
+```java
+@Test
+void registerRejectsDuplicateIataCode() {
+    final AirportRepository airportRepository = mock(AirportRepository.class);
+    final AirControlAreaRepository areaRepository = mock(AirControlAreaRepository.class);
+    final RegisterAirportService service = new RegisterAirportService(airportRepository, areaRepository);
+    final AirportCoordinates coordinates = new AirportCoordinates(41.1579, -8.6291);
+
+    when(airportRepository.existsByIataCode("OPO")).thenReturn(true);
+
+    assertThrows(IllegalArgumentException.class, () -> service.registerAirport(
+            "Porto Airport", "Maia", "OPO", "LPPR", coordinates, 69.0, "PT_NORTH"));
+    verify(airportRepository, never()).save(any());
+}
+```
+
+**Source:** `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/airportmanagement/application/RegisterAirportServiceTest.java`
+
+**Test 3:** Rejects invalid coordinates and elevation.
 
 **Refers to Acceptance Criteria:** US052.3
 
 ```java
 @Test
+void rejectLatitudeOutsideRange() {
+    assertThrows(IllegalArgumentException.class,
+            () -> new AirportCoordinates(91.0, -8.6291));
+}
+
+@Test
 void rejectInvalidElevation() {
     final AirportCoordinates coordinates = new AirportCoordinates(41.1579, -8.6291);
-
     assertThrows(IllegalArgumentException.class,
             () -> new Airport("Porto Airport", "Maia", "OPO", "LPPR", coordinates, -1.0, "PT_NORTH"));
 }
 ```
 
-**Test 3:** Rejects coordinate creation for invalid latitude/longitude ranges.
+**Source:** `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/airportmanagement/domain/AirportCoordinatesTest.java` and `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/airportmanagement/domain/AirportTest.java`
 
-**Refers to Acceptance Criteria:** US052.3
-
-```java
-@Test
-void rejectLatitudeAndLongitudeOutsideRange() {
-    assertThrows(IllegalArgumentException.class, () -> new AirportCoordinates(91.0, -8.6291));
-    assertThrows(IllegalArgumentException.class, () -> new AirportCoordinates(41.1579, -181.0));
-}
-```
-
-**Test 4:** Rejects airport creation when air control area association is missing or blank.
-
-**Refers to Acceptance Criteria:** US052.1
-
-```java
-@Test
-void rejectMissingAirControlAreaAssociation() {
-    final AirportCoordinates coordinates = new AirportCoordinates(41.1579, -8.6291);
-
-    assertThrows(IllegalArgumentException.class,
-            () -> new Airport("Porto Airport", "Maia", "OPO", "LPPR", coordinates, 69.0, " "));
-}
-```
-
-**Test 5:** Validates strict containment rule by confirming a boundary coordinate is not strictly inside an air control area.
+**Test 4:** Rejects registration when area does not exist or coordinates are outside area limits.
 
 **Refers to Acceptance Criteria:** US052.1, US052.3
 
 ```java
 @Test
-void boundaryCoordinateIsNotStrictlyInsideArea() {
-    final AirControlArea area = new AirControlArea("PT_NORTH", 40.0, -9.0, 42.0, -7.0);
-    final AirportCoordinates boundaryPoint = new AirportCoordinates(40.0, -8.5);
+void registerRejectsWhenAreaDoesNotExist() {
+    when(airportRepository.existsByIataCode("OPO")).thenReturn(false);
+    when(airportRepository.existsByIcaoCode("LPPR")).thenReturn(false);
+    when(areaRepository.findByAreaCode("PT_NORTH")).thenReturn(Optional.empty());
 
-    assertFalse(area.containsStrictly(boundaryPoint));
+    assertThrows(IllegalArgumentException.class, () -> service.registerAirport(
+            "Porto Airport", "Maia", "OPO", "LPPR", coordinates, 69.0, "PT_NORTH"));
 }
 ```
 
-**Note:** Uniqueness tests for IATA/ICAO (US052.2) will be finalized in application/service tests when repositories and registration service are implemented.
+**Source:** `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/airportmanagement/application/RegisterAirportServiceTest.java`
+
+**Test 5:** Verifies bootstrap support for predefined data loading.
+
+**Refers to Acceptance Criteria:** US052.4
 
 ```java
-@Test
-void rejectDuplicateCodes() {
-    when(airportRepository.existsByIataCode("OPO")).thenReturn(true);
+public boolean execute() {
+    try {
+        airControlAreaRepository.save(new AirControlArea("PT_NORTH", 40.0, -9.0, 42.0, -7.0));
+        airControlAreaRepository.save(new AirControlArea("PT_CENTER", 38.5, -9.5, 40.2, -7.2));
 
-    assertThrows(IllegalArgumentException.class,
-            () -> service.registerAirport("Porto Airport", "Maia", "OPO", "LPPR", coordinates, 69.0, "PT_NORTH"));
+        service.registerAirport("Porto Airport", "Maia", "OPO", "LPPR",
+                new AirportCoordinates(41.242, -8.678), 69.0, "PT_NORTH");
+        service.registerAirport("Viseu Airport", "Viseu", "VSE", "LPVZ",
+                new AirportCoordinates(40.725, -7.888), 628.0, "PT_CENTER");
+        return true;
+    } catch (final IllegalArgumentException ex) {
+        return true;
+    } catch (final Exception ex) {
+        return false;
+    }
 }
 ```
 
-
+**Source:** `eapli.base/aicontrol.app.backoffice.console/src/main/java/eapli/aicontrol/app/backoffice/console/infrastructure/bootstrap/AirportBootstrapper.java`
 
 ## 5. Implementation
 
-*In this section the team should present, if necessary, some evidencies that the implementation is according to the design. It should also describe and explain other important artifacts necessary to fully understand the implementation like, for instance, configuration files.*
+### 5.1 Core Domain and Application
 
-*It is also a best practice to include a listing (with a brief summary) of the major commits regarding this requirement.*
+- `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/airportmanagement/domain/Airport.java`
+- `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/airportmanagement/domain/AirportCoordinates.java`
+- `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/airportmanagement/domain/AirControlArea.java`
+- `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/airportmanagement/application/RegisterAirportService.java`
+- `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/airportmanagement/application/RegisterAirportController.java`
+
+### 5.2 Persistence
+
+- `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/airportmanagement/repositories/AirportRepository.java`
+- `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/airportmanagement/repositories/AirControlAreaRepository.java`
+- `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/airportmanagement/application/H2AirportRepository.java`
+- `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/airportmanagement/application/H2AirControlAreaRepository.java`
+
+### 5.3 Backoffice Integration
+
+- `eapli.base/aicontrol.app.backoffice.console/src/main/java/eapli/aicontrol/app/backoffice/console/presentation/airport/RegisterAirportUI.java`
+- `eapli.base/aicontrol.app.backoffice.console/src/main/java/eapli/aicontrol/app/backoffice/console/presentation/MainMenu.java`
+- `eapli.base/aicontrol.app.backoffice.console/src/main/java/eapli/aicontrol/app/backoffice/console/infrastructure/bootstrap/AirportBootstrapper.java`
+- `eapli.base/aicontrol.app.backoffice.console/src/main/java/eapli/aicontrol/app/backoffice/console/infrastructure/bootstrap/AiControlBootstrapper.java`
 
 ## 6. Integration/Demonstration
 
-*In this section the team should describe the efforts realized in order to integrate this functionality with the other parts/components of the system*
+From the Backoffice application:
 
-*It is also important to explain any scripts or instructions required to execute an demonstrate this functionality*
+1. Login with a Backoffice Operator account.
+2. Navigate to `Airports > Register airport`.
+3. Provide airport data, including area code, coordinates, and elevation.
+4. Validate successful creation or domain error message.
+
+Bootstrap creates initial air control areas and airports during application startup.
 
 ## 7. Observations
 
-The design ensures data integrity through domain validations and repository checks. The "strictly contains" check for coordinates ensures airports are properly inside areas, not on boundaries. Bootstrap support allows for initial system setup.
+- Domain invariants are enforced at entity/value object level.
+- Uniqueness and area containment checks are enforced in application service layer.
+- Persistence uses H2 repositories consistent with existing project style.
+- Coverage gate (`0.90`) is enforced in `aicontrol.core` for domain and application packages.
