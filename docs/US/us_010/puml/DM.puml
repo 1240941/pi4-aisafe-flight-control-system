@@ -1,20 +1,24 @@
 @startuml
 skinparam style strictuml
-skinparam linetype ortho
 hide empty members
+skinparam linetype ortho
 left to right direction
 title AISafe domain model (DDD aggregates)
 
 package "Country Aggregate" <<Aggregate>> {
     class Country <<Aggregate Root>> {
-        + name: String
     }
 
     class CountryIsoCode <<Value Object>> {
         code: String <<unique>>
     }
 
+    class CountryName <<Value Object>> {
+        name: String
+    }
+
     Country *-- "1" CountryIsoCode: has
+    Country *-- "1" CountryName: has
 }
 
 package "Manufacturer Aggregate" <<Aggregate>> {
@@ -26,14 +30,11 @@ package "Manufacturer Aggregate" <<Aggregate>> {
     }
 
     class CountryIsoCode <<Value Object>> {
-        + code : IsoCode
+        + code : CountryIsoCode
     }
 
     Manufacturer *-- "1" CountryIsoCode: has
     Manufacturer *-- "1" ManufacturerName: has
-    Manufacturer "0..*" ..> "1" Country
-
-
 }
 
 package "Air Control Area Aggregate" <<Aggregate>> {
@@ -46,8 +47,6 @@ package "Air Control Area Aggregate" <<Aggregate>> {
         + cornerOne: GeoCoordinates
         + cornerTwo: GeoCoordinates
     }
-    RectangularExtent *-- "1" GeoCoordinates
-    RectangularExtent *-- "1" GeoCoordinates
 
     class AirControlArea <<Aggregate Root>> {
     }
@@ -57,12 +56,15 @@ package "Air Control Area Aggregate" <<Aggregate>> {
     }
 
     class MinFuelAtArrival <<Value Object>> {
-        + minFuelAtArrival: Double
+        + value: Double
     }
 
-    AirControlArea *-- "1" RectangularExtent : \ngeographicExtent
-    AirControlArea *-- "1" AreaCode : \nhas
-    AirControlArea *-- "1" MinFuelAtArrival : \nhas
+    RectangularExtent *-- "1" GeoCoordinates
+    RectangularExtent *-- "1" GeoCoordinates
+
+    AirControlArea *-- "1" RectangularExtent : geographicExtent
+    AirControlArea *-- "1" AreaCode : has
+    AirControlArea *-- "1" MinFuelAtArrival : has
 
 }
 
@@ -88,21 +90,19 @@ package "EngineModel Aggregate" <<Aggregate>> {
     }
 
     class Power <<Value Object>> {
-        + power: Double
+        + value: Double
     }
 
     class FuelType <<Value Object>> {
-        + fuelType: String
+        + type: String
     }
 
     class Efficiency <<Value Object>> {
-        + efficiency: Double
+        + value: Double
     }
 
-    EngineModel "0..*" ..> "1" Manufacturer
-
-    EngineModel *-- "1" EngineModelName
     EngineModel *-- "1" ManufacturerName
+    EngineModel *-- "1" EngineModelName
     EngineModel *-- "1" Power
     EngineModel *-- "1" FuelType
     EngineModel *-- "1" Efficiency
@@ -119,19 +119,19 @@ package "AircraftModel Aggregate" <<Aggregate>> {
     }
 
     class EngineModelName <<Value Object>> {
-         + modelName: EngineModelName
+         + name: EngineModelName
     }
 
     class AircraftModelName <<Value Object>>{
-        + modelName: String <<unique>>
+        + name: String <<unique>>
     }
 
     class MaxPassengerSeats <<Value Object>>{
-        + maxPassengerSeats: Integer
+        + value: Integer
     }
 
     class MaxFuelCapacity <<Value Object>>{
-        + maxFuelCapacity: Double
+        + value: Double
     }
 
     enum AircraftType {
@@ -141,65 +141,76 @@ package "AircraftModel Aggregate" <<Aggregate>> {
     }
 
     class MaxRange <<Value Object>>{
-        + maxRange: Double
+        + value: Double
     }
 
     class OperatingEmptyWeight <<Value Object>> {
-        + operatingEmptyWeight: Double
+        + value: Double
     }
 
     class MaxTakeoffWeight <<Value Object>>{
-        + maxTakeoffWeight: Double
+        + value: Double
     }
 
     class MaxLandingWeight{
-        + maxLandingWeight: Double
+        + value: Double
     }
 
     class LiftCoefficient{
-        + liftCoefficient: Double
+        + value: Double
     }
 
     class DragCoefficient{
-        + dragCoefficient: Double
+        + value: Double
     }
 
     class WingArea{
-        + wingArea: Double
+        + value: Double
     }
 
     class ServiceCeiling{
-        + serviceCeiling: Double
+        + value: Double
     }
 
     class CruiseSpeed{
-        + cruiseSpeed: Double
+        + value: Double
     }
 
     class CertifiedEngineNames{
-        + certifiedEngineNames: List<String>
+        + listOfNames: List<EngineModelName>
     }
 
-
-    AircraftModel "0..*" ...> "1" Manufacturer
     AircraftModel *-- "1" ManufacturerName : has
+    AircraftModel *-- "1" AircraftModelName : has
+    AircraftModel *-- "1" MaxPassengerSeats : has
+    AircraftModel *-- "1" MaxFuelCapacity : has
+    AircraftModel *-- "1" MaxRange : has
+    AircraftModel *-- "1" OperatingEmptyWeight : has
+    AircraftModel *-- "1" MaxTakeoffWeight : has
+    AircraftModel *-- "1" MaxLandingWeight : has
+    AircraftModel *-- "1" LiftCoefficient : has
+    AircraftModel *-- "1" DragCoefficient : has
+    AircraftModel *-- "1" WingArea : has
+    AircraftModel *-- "1" ServiceCeiling : has
+    AircraftModel *-- "1" CruiseSpeed : has
+    AircraftModel *-- "1" CertifiedEngineNames : has
+    AircraftModel *-- "1" EngineModelName : has
+}
 
-    AircraftModel *--- "1" AircraftModelName : has
-    AircraftModel *--- "1" MaxPassengerSeats : has
-    AircraftModel *--- "1" MaxFuelCapacity : has
-    AircraftModel *--- "1" MaxRange : has
-    AircraftModel *--- "1" OperatingEmptyWeight : has
-    AircraftModel *--- "1" MaxTakeoffWeight : has
-    AircraftModel *--- "1" MaxLandingWeight : has
-    AircraftModel *--- "1" LiftCoefficient : has
-    AircraftModel *--- "1" DragCoefficient : has
-    AircraftModel *--- "1" WingArea : has
-    AircraftModel *--- "1" ServiceCeiling : has
-    AircraftModel *--- "1" CruiseSpeed : has
-    AircraftModel *--- "1" CertifiedEngineNames : has
+package "AirTransportCompany Aggregate" <<Aggregate>> {
+    class AirTransportCompany <<Aggregate Root>> {
+    }
 
-    AircraftModel *--- "1" EngineModelName : has
-    AircraftModel "1" ..> "1..*" EngineModel
+    class AirTransportCompanyName <<Value Object>>{
+        + name: String <<unique>>
+    }
+
+    class CountryIsoCode <<Value Object>> {
+         + code : CountryIsoCode
+    }
+
+    AirTransportCompany *-- "1" AirTransportCompanyName : has
+    AirTransportCompany *-- "1" CountryIsoCode : has
 
 }
 
@@ -210,16 +221,22 @@ package "Airport Aggregate" <<Aggregate>> {
     }
 
     class Airport <<Aggregate Root>> {
+    }
+
+    class AirportName <<Value Object>> {
         + name: String
-        + town: String
+    }
+
+    class AirportTown <<Value Object>> {
+        + name: String
     }
 
     class AreaCode <<Value Object>> {
-        + code: String <<unique>>
+        + code: AreaCode
     }
 
     class CountryIsoCode <<Value Object>> {
-        + code : IsoCode
+        + code : CountryIsoCode
     }
 
     class IataCode <<Value Object>>{
@@ -234,48 +251,19 @@ package "Airport Aggregate" <<Aggregate>> {
         + value: Double
     }
 
-    Airport "0..*" ..> "1" AirControlArea
-    Airport *--- "1" AreaCode : has
+    class AirTransportCompanyName <<Value Object>>{
+        + name: AirTransportCompanyName
+    }
 
-    Airport "0..*" ..> "1" Country
-    Airport *--- "1" CountryIsoCode : has
-
-
+    Airport *-- "1" AreaCode : has
+    Airport *-- "1" CountryIsoCode : has
+    Airport *-- "1" AirTransportCompanyName : has
     Airport *-- "1" AirportCoordinates : coordinates
     Airport *-- "1" IataCode : has
     Airport *-- "1" IcaoCode : has
     Airport *-- "1" Elevation : has
-}
-
-
-package "AirTransportCompany Aggregate" <<Aggregate>> {
-    class AirTransportCompany <<Aggregate Root>> {
-    }
-
-    class AirTransportCompanyName <<Value Object>>{
-        + name: String <<unique>>
-    }
-
-    class CountryIsoCode <<Value Object>> {
-         + code : IsoCode
-    }
-
-    class IataCode <<Value Object>> {
-        + code: String <<unique>>
-    }
-
-    class IcaoCode <<Value Object>> {
-        + code: String <<unique>>
-    }
-
-    AirTransportCompany "0..*" ..> "1" Country
-
-    AirTransportCompany *-- "1" AirTransportCompanyName : has
-    AirTransportCompany *-- "1" CountryIsoCode : has
-    AirTransportCompany *-- "1" IataCode : has
-    AirTransportCompany *-- "1" IcaoCode : has
-
-
+    Airport *-- "1" AirportTown : has
+    Airport *-- "1" AirportName : has
 }
 
 package "Aircraft Aggregate" <<Aggregate>> {
@@ -292,27 +280,27 @@ package "Aircraft Aggregate" <<Aggregate>> {
     }
 
     class Aircraft <<Aggregate Root>> {
-        + operationalStatus: OperationalStatus
+        + status: OperationalStatus
     }
 
     class ManufactureYear <<Value Object>> {
-        + manufactureYear: Integer
+        + year: Integer
     }
 
     class CabinConfiguration <<Value Object>> {
-        + cabinConfiguration: Map<SeatClass, Integer>
+        + configuration: Map<SeatClass, Integer>
     }
 
     class AircraftModelName <<Value Object>> {
-        + modelName: String
+        + name: AircraftModelName
     }
 
     class FlightCrewCount<<Value Object>>{
-        + flightCrewCount: Integer
+        + count: Integer
     }
 
     class EngineModelName <<Value Object>> {
-        + modelName: EngineModelName
+        + name: EngineModelName
     }
 
     class AircraftRegistration <<Value Object>> {
@@ -320,34 +308,24 @@ package "Aircraft Aggregate" <<Aggregate>> {
     }
 
     class CountryIsoCode <<Value Object>> {
-        + code : IsoCode
+        + code : CountryIsoCode
     }
-
 
     class AirTransportCompanyName <<Value Object>> {
-        + companyName: AirTransportCompanyName
+        + name: AirTransportCompanyName
     }
-
 
     Aircraft *-- "1" ManufactureYear: has
     Aircraft *-- "1" CabinConfiguration: has
-    Aircraft *-- "1" AircraftModelName: has
     Aircraft *-- "1" FlightCrewCount: has
-    Aircraft *-- "1" Registration: has
-
-    Aircraft "0..*" ..> "1" Country
+    Aircraft *-- "1" AircraftRegistration: has
+    Aircraft *-- "1" AircraftModelName: has
     Aircraft *-- "1" CountryIsoCode: has
-
-    Aircraft "0..*" ..> "1" EngineModel
     Aircraft *-- "1" EngineModelName: has
-
-    Aircraft "0..*" ..> "1" AirTransportCompany
     Aircraft *-- "1" AirTransportCompanyName: has
-
 }
 
 package "FlightRoute Aggregate" <<Aggregate>> {
-
     enum RouteStatus {
         ACTIVE
         SUSPENDED
@@ -358,41 +336,40 @@ package "FlightRoute Aggregate" <<Aggregate>> {
     }
 
     class RouteName <<Value Object>>{
-        + routeName: String <<unique>>
+        + name: String <<unique>>
     }
 
-    class RouteId <<Value Object>> {
-        + value: String
+    class ArrivalAirportIsoCode <<Value Object>>{
+        + code: String
     }
 
-    class DepartureAirportId <<Value Object>> {
-        + departureAirportId: String
+    class ArrivalAirportIcaoCode <<Value Object>> {
+        + code: IcaoCode
     }
 
-    class ArrivalAirportId <<Value Object>> {
-        + arrivalAirportId: String
+    class DepartureAirportIsoCode <<Value Object>>{
+        + code: String
+    }
+
+    class DepartureAirportIcaoCode <<Value Object>> {
+        + code: IcaoCode
     }
 
     class AirTransportCompanyName <<Value Object>>{
-        + companyName: AirTransportCompanyName
+        + name: AirTransportCompanyName
     }
 
     class AircraftRegistration <<Value Object>>{
         + registration: AircraftRegistration
     }
 
-    FlightRoute "0..*" ..> "1" AirTransportCompany
     FlightRoute *-- "1" AirTransportCompanyName: has
-
-
-    FlightRoute *-- "1" RouteId: has
     FlightRoute *-- "1" RouteName: has
-    FlightRoute *-- "1" DepartureAirportId: has
-    FlightRoute *-- "1" ArrivalAirportId: has
-
-    FlightRoute "0..*" ..> "1" Aircraft
+    FlightRoute *-- "1" ArrivalAirportIsoCode: has
+    FlightRoute *-- "1" ArrivalAirportIcaoCode: has
+    FlightRoute *-- "1" DepartureAirportIsoCode: has
+    FlightRoute *-- "1" DepartureAirportIcaoCode: has
     FlightRoute *-- "1" AircraftRegistration: has
-
 }
 
 
@@ -412,72 +389,92 @@ package "Flight Aggregate" <<Aggregate>> {
         SUNDAY
     }
 
-    class DepartureSlot <<Value Object>> {
-        + dayOfWeek: DayOfWeek
-    }
-
     class Flight <<Aggregate Root>> {
         + type: FlightType
     }
 
+    class DepartureSlot <<Value Object>> {
+        + dayOfWeek: DayOfWeek
+    }
+
     class FlightDesignator <<Value Object>>{
-        + flightDesignator: String <<unique>>
+        + designation: String <<unique>>
     }
 
     class DepartureDateTime <<Value Object>>{
-        + departureDateTime: String
+        + date: String
     }
 
     class ScheduledArrival <<Value Object>>{
-        + scheduledArrival: String
-    }
-
-    class DepartureTime <<Value Object>>{
-        + departureTime: String
+        + arrival: String
     }
 
     class PassengerCount <<Value Object>>{
-        + passengerCount: Integer
+        + count: Integer
     }
 
     class CargoWeight <<Value Object>>{
-        + cargoWeight: Double
+        + value: Double
     }
 
-    class CurrentValidatedPlanRef<<Value Object>>{
-        + currentValidatedPlanRef: String
+    class CurrentValidatedPlan<<Value Object>>{
+        + plan: FlightPlan
     }
 
     class RouteName <<Value Object>>{
-        + route: RouteName
+        + name: RouteName
     }
 
-    class FlightPlanRefs<<Value Object>>{
-        + flightPlanRefs: List<String>
+    class FlightPlanList<<Value Object>>{
+        + list: List<FlightPlan>
     }
 
     class AircraftRegistration <<Value Object>>{
         + registration: AircraftRegistration
     }
 
-    DepartureSlot *-- "1" DepartureTime: has
+    DepartureSlot *-- "1" DepartureDateTime: has
 
-    Flight *-- "1..*" DepartureSlot : departureSlots
+    Flight *-- "1..*" DepartureSlot : has
     Flight *-- "1..*" FlightDesignator: has
-    Flight *-- "1..*" DepartureDateTime: has
     Flight *-- "1..*" ScheduledArrival: has
     Flight *-- "1..*" PassengerCount: has
     Flight *-- "1..*" CargoWeight: has
-    Flight *-- "1..*" CurrentValidatedPlanRef : has
-
-    Flight "0..*" ..> "1" Route
+    Flight *-- "1..*" CurrentValidatedPlan : has
     Flight *-- "1..*" RouteName : has
-
-    Flight "0..*" ..> "1" FlightPlan
-    Flight *-- "1..*" FlightPlanRefs : has
-
-    Flight "0..*" ..> "1" Aircraft
+    Flight *-- "1..*" FlightPlanList : has
     Flight *-- "1..*" AircraftRegistration : has
+}
+
+package "WeatherData Aggregate" <<Aggregate>> {
+    class WeatherData <<Aggregate Root>> {
+    }
+
+    class ObservationDate <<Value Object>> {
+        + date: String
+    }
+
+    class WindDirectionDegrees <<Value Object>> {
+        + value: Double
+    }
+
+    class WindSpeedMetersPerSecond <<Value Object>> {
+        + value: Double
+    }
+
+    class AreaCode <<Value Object>> {
+        + code : AreaCode
+    }
+
+    class WeatherPersonEmail <<Value Object>> {
+        + email: UserEmail
+    }
+
+    WeatherData *-- "1"  ObservationDate : has
+    WeatherData *-- "1"  WindDirectionDegrees : has
+    WeatherData *-- "1"  WindSpeedMetersPerSecond : has
+    WeatherData *-- "1..*" AreaCode : has
+    WeatherData *-- "1"  WeatherPersonEmail : has
 }
 
 package "FlightPlan Aggregate" <<Aggregate>> {
@@ -495,19 +492,18 @@ package "FlightPlan Aggregate" <<Aggregate>> {
     class FlightPlan <<Aggregate Root>> {
         + status: PlanStatus
         + testStatus: PlanTestStatus
-
     }
 
-    class WeatherDataId <<Value Object>> {
-        + weatherDataRefs: List<String>
+    class WeatherDataRefs <<Value Object>> {
+        + listOfReferences: List<WeatherData>
     }
 
     class FuelLoad <<Value Object>> {
-        + fuelLoad: Double
+        + fuel: Double
     }
 
     class PilotEmail <<Value Object>> {
-        + pilotEmail: String
+        + email: UserEmail
     }
 
     class SimulationResult <<Value Object>> {
@@ -519,58 +515,15 @@ package "FlightPlan Aggregate" <<Aggregate>> {
     }
 
     class FlightDesignator <<Value Object>>{
-        + flightDesignator: String
+        + designator: String
     }
 
-    FlightPlan "0..*" ..> "1" Pilot : pilotEmail
-    FlightPlan "0..*" ..> "1" WeatherDataId : has
-    FlightPlan "0..*" ..> "1" FuelLoad : has
-    FlightPlan "0..*" ..> "1" PilotEmail : has
-    FlightPlan "0..*" ..> "1" SimulationResult : has
-
-    FlightPlan "0..*" ..> "1" Route
-    FlightPlan *-- "1..*" RouteName : has
-
-    FlightPlan "0..*" ..> "1" Flight
+    FlightPlan *-- "1" SimulationResult: has
     FlightPlan *-- "1..*" FlightDesignator : has
-}
-
-package "WeatherData Aggregate" <<Aggregate>> {
-    class WeatherData <<Aggregate Root>> {
-    }
-
-    class ObservationDate <<Value Object>> {
-        + observationDate: String
-    }
-
-    class DataSourceName <<Value Object>> {
-        + dataSourceName: String
-    }
-
-    class WindDirectionDegrees <<Value Object>> {
-        + windDirectionDegrees: Double
-    }
-
-    class WindSpeedMetersPerSecond <<Value Object>> {
-        + windSpeedMetersPerSecond: Double
-    }
-
-    class AreaCode <<Value Object>> {
-        + code : AreaCode
-    }
-
-    class ObserverEmail <<Value Object>> {
-        + observerEmail: String
-    }
-
-    WeatherData "0..*" ..> "1"  ObservationDate : has
-    WeatherData "0..*" ..> "1"  DataSourceName : has
-    WeatherData "0..*" ..> "1"  WindDirectionDegrees : has
-    WeatherData "0..*" ..> "1"  WindSpeedMetersPerSecond : has
-    WeatherData "0..*" ..> "1"  ObserverEmail : has
-
-    WeatherData "0..*" ..> AirControlArea
-    WeatherData *-- "1..*" AreaCode : has
+    FlightPlan *-- "1..*" RouteName : has
+    FlightPlan *-- "1"  PilotEmail : has
+    FlightPlan *-- "1" WeatherDataRefs : has
+    FlightPlan *-- "1" FuelLoad : has
 }
 
 package "User Identity Aggregate" <<Aggregate>> {
@@ -617,17 +570,21 @@ package "User Identity Aggregate" <<Aggregate>> {
     }
 
     class Pilot <<Entity>> {
-        + position: String
         + status: PilotStatus
-        + certifiedAircraftModelIds: List<String>
+    }
+
+    class CertifiedAircraftModelNames <<Value Object>>{
+        + listOfNames: List<AircraftModelName>
+    }
+
+    class Position <<Value Object>>{
+        + name: String
     }
 
     class FlightControlOperator <<Entity>> {
-        + position: String
     }
 
     class AirControlAreaCollaborator <<Entity>> {
-        + position: String
     }
 
     class AreaCode <<Value Object>> {
@@ -643,65 +600,74 @@ package "User Identity Aggregate" <<Aggregate>> {
         INACTIVE
     }
 
-    AdminUser --|> User
-    BackofficeOperatorUser --|> User
-    AirTransportCompanyCollaborator --|> User
-    Pilot --|> User
-    FlightControlOperator --|> User
-    AirControlAreaCollaborator --|> User
-    WeatherPerson --|> User
-
     User *-- "1" UserEmail: has
     User *-- "1" PhoneNumber: has
     User *-- "1" SecurityClearance: has
     User *-- "1" SkillsAssessment: has
-
-    AirTransportCompanyCollaborator "0..*" ..> "1" AirTransportCompany
-    AirTransportCompanyCollaborator *--- "1" AirTransportCompanyName : has
-
-    Pilot "0..*" ..> "1" AirTransportCompany
-    Pilot *--- "1" AirTransportCompanyName : has
-
-    FlightControlOperator *--- "1" AirControlArea : has
-    FlightControlOperator *--- "1" AreaCode
-
-    AirControlAreaCollaborator *--- "1" AirControlArea : has
-    AirControlAreaCollaborator *--- "1" AreaCode
+    Pilot *-- "1..*" CertifiedAircraftModelNames: has
+    Pilot *-- "1" AirTransportCompanyName: has
+    Pilot *-- "1" Position: has
+    FlightControlOperator *-- "1" Position: has
+    FlightControlOperator *-- "1" AreaCode: has
+    AirControlAreaCollaborator *-- "1" Position: has
+    AirControlAreaCollaborator *-- "1" AreaCode: has
+    AirTransportCompanyCollaborator *-- "1" AirTransportCompanyName : has
 }
 
-' Cross-aggregate references: dependency (..>) = identity / id only, not composition.
+Manufacturer "0..*" ..> "1" Country
 
+AirTransportCompany "0..*" ..> "1" Country
 
+EngineModel "0..*" ..> "1" Manufacturer
 
+AircraftModel "0..*" ...> "1" Manufacturer
+AircraftModel "1" ..> "1..*" EngineModel
 
-AirTransportCompany "1" ..> "0..*" AirTransportCompanyCollaborator
+Airport "0..*" ..> "1" AirControlArea
+Airport "0..*" ..> "1" Country
+Airport "0..*" ..> "1" AirTransportCompany
 
-Aircraft "0..*" ..> "1" AirTransportCompany
 Aircraft "0..*" ..> "1" AircraftModel
-Aircraft "0..*" ..> "1" EngineModel
 Aircraft "0..*" ..> "1" Country
-Pilot "0..*" ..> "1" AirTransportCompany
+Aircraft "0..*" ..> "1" EngineModel
+Aircraft "0..*" ..> "1" AirTransportCompany
 
 FlightRoute "0..*" ..> "1" AirTransportCompany
-FlightRoute "0..*" ..> "1" Airport
-FlightRoute "0..*" ..> "1" Airport
+FlightRoute "0..*" ..> "1" Airport : arrivalAirport
+FlightRoute "0..*" ..> "1" Aircraft
 
-Flight "0..*" ..> "1" AirTransportCompany
 Flight "0..*" ..> "1" FlightRoute
-Flight "0..*" ..> "1" Aircraft
 Flight "0..*" ..> "1..*" FlightPlan
-Flight "0..*" ..> "1" FlightPlan
+Flight "0..*" ..> "1" Aircraft
+
+FlightPlan "0..*" ..> "1"  WeatherData
+FlightPlan "0..*" ..> "1" Pilot
 FlightPlan "0..*" ..> "1" FlightRoute
+FlightPlan "0..*" ..> "1" Flight
+
+AdminUser --|> User
+BackofficeOperatorUser --|> User
+AirTransportCompanyCollaborator --|> User
+Pilot --|> User
+FlightControlOperator --|> User
+AirControlAreaCollaborator --|> User
+WeatherPerson --|> User
+
+AirTransportCompanyCollaborator "0..*" ..> "1" AirTransportCompany
+
+Pilot "0..*" ..> "1" AirTransportCompany
+Pilot "0..*" ..> "1..*" AircraftModel
 
 FlightControlOperator "0..*" ..> "1" AirControlArea
+
 AirControlAreaCollaborator "0..*" ..> "1" AirControlArea
 
 WeatherData "0..*" ..> "1" AirControlArea
 WeatherData "0..*" ..> "1" WeatherPerson
-FlightPlan "0..*" ..> "0..*" WeatherData
 
-' Validation policy:
-' - Domain invariants are validated in constructors/factories.
-' - Builder helpers (if used) are data mappers and must not enforce business validation.
+AirTransportCompany "1" ..> "0..*" AirTransportCompanyCollaborator
+
+FlightRoute "0..*" ..> "1" AirTransportCompany
+Flight "0..*" ..> "1" AirTransportCompany
 
 @enduml
