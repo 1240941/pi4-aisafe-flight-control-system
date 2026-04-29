@@ -12,13 +12,11 @@ import eapli.aicontrol.aircraftmodelmanagement.repositories.AircraftModelReposit
 import eapli.aicontrol.enginemodelmanagement.domain.EngineModel;
 import eapli.aicontrol.enginemodelmanagement.domain.EngineType;
 import eapli.aicontrol.enginemodelmanagement.repositories.EngineModelRepository;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Optional;
 
-@Disabled("US057 tests staged first; enable after implementation starts")
 class AddCertifiedEngineServiceTest {
 
     @Test
@@ -73,5 +71,31 @@ class AddCertifiedEngineServiceTest {
         when(engineRepo.findAll()).thenReturn(List.of(compatibleEngine));
 
         assertThrows(IllegalArgumentException.class, () -> service.addCertifiedEngine("A320-200", "CFM56-5B"));
+    }
+
+    @Test
+    void rejectWhenAircraftModelDoesNotExist() {
+        final AircraftModelRepository aircraftRepo = mock(AircraftModelRepository.class);
+        final EngineModelRepository engineRepo = mock(EngineModelRepository.class);
+        final AddCertifiedEngineService service =
+                new AddCertifiedEngineService(aircraftRepo, engineRepo, new EngineCompatibilityPolicy());
+
+        when(aircraftRepo.ofIdentity("UNKNOWN")).thenReturn(Optional.empty());
+
+        assertThrows(IllegalArgumentException.class, () -> service.addCertifiedEngine("UNKNOWN", "CFM56-5B"));
+    }
+
+    @Test
+    void rejectWhenEngineModelDoesNotExist() {
+        final AircraftModelRepository aircraftRepo = mock(AircraftModelRepository.class);
+        final EngineModelRepository engineRepo = mock(EngineModelRepository.class);
+        final AddCertifiedEngineService service =
+                new AddCertifiedEngineService(aircraftRepo, engineRepo, new EngineCompatibilityPolicy());
+
+        final AircraftModel aircraftModel = new AircraftModel("A320-200", AircraftType.PASSENGER);
+        when(aircraftRepo.ofIdentity("A320-200")).thenReturn(Optional.of(aircraftModel));
+        when(engineRepo.findAll()).thenReturn(List.of());
+
+        assertThrows(IllegalArgumentException.class, () -> service.addCertifiedEngine("A320-200", "UNKNOWN-ENGINE"));
     }
 }

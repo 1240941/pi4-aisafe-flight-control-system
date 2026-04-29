@@ -9,12 +9,21 @@ public class AircraftModel {
     private final Set<String> certifiedEngineNames = new HashSet<>();
 
     public AircraftModel(final String modelName, final AircraftType type) {
-        this.modelName = modelName;
+        if (modelName == null || modelName.trim().isEmpty()) {
+            throw new IllegalArgumentException("modelName must not be blank");
+        }
+        if (type == null) {
+            throw new IllegalArgumentException("type must not be null");
+        }
+        this.modelName = modelName.trim();
         this.type = type;
     }
 
     public void addCertifiedEngine(final String engineModelName) {
-        if (!certifiedEngineNames.add(engineModelName)) {
+        if (engineModelName == null || engineModelName.trim().isEmpty()) {
+            throw new IllegalArgumentException("engine model name must not be blank");
+        }
+        if (!certifiedEngineNames.add(engineModelName.trim())) {
             throw new IllegalArgumentException("engine model already certified for this aircraft model");
         }
     }
