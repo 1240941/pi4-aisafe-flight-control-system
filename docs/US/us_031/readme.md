@@ -57,3 +57,27 @@ The following diagram represents the internal structure of the *`User`* Identity
 
 ![Domain Model](analysis/svg/US031-DM.svg)
 
+
+## 4. Design
+
+The design for US031 strictly follows the EAPLI layered architecture and **Domain-Driven Design (DDD)** principles to ensure that business rules and invariants are strictly enforced within the Domain Layer.
+A central design decision was to adopt the **Application Service pattern**  introducing the *`RegisterUserService`* to orchestrate the business logic. This keeps the *`RegisterUserController`* thin and focused on application flow coordination. The design also utilizes **Value Objects** (e.g., *`UserEmail`*, *`SecurityClearance`*) to encapsulate validation logic and ensure that the *`User`* aggregate is "always constructed in a valid state".
+Furthermore, the design realizes the full specialization hierarchy found in the domain model (*`Pilot`*, *`AdminUser`*, *`WeatherPerson`*, etc.), ensuring that role-specific data (like *`companyId`* for *`Pilots`* or *`adminScope`* for *`Admins`*) is handled by the appropriate subclass.
+
+
+### 4.1. Realization
+
+The functionality is realized through a structured collaboration between the **Presentation**, **Application**, **Domain**, and **Infrastructure** layers. Unlike the initial draft, the creation logic and uniqueness checks are now centralized in the **Application Service**.
+Key design decisions include:
+- **Service Orchestration:** The *`RegisterUserController`* no longer creates the entity or queries the repository directly. Instead, it delegates the entire process to the *`RegisterUserService`*, which coordinates the cross-layer interaction.
+- **Uniqueness Validation:** Before any creation takes place, the *`RegisterUserService`* queries the *`UserRepository`* using *`existsByEmail(email)`* to verify that the global identifier (*`email`*) is unique, fulfilling **Acceptance Criterion US031.1**.
+- **Invariant Protection via Value Objects:** The service creates common **Value Objects** (*`UserEmail`*, *`PhoneNumber`*, *`SecurityClearance`*, and *`SkillsAssessment`*) to enforce domain rules (e.g., valid email domains and the 5-year periodic assessment rule) before instantiating the entity.
+- **Role-Based Specialization:** Based on the input role, the service instantiates the specific subclass (e.g., *`Pilot`*, *`AdminUser`*, *`FlightControlOperator`*) rather than a generic *`User`*. This allows for the inclusion of mandatory role-specific data such as *`companyName`* or *`code`*, following the rules of reference by identity to keep aggregates decoupled.
+- **Aggregate Root Construction:** The specific *`User`* subclass is constructed in a valid state, with its internal *`validate()`* method ensuring compliance with all aeronautical safety invariants.
+- **Infrastructure & Bootstrap:** Persistence is handled through the *`UserRepository`* interface. Additionally, a *`UserBootstrapper`* is included in the infrastructure layer to fulfill **Acceptance Criterion US031.3**, allowing for automated user pre-loading.
+
+## **Class Diagram**
+![Class Diagram](design/svg/US031-CD.svg)
+
+## **Sequence Diagram**
+![Sequence Diagram](design/svg/US031-SD.svg)
