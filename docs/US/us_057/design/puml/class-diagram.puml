@@ -1,4 +1,7 @@
 @startuml Class Diagram US057
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
 
 package "eapli.aicontrol.aircraftmodelmanagement.application" {
     class AddCertifiedEngineController {
@@ -17,10 +20,20 @@ package "eapli.aicontrol.aircraftmodelmanagement.application" {
 
 package "eapli.aicontrol.aircraftmodelmanagement.domain" {
     class AircraftModel {
+        - id: AircraftModelId
+        - type: AircraftType
+        - certifiedEngineNames: Set<CertifiedEngineName>
         + modelName(): String
         + type(): AircraftType
-        + certifiedEngineNames(): Iterable<String>
         + addCertifiedEngine(engineName: String): void
+    }
+
+    class AircraftModelId <<Value Object, @Embeddable>> {
+        + modelName(): String
+    }
+
+    class CertifiedEngineName <<Value Object, @Embeddable>> {
+        + value(): String
     }
 
     class EngineCompatibilityPolicy {
@@ -48,7 +61,7 @@ package "eapli.aicontrol.aircraftmodelmanagement.repositories" {
 
 package "eapli.aicontrol.enginemodelmanagement.repositories" {
     interface EngineModelRepository {
-        + ofIdentity(engineName: String): Optional<EngineModel>
+        + findAll(): Iterable<EngineModel>
     }
 }
 
@@ -64,10 +77,12 @@ AddCertifiedEngineController --> AddCertifiedEngineService : delegates
 AddCertifiedEngineController ..> AiControlRoles : role check
 
 AddCertifiedEngineService --> AircraftModelRepository : load/save
-AddCertifiedEngineService --> EngineModelRepository : load
+AddCertifiedEngineService --> EngineModelRepository : findAll()
 AddCertifiedEngineService --> EngineCompatibilityPolicy : validate compatibility
 
 AddCertifiedEngineService --> AircraftModel : mutate certified engines
 AddCertifiedEngineService --> EngineModel : read engine type
+AircraftModel *-- AircraftModelId
+AircraftModel *-- CertifiedEngineName
 
 @enduml

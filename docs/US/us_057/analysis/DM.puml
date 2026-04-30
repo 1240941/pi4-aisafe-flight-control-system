@@ -1,6 +1,7 @@
 @startuml
 skinparam style strictuml
 skinparam linetype ortho
+hide empty members
 
 left to right direction
 title Domain Model - US057 Add Engine to Aircraft Model
@@ -12,11 +13,22 @@ package "AircraftModel Aggregate" <<Aggregate>> {
         MIXED
     }
 
-    class AircraftModel <<Aggregate Root>> {
+    class AircraftModelId <<Value Object, @Embeddable>> {
         + modelName: String <<unique>>
-        + type: AircraftType
-        + certifiedEngineNames: List<String>
     }
+
+    class CertifiedEngineName <<Value Object, @Embeddable>> {
+        + value: String
+    }
+
+    class AircraftModel <<Aggregate Root>> {
+        + id: AircraftModelId
+        + type: AircraftType
+        + certifiedEngineNames: Set<CertifiedEngineName>
+    }
+
+    AircraftModel *-- "1" AircraftModelId
+    AircraftModel *-- "0..*" CertifiedEngineName
 }
 
 package "EngineModel Aggregate" <<Aggregate>> {
@@ -28,17 +40,24 @@ package "EngineModel Aggregate" <<Aggregate>> {
         ELECTRIC_PROPELLER
     }
 
+    class EngineModelId <<Value Object, @Embeddable>> {
+        + modelName: String
+        + manufacturerName: String
+    }
+
     class EngineModel <<Aggregate Root>> {
-        + name: String <<unique>>
+        + id: EngineModelId
         + type: EngineType
     }
+
+    EngineModel *-- "1" EngineModelId
 }
 
 class EngineCompatibilityPolicy <<Domain Service>> {
     + isCompatible(aircraftType: AircraftType, engineType: EngineType): boolean
 }
 
-AircraftModel ..> EngineModel : certifiedEngineNames[]
+AircraftModel ..> EngineModel : stores certified engine name
 EngineCompatibilityPolicy ..> AircraftModel
 EngineCompatibilityPolicy ..> EngineModel
 

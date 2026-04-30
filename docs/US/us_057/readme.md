@@ -7,11 +7,7 @@ This use case depends directly on prior catalog use cases: aircraft models (US05
 
 Current project state:
 - engine model management exists in `aicontrol.core` (`enginemodelmanagement`);
-- aircraft model management has not been implemented yet in `aicontrol.*`.
-
-Goal in this iteration:
-- establish analysis and design artifacts for US057;
-- stage acceptance tests first (TDD Red phase) before full implementation.
+- aircraft model management for this use case is now implemented in `aicontrol.core` (`aircraftmodelmanagement`).
 
 ### 1.1 List of issues
 
@@ -26,10 +22,11 @@ Design:
 - Keep role enforcement at controller boundary (`BACKOFFICE_OPERATOR`).
 
 Implement:
-- test-first skeleton only (no business implementation yet).
+- Persist `AircraftModel` with identity and value objects aligned with the project's JPA style.
+- Keep repository contract centered on aggregate identity (`ofIdentity(modelName)`).
 
 Test:
-- implemented as staged/disabled tests for Red-first commit workflow.
+- cover application, domain invariants, authorization guard, and value object behavior.
 
 ## 2. Requirements
 
@@ -54,8 +51,9 @@ US057 is a cross-aggregate validation use case:
 Main analysis decisions:
 - The operation is modeled as an update to `AircraftModel.certifiedEngineNames`.
 - Compatibility is checked using `AircraftType` and `EngineType` before mutation.
-- Duplicate prevention is enforced against current `certifiedEngineNames` set/list semantics.
+- Duplicate prevention is enforced by set semantics over `CertifiedEngineName` value objects.
 - The controller enforces Backoffice role and delegates business rules to application/domain service.
+- The aggregate identity is represented by `AircraftModelId` (`@Embeddable`) and mapped via `@EmbeddedId`.
 
 Supporting artifacts:
 - Domain model partial (this US): `analysis/DM.puml`
@@ -134,41 +132,43 @@ void addCertifiedEngineRequiresBackofficeRole() {
 }
 ```
 
-Current staged test files:
+**Test 5:** Verifies operation is rejected when the aircraft model does not exist.
+
+**Test 6:** Verifies operation is rejected when the engine model does not exist.
+
+**Test 7:** Verifies value object invariants and normalization for:
+- `AircraftModelId`
+- `CertifiedEngineName`
+
+Current test files:
 - `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/aircraftmodelmanagement/application/AddCertifiedEngineServiceTest.java`
 - `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/aircraftmodelmanagement/application/AddCertifiedEngineControllerTest.java`
-
-Current status for commit strategy:
-- both test classes are marked `@Disabled` to allow a tests-first commit before implementation;
-- tests are ready to be enabled when Green phase starts.
+- `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/aircraftmodelmanagement/domain/AircraftModelTest.java`
+- `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/aircraftmodelmanagement/domain/EngineCompatibilityPolicyTest.java`
+- `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/aircraftmodelmanagement/domain/AircraftModelIdTest.java`
+- `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/aircraftmodelmanagement/domain/CertifiedEngineNameTest.java`
 
 ## 5. Implementation
 
-Current status: test-first stage in progress.
-
-Planned implementation artifacts:
+Implemented artifacts:
 - Domain (`aircraftmodelmanagement.domain`):
-  - `AircraftModel` (or extension of existing aggregate when US055 exists);
-  - compatibility rule component (policy/service).
+  - `AircraftModel` as `@Entity` with:
+    - `@EmbeddedId AircraftModelId`
+    - `@ElementCollection Set<CertifiedEngineName>`
+  - `AircraftModelId` (`@Embeddable`) for aggregate identity.
+  - `CertifiedEngineName` (`@Embeddable`) for certified engine entries.
+  - `AircraftType` enum.
+  - `EngineCompatibilityPolicy`.
 - Application:
   - `AddCertifiedEngineController`;
   - `AddCertifiedEngineService`.
 - Repositories:
   - `AircraftModelRepository`;
   - reuse `EngineModelRepository`.
-- Console integration:
-  - `AddCertifiedEngineUI`;
-  - menu entry under aircraft model management.
-
-Existing (temporary) skeletons to support compilation:
-- `AddCertifiedEngineController`
-- `AddCertifiedEngineService`
-- `AircraftModel`, `AircraftType`, `EngineCompatibilityPolicy`
-- `AircraftModelRepository`
 
 ## 6. Integration/Demonstration
 
-Planned demonstration flow:
+Demonstration flow:
 1. Login as Backoffice Operator.
 2. Select aircraft model and engine model.
 3. Execute add-certified-engine command.
@@ -178,4 +178,7 @@ Planned demonstration flow:
 ## 7. Observations
 
 - US057 implementation depends on existence of US055 aggregate/repository structure in `aicontrol.*`.
-- Compatibility matrix should be validated with Product Owner if additional constraints are required beyond `AircraftType` vs `EngineType`.
+- Current compatibility policy in code:
+  - `PASSENGER` and `MIXED` accept `TURBOFAN`/`TURBOJET`;
+  - `CARGO` accepts all engine types.
+- Service currently resolves engine by scanning `EngineModelRepository.findAll()` and matching by engine model name.

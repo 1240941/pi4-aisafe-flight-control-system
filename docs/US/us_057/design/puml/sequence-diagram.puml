@@ -1,4 +1,6 @@
 @startuml
+skinparam shadowing false
+skinparam monochrome true
 
 actor "Backoffice Operator" as BO
 participant "AddCertifiedEngineUI" as UI
@@ -24,8 +26,9 @@ activate Svc
 Svc -> AircraftRepo : ofIdentity(aircraftModelName)
 AircraftRepo --> Svc : AircraftModel
 
-Svc -> EngineRepo : ofIdentity(engineModelName)
-EngineRepo --> Svc : EngineModel
+Svc -> EngineRepo : findAll()
+EngineRepo --> Svc : Iterable<EngineModel>
+Svc -> Svc : find engine by name
 
 Svc -> Policy : isCompatible(aircraft.type, engine.type)
 Policy --> Svc : boolean
