@@ -183,12 +183,19 @@ Implemented artifacts:
 - Domain:
   - `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/enginemodelmanagement/domain/EngineModel.java`
   - `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/enginemodelmanagement/domain/EngineType.java`
+  - `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/enginemodelmanagement/domain/EngineModelName.java`
+  - `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/enginemodelmanagement/domain/ManufacturerName.java`
+  - `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/enginemodelmanagement/domain/Power.java`
+  - `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/enginemodelmanagement/domain/FuelType.java`
+  - `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/enginemodelmanagement/domain/Efficiency.java`
 - Application:
   - `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/enginemodelmanagement/application/RegisterEngineModelController.java`
   - `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/enginemodelmanagement/application/RegisterEngineModelService.java`
-  - `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/enginemodelmanagement/application/H2EngineModelRepository.java`
+  - `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/enginemodelmanagement/application/EngineModelRepositoryProvider.java`
 - Repository contract:
   - `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/enginemodelmanagement/repositories/EngineModelRepository.java`
+- Persistence implementation:
+  - `eapli.base/aicontrol.persistence.impl/src/main/java/eapli/aicontrol/persistence/impl/h2/H2EngineModelRepository.java`
 - Backoffice UI/bootstrap integration:
   - `eapli.base/aicontrol.app.backoffice.console/src/main/java/eapli/aicontrol/app/backoffice/console/presentation/enginemodel/RegisterEngineModelUI.java`
   - `eapli.base/aicontrol.app.backoffice.console/src/main/java/eapli/aicontrol/app/backoffice/console/presentation/MainMenu.java`
@@ -199,7 +206,8 @@ Implementation notes:
 - Access control is enforced in `RegisterEngineModelController` using `AiControlRoles.BACKOFFICE_OPERATOR`.
 - Uniqueness `(name, manufacturer)` is enforced before persistence in `RegisterEngineModelService`.
 - Attribute validation (`type`, `power`, `fuel`, `efficiency`) is enforced in `EngineModel`.
-- Persistence is implemented with local H2 database (`jdbc:h2:~/eapliaicontrol`) through `H2EngineModelRepository`.
+- Validated business attributes are represented as value objects (`EngineModelName`, `ManufacturerName`, `Power`, `FuelType`, `Efficiency`) in line with the updated domain model.
+- Persistence is implemented with local H2 database (`jdbc:h2:~/eapliaicontrol`) in `aicontrol.persistence.impl`, loaded through `EngineModelRepositoryProvider`.
 - Bootstrap registers initial engine models and tolerates duplicate bootstrap executions.
 
 ## 6. Integration/Demonstration

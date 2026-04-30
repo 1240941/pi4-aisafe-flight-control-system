@@ -7,9 +7,18 @@ title Domain Model - US056 Create Aircraft Engine Model
 
 package "Manufacturer Aggregate" <<Aggregate>> {
     class Manufacturer <<Aggregate Root>> {
-        + name: String <<unique>>
-        + countryId: String
     }
+
+    class ManufacturerName <<Value Object>> {
+        + name: String <<unique>>
+    }
+
+    class CountryIsoCode <<Value Object>> {
+        + code: String
+    }
+
+    Manufacturer *-- "1" ManufacturerName
+    Manufacturer *-- "1" CountryIsoCode
 }
 
 package "Engine Model Aggregate" <<Aggregate>> {
@@ -17,23 +26,44 @@ package "Engine Model Aggregate" <<Aggregate>> {
         TURBOPROP
         TURBOFAN
         TURBOJET
-        RAMJET
+        RAM_JET
         ELECTRIC_PROPELLER
     }
 
+    class EngineModelName <<Value Object>> {
+        + name: String <<unique>>
+    }
+
+    class ManufacturerName <<Value Object>> {
+        + name: String <<unique>>
+    }
+
+    class Power <<Value Object>> {
+        + value: Double
+    }
+
+    class FuelType <<Value Object>> {
+        + value: String
+    }
+
+    class Efficiency <<Value Object>> {
+        + value: Double
+    }
+
     class EngineModel <<Aggregate Root>> {
-        + name: String
-        + manufacturerName: String
         + type: EngineType
-        + power: Double
-        + fuel: String
-        + efficiency: Double
     }
 
     note right of EngineModel
     Invariant:
-    (name, manufacturerName) is unique.
+    (EngineModelName, ManufacturerName) is unique.
     end note
+
+    EngineModel *-- "1" EngineModelName
+    EngineModel *-- "1" ManufacturerName
+    EngineModel *-- "1" Power
+    EngineModel *-- "1" FuelType
+    EngineModel *-- "1" Efficiency
 }
 
 ' Cross-aggregate reference by identity (no composition between aggregates)
