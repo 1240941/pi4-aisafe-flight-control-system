@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -87,6 +88,42 @@ class ListUsersControllerTest {
 
         assertTrue(users.iterator().hasNext());
         assertEquals(expected, users);
+        verify(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.ADMIN);
+        verify(userSvc).allUsers();
+    }
+
+    @Test
+    @DisplayName("controller maps users to read model with status")
+    void allUsersViewMapsSystemUsersIntoBackofficeUserView() throws Exception {
+        final AuthorizationService authz = mock(AuthorizationService.class);
+        final UserManagementService userSvc = mock(UserManagementService.class);
+        final ListUsersController controller = new ListUsersController();
+
+        final SystemUser enabled = mock(SystemUser.class, RETURNS_DEEP_STUBS);
+        final SystemUser disabled = mock(SystemUser.class, RETURNS_DEEP_STUBS);
+
+        setField(controller, "authz", authz);
+        setField(controller, "userSvc", userSvc);
+
+        doNothing().when(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.ADMIN);
+        when(enabled.username().toString()).thenReturn("operator");
+        when(enabled.email().toString()).thenReturn("operator@aicontrol.local");
+        when(enabled.name().firstName()).thenReturn("Backoffice");
+        when(enabled.name().lastName()).thenReturn("Operator");
+        when(enabled.isActive()).thenReturn(true);
+        when(disabled.username().toString()).thenReturn("disabled");
+        when(disabled.email().toString()).thenReturn("disabled@aicontrol.local");
+        when(disabled.name().firstName()).thenReturn("Disabled");
+        when(disabled.name().lastName()).thenReturn("User");
+        when(disabled.isActive()).thenReturn(false);
+        when(userSvc.allUsers()).thenReturn(List.of(enabled, disabled));
+
+        final List<BackofficeUserView> views = (List<BackofficeUserView>) controller.allUsersView();
+
+        assertEquals(2, views.size());
+        assertEquals("operator", views.getFirst().username());
+        assertEquals("Enabled", views.getFirst().status());
+        assertEquals("Disabled", views.get(1).status());
         verify(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.ADMIN);
         verify(userSvc).allUsers();
     }

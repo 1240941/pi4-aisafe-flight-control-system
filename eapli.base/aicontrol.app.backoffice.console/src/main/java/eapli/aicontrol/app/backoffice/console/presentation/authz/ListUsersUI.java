@@ -1,11 +1,11 @@
 package eapli.aicontrol.app.backoffice.console.presentation.authz;
 
+import eapli.aicontrol.usermanagement.application.BackofficeUserView;
 import eapli.aicontrol.usermanagement.application.ListUsersController;
-import eapli.framework.infrastructure.authz.domain.model.SystemUser;
 import eapli.framework.presentation.console.AbstractListUI;
 import eapli.framework.visitor.Visitor;
 
-public class ListUsersUI extends AbstractListUI<SystemUser> {
+public class ListUsersUI extends AbstractListUI<BackofficeUserView> {
     private final ListUsersController controller = new ListUsersController();
 
     @Override
@@ -19,12 +19,12 @@ public class ListUsersUI extends AbstractListUI<SystemUser> {
     }
 
     @Override
-    protected Iterable<SystemUser> elements() {
-        return controller.allUsers();
+    protected Iterable<BackofficeUserView> elements() {
+        return controller.allUsersView();
     }
 
     @Override
-    protected Visitor<SystemUser> elementPrinter() {
+    protected Visitor<BackofficeUserView> elementPrinter() {
         return new SystemUserPrinter();
     }
 

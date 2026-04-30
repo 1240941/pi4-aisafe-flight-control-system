@@ -2,13 +2,8 @@
 
 ## 1. Context
 
-The team prepared and executed both unit and integration tests for listing users, while full UI/status presentation completion is still pending.
-
-Goal for this document in the current state:
-
-- register requirement understanding;
-- register design decisions in advance;
-- register implemented tests and pending implementation work.
+US033 is implemented in `aicontrol.*` and allows an Administrator to list users with their current status.
+The implementation now uses a read model (`BackofficeUserView`) so the UI does not depend directly on framework domain objects (`SystemUser`).
 
 ### 1.1 List of issues
 
@@ -49,12 +44,11 @@ US033-focused domain model artifact:
 
 ## 4. Design
 
-Planned design for this US:
+Implemented design:
 
-- `app.backoffice.console` triggers an action/UI for listing users;
-- `core.application` orchestrates use case and authorization;
-- `core.repositories` defines listing port;
-- `persistence.impl` provides concrete repository implementation.
+- `app.backoffice.console` triggers the listing UI;
+- `core.application` validates authorization and maps users to a read model;
+- listing data comes from `UserManagementService` and is presented through `BackofficeUserView`.
 
 ### 4.1. Realization
 
@@ -106,14 +100,20 @@ void nonAdminCannotListUsers() throws Exception {
 }
 ```
 
-**Test 3:** Verifies the listed output includes user status (`Enabled` / `Disabled`) in presentation.
+**Test 3:** Verifies listing read model maps status as `Enabled` / `Disabled`.
 
 **Refers to Acceptance Criteria:** US033.2
 
 ```java
 @Test
-void listUsersOutputIncludesEnabledAndDisabledStatus() {
-    // covered in manual validation and implementation output checks
+void allUsersViewMapsSystemUsersIntoBackofficeUserView() {
+    when(enabled.isActive()).thenReturn(true);
+    when(disabled.isActive()).thenReturn(false);
+
+    final List<BackofficeUserView> views = (List<BackofficeUserView>) controller.allUsersView();
+
+    assertEquals("Enabled", views.getFirst().status());
+    assertEquals("Disabled", views.get(1).status());
 }
 ```
 
@@ -121,6 +121,8 @@ Current test implementation status:
 
 - Unit/acceptance-oriented test class in `aicontrol.core`:
   - `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/usermanagement/application/ListUsersControllerAcceptanceTest.java`
+- Unit test class for controller mapping and authorization:
+  - `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/usermanagement/application/ListUsersControllerTest.java`
 - Integration test class with real JPA/H2 repository in `aicontrol.persistence.impl`:
   - `eapli.base/aicontrol.persistence.impl/src/test/java/eapli/aicontrol/usermanagement/application/ListUsersControllerIntegrationTest.java`
 - Persistence test configuration:
@@ -134,7 +136,9 @@ Current status: implemented.
 
 Implemented artifacts:
 
+- `BackofficeUserView` (application read model for list output);
 - `ListUsersControllerAcceptanceTest` (acceptance scenarios for admin authorization and listing behavior);
+- `ListUsersControllerTest` (authorization + mapping from `SystemUser` to `BackofficeUserView`);
 - `ListUsersControllerIntegrationTest` (active integration test over JPA/H2);
 - test runtime properties for persistence module.
 
@@ -143,12 +147,13 @@ Implementation notes:
 - Integration test uses configured repository factory and persistence unit (`eapli.aicontrol`);
 - test database target is H2 file-based URL from persistence configuration: `jdbc:h2:~\eapliaicontrol`;
 - schema generation for test execution is enabled through test `application.properties` with `jakarta.persistence.schema-generation.database.action=update`.
-- list operation authorization was finalized as Administrator-only in `ListUsersController`;
-- list presentation now includes user status (`Enabled` / `Disabled`).
+- list operation authorization is Administrator-only in `ListUsersController`;
+- `ListUsersController.allUsersView()` maps `SystemUser` to `BackofficeUserView`;
+- list presentation prints `BackofficeUserView` and includes status (`Enabled` / `Disabled`).
 
 ## 6. Integration/Demonstration
 
-Current status: partially available (integration test executed).
+Current status: available in tests and console UI.
 
 Planned demonstration:
 
@@ -162,3 +167,5 @@ Planned demonstration:
 
 - Unit and integration tests were intentionally kept in different modules to respect layered architecture boundaries (`core` vs `persistence.impl`).
 - US033 implementation and test suite are aligned with TDD cycle (acceptance/unit first, then integration verification).
+- US033 uses the framework `SystemUser` aggregate. The identity/contact/name value objects (`Username`, `EmailAddress`, `Name`, `RoleSet`) are provided by the EAPLI authz framework and mapped there as embeddables.
+- In this US, the application layer introduces `BackofficeUserView` as a read model to avoid exposing framework domain internals directly to console presentation.
