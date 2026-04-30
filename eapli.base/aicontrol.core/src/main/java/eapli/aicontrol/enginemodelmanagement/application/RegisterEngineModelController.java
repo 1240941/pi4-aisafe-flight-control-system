@@ -14,7 +14,7 @@ public class RegisterEngineModelController {
     private final RegisterEngineModelService service;
 
     public RegisterEngineModelController() {
-        this(new H2EngineModelRepository());
+        this(EngineModelRepositoryProvider.get());
     }
 
     RegisterEngineModelController(final EngineModelRepository repository) {

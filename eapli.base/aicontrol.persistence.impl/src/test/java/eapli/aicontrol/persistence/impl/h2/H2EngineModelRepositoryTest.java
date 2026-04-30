@@ -1,4 +1,4 @@
-package eapli.aicontrol.enginemodelmanagement.application;
+package eapli.aicontrol.persistence.impl.h2;
 
 import eapli.aicontrol.enginemodelmanagement.domain.EngineModel;
 import eapli.aicontrol.enginemodelmanagement.domain.EngineType;
@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Test;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
-import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.stream.StreamSupport;
 
@@ -24,7 +23,7 @@ class H2EngineModelRepositoryTest {
     private final H2EngineModelRepository repository = new H2EngineModelRepository();
 
     @BeforeEach
-    void cleanupTable() throws SQLException {
+    void cleanupTable() throws Exception {
         try (Connection conn = DriverManager.getConnection(JDBC_URL, JDBC_USER, JDBC_PASSWORD);
              Statement stmt = conn.createStatement()) {
             stmt.execute("delete from ENGINE_MODEL");
@@ -48,7 +47,6 @@ class H2EngineModelRepositoryTest {
     void duplicatePrimaryKeyThrows() {
         final EngineModel model = new EngineModel("PT6A-34", "Pratt & Whitney", EngineType.TURBOPROP,
                 560.0, "Jet A", 0.78);
-
         repository.save(model);
         assertThrows(IllegalStateException.class, () -> repository.save(model));
     }

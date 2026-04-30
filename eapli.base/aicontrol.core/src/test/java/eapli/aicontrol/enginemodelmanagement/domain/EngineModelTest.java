@@ -39,4 +39,13 @@ class EngineModelTest {
         assertThrows(NullPointerException.class,
                 () -> new EngineModel("N", "M", null, 10, "F", 0.5));
     }
+
+    @Test
+    void trimsBusinessNameValues() {
+        final EngineModel model = new EngineModel("  CFM56-7B  ", "  CFM International  ", EngineType.TURBOFAN,
+                121.4, "  Jet A-1  ", 0.86);
+        assertEquals("CFM56-7B", model.name());
+        assertEquals("CFM International", model.manufacturerName());
+        assertEquals("Jet A-1", model.fuel());
+    }
 }

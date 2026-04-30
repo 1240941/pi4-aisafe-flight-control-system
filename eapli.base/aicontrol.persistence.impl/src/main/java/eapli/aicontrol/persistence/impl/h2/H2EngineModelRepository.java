@@ -1,4 +1,4 @@
-package eapli.aicontrol.enginemodelmanagement.application;
+package eapli.aicontrol.persistence.impl.h2;
 
 import eapli.aicontrol.enginemodelmanagement.domain.EngineModel;
 import eapli.aicontrol.enginemodelmanagement.domain.EngineType;

@@ -8,30 +8,30 @@ import java.util.Objects;
 
 @Embeddable
 public class EngineModelId implements Serializable {
-    @Column(name = "model_name", nullable = false)
-    private String name;
+    @Column(name = "model_name")
+    private String modelName;
 
-    @Column(name = "manufacturer_name", nullable = false)
+    @Column(name = "manufacturer_name")
     private String manufacturerName;
 
     protected EngineModelId() {
         // for ORM
     }
 
-    public EngineModelId(final String name, final String manufacturerName) {
-        this.name = normalizeRequired(name, "name");
-        this.manufacturerName = normalizeRequired(manufacturerName, "manufacturerName");
+    public EngineModelId(final String modelName, final String manufacturerName) {
+        this.modelName = normalize(modelName, "modelName");
+        this.manufacturerName = normalize(manufacturerName, "manufacturerName");
     }
 
-    private static String normalizeRequired(final String value, final String field) {
+    private static String normalize(final String value, final String field) {
         if (value == null || value.trim().isEmpty()) {
             throw new IllegalArgumentException(field + " must not be blank");
         }
         return value.trim();
     }
 
-    public String name() {
-        return name;
+    public String modelName() {
+        return modelName;
     }
 
     public String manufacturerName() {
@@ -42,11 +42,12 @@ public class EngineModelId implements Serializable {
     public boolean equals(final Object o) {
         if (this == o) return true;
         if (!(o instanceof EngineModelId that)) return false;
-        return Objects.equals(name, that.name) && Objects.equals(manufacturerName, that.manufacturerName);
+        return Objects.equals(modelName, that.modelName)
+                && Objects.equals(manufacturerName, that.manufacturerName);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(name, manufacturerName);
+        return Objects.hash(modelName, manufacturerName);
     }
 }

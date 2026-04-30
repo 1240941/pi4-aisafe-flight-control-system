@@ -1,12 +1,12 @@
 package eapli.aicontrol.app.backoffice.console.infrastructure.bootstrap;
 
-import eapli.aicontrol.enginemodelmanagement.application.H2EngineModelRepository;
 import eapli.aicontrol.enginemodelmanagement.application.RegisterEngineModelService;
+import eapli.aicontrol.enginemodelmanagement.application.EngineModelRepositoryProvider;
 import eapli.aicontrol.enginemodelmanagement.domain.EngineType;
 import eapli.aicontrol.enginemodelmanagement.repositories.EngineModelRepository;
 
 public class EngineModelBootstrapper {
-    private final EngineModelRepository repository = new H2EngineModelRepository();
+    private final EngineModelRepository repository = EngineModelRepositoryProvider.get();
     private final RegisterEngineModelService service = new RegisterEngineModelService(repository);
 
     public boolean execute() {
