@@ -1,85 +1,73 @@
 # US 061
 
-*This is an example template*
-
 ## 1. Context
 
-*Explain the context for this task. It is the first time the task is assigned to be developed or this tasks was incomplete in a previous sprint and is to be completed in this sprint? Are we fixing some bug?*
+US061 introduces collaborator registration for customer organizations in Sprint 2. In this context, a customer can be an Air Transport Company or an Air Control Area entity, and each collaborator must be created as an independent system user with valid identity and access data.
+
+This use case extends the user-management and customer-management flows already introduced in previous user stories, enabling customer-side operations while maintaining centralized backoffice control.
 
 ### 1.1 List of issues
 
 Analysis:
+- Clarify customer scope for collaborator registration (Air Transport Company or Air Control Area).
+- Define collaborator identity and lifecycle relationship with system users.
+- Define mandatory collaborator data and uniqueness constraints.
 
 Design:
+- Model collaborator as customer-bound role data linked to a distinct `SystemUser`.
+- Enforce customer reference integrity and role consistency at application/domain level.
+- Keep customer linkage by identity/reference, not cross-aggregate composition.
 
 Implement:
+- Provide a Backoffice Operator use case to register a collaborator for a selected customer.
+- Validate customer existence and prevent invalid/duplicate collaborator creation.
+- Keep bootstrap compatibility for initial collaborator setup.
 
 Test:
-
+- Validate successful collaborator creation for each customer type.
+- Validate rejection when customer does not exist.
+- Validate rejection for duplicate/invalid collaborator identity data.
+- Validate authorization guard for Backoffice Operator.
 
 ## 2. Requirements
 
-*In this section you should present the functionality that is being developed, how do you understand it, as well as possible correlations to other requirements (i.e., dependencies). You should also add acceptance criteria.*
+**US061** As a Backoffice Operator, I want to register a customer’s collaborator.
 
-*Example*
+A customer may be an Air Transport Company or an Air Control Area. The collaborator is also a system user, and each collaborator must be represented as a distinct user account. There is no requirement to validate whether collaborator email domain matches the customer domain.
 
-**US G101** As {Ator} I Want...
+This use case must also be achievable by a bootstrap process.
 
 **Acceptance Criteria:**
 
-- US666.1 The system should...Blá Blá Blá ...
-
-- US666.2. Blá Blá Blá ...
+- US061.1 Only authorized Backoffice Operators can register customer collaborators.
+- US061.2 A collaborator must be associated with exactly one valid customer (Air Transport Company or Air Control Area).
+- US061.3 Each collaborator must correspond to a distinct system user identity.
+- US061.4 The system must reject collaborator registration if the target customer does not exist.
+- US061.5 Registration must be executable through bootstrap data loading.
 
 **Dependencies/References:**
 
-*Regarding this requirement we understand that it relates to...*
+- `Project_Requirements_V2a.pdf` (US061, section 4.1 Product Backlog).
+- `US030` (Authentication and authorization).
+- `US031` (Register users), since collaborator is a system user.
+- `US060` (Register air transport company) and `US050` (Register air control area), as customer prerequisites.
+- `US062` (List customer collaborators), which consumes this data.
 
 ## 3. Analysis
 
-*In this section, the team should report the study/analysis/comparison that was done in order to take the best design decisions for the requirement. This section should also include supporting diagrams/artifacts (such as domain model; use case diagrams, etc.),*
+US061 is a cross-context user onboarding use case: it combines customer ownership constraints with framework-based user identity management. The core analysis decision is to keep collaborator identity in the auth/user subsystem while treating customer binding as business context metadata.
 
-## 4. Design
+Key analysis decisions:
+- **Identity separation:** collaborator data should not duplicate authentication identity; each collaborator references one distinct user identity.
+- **Customer polymorphism:** registration must support at least two customer types (air transport company and air control area) through a clear discriminator or equivalent model.
+- **Consistency boundary:** collaborator creation should fail fast if customer is unknown, preventing orphan collaborator records.
+- **Authorization boundary:** only Backoffice Operator can execute this flow.
+- **Future-proofing:** design should support US062/US063/US064 without changing collaborator identity semantics.
 
-*In this sections, the team should present the solution design that was adopted to solve the requirement. This should include, at least, a diagram of the realization of the functionality (e.g., sequence diagram) and the specification of the main tests used to validade the functionality. A class diagram may be useful to describe the classes involved.*
+![Domain Model](./svg/domain-model.svg)
 
-### 4.1. Realization
-
-![a class diagram](class-diagram-01.svg "A Class Diagram")
-
-
-### 4.2. Acceptance Tests
-
-Include here the main tests used to validate the functionality. Focus on how they relate to the acceptance criteria. May be automated or manual tests.
-
-**Test 1:** *Verifies that it is not possible to ...*
-
-**Refers to Acceptance Criteria:** US666.1
-
-
-```
-@Test(expected = IllegalArgumentException.class)
-public void ensureXxxxYyyy() {
-	...
-}
-````
-
-## 5. Implementation
-
-*In this section the team should present, if necessary, some evidencies that the implementation is according to the design. It should also describe and explain other important artifacts necessary to fully understand the implementation like, for instance, configuration files.*
-
-*It is also a best practice to include a listing (with a brief summary) of the major commits regarding this requirement.*
-
-## 6. Integration/Demonstration
-
-*In this section the team should describe the efforts realized in order to integrate this functionality with the other parts/components of the system*
-
-*It is also important to explain any scripts or instructions required to execute an demonstrate this functionality*
-
-## 7. Observations
-
-*This section should be used to include any content that does not fit any of the previous sections.*
-
-*The team should present here, for instance, a critical prespective on the developed work including the analysis of alternative solutioons or related works*
-
-*The team should include in this section statements/references regarding third party works that were used in the development this work.*
+Supporting artifacts to be produced in the next steps:
+- Domain model partial for US061 (`docs/US/us_061/puml/DM.puml`).
+- Domain model source file: [DM.puml](./puml/DM.puml)
+- Realization diagrams (`class-diagram.puml`, `sequence-diagram.puml`).
+- Acceptance tests mapped to US061 criteria.

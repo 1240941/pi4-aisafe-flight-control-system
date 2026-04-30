@@ -1,0 +1,88 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+left to right direction
+title Domain Model - US061 Add Customer Collaborator
+
+package "User Identity Aggregate" <<Aggregate>> {
+    enum UserStatus {
+        ACTIVE
+        INACTIVE
+    }
+
+    class User <<Aggregate Root>> {
+        + status: UserStatus
+    }
+
+    class UserName <<Value Object>> {
+        + name: String
+    }
+
+    class UserEmail <<Value Object>> {
+        + address: String
+    }
+
+    class PhoneNumber <<Value Object>> {
+        + number: String
+    }
+
+    class SecurityClearance <<Value Object>> {
+        + expiryDate: String
+    }
+
+    class SkillsAssessment <<Value Object>> {
+        + lastAssessmentDate: String
+    }
+
+    class Position <<Value Object>> {
+        + name: String
+    }
+
+    class AirTransportCompanyName <<Value Object>> {
+        + companyName: String
+    }
+
+    class AreaCode <<Value Object>> {
+        + code: String
+    }
+
+    class AirTransportCompanyCollaborator <<Entity>> {
+    }
+
+    class AirControlAreaCollaborator <<Entity>> {
+    }
+
+    AirTransportCompanyCollaborator --|> User
+    AirControlAreaCollaborator --|> User
+
+    User *-- "1" UserName
+    User *-- "1" UserEmail
+    User *-- "1" PhoneNumber
+    User *-- "1" SecurityClearance
+    User *-- "1" SkillsAssessment
+    AirTransportCompanyCollaborator *-- "1" Position
+    AirTransportCompanyCollaborator *-- "1" AirTransportCompanyName
+    AirControlAreaCollaborator *-- "1" Position
+    AirControlAreaCollaborator *-- "1" AreaCode
+}
+
+package "AirTransportCompany Aggregate" <<Aggregate>> {
+    class AirTransportCompany <<Aggregate Root>> {
+    }
+}
+
+package "Air Control Area Aggregate" <<Aggregate>> {
+    class AirControlArea <<Aggregate Root>> {
+    }
+}
+
+AirTransportCompanyCollaborator "0..*" ..> "1" AirTransportCompany
+AirControlAreaCollaborator "0..*" ..> "1" AirControlArea
+
+note bottom of User
+Each collaborator is a distinct system user.
+US061 registers customer collaborators without email-domain matching.
+end note
+
+@enduml
