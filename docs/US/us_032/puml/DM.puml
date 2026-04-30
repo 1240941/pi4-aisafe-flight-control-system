@@ -6,17 +6,29 @@ left to right direction
 title Domain Model - US032 Disable/Enable Users
 
 package "User Identity Aggregate" <<Aggregate>> {
+    class UserEmail <<Value Object>> {
+        + address: String <<unique>>
+    }
+
+    class PhoneNumber <<Value Object>> {
+        + number: String
+    }
+
+    class SecurityClearance <<Value Object>> {
+        + expiryDate: String
+    }
+
+    class SkillsAssessment <<Value Object>> {
+        + lastAssessmentDate: String
+    }
+
     enum UserStatus {
         ACTIVE
         INACTIVE
     }
 
     class User <<Aggregate Root>> {
-        + email: String <<unique>>
         + name: String
-        + phone: String
-        + securityClearanceExpiry: String
-        + skillsAssessmentDate: String
         + status: UserStatus
     }
 
@@ -24,13 +36,16 @@ package "User Identity Aggregate" <<Aggregate>> {
         + adminScope: String
     }
 
-    class BackofficeOperator <<Entity>> {
+    class BackofficeOperatorUser <<Entity>> {
         + operationScope: String
     }
 
     AdminUser --|> User
-    BackofficeOperator --|> User
-    User --> UserStatus
+    BackofficeOperatorUser --|> User
+    User *-- "1" UserEmail
+    User *-- "1" PhoneNumber
+    User *-- "1" SecurityClearance
+    User *-- "1" SkillsAssessment
 }
 
 note bottom of User
