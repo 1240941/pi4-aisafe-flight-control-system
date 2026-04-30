@@ -1,0 +1,107 @@
+@startuml
+skinparam style strictuml
+hide empty members
+
+left to right direction
+title Register Backoffice Users \ndomain model (DDD aggregates)
+
+
+package "User Identity Aggregate" <<Aggregate>> {
+    enum UserStatus {
+        ACTIVE
+        INACTIVE
+    }
+
+    class User <<Aggregate Root>> {
+        + name: String
+        + status: UserStatus
+    }
+
+    class UserEmail <<Value Object>> {
+        + address: String
+    }
+
+    class PhoneNumber <<Value Object>>{
+        + number: String
+    }
+
+    class SecurityClearance <<Value Object>> {
+        + expiryDate: String
+    }
+
+    class SkillsAssessment <<Value Object>> {
+        + lastAssessmentDate: String
+    }
+
+    class AdminUser <<Entity>> {
+        + adminScope: String
+    }
+
+    class BackofficeOperatorUser <<Entity>> {
+        + operationScope: String
+    }
+
+    class AirTransportCompanyCollaborator <<Entity>> {
+        + position: String
+    }
+
+    class AirTransportCompanyName <<Value Object>>{
+         + companyName: AirTransportCompanyName
+    }
+
+    class Pilot <<Entity>> {
+        + status: PilotStatus
+    }
+
+    class CertifiedAircraftModelNames <<Value Object>>{
+        + listOfNames: List<AircraftModelName>
+    }
+
+    class Position <<Value Object>>{
+        + name: String
+    }
+
+    class FlightControlOperator <<Entity>> {
+    }
+
+    class AirControlAreaCollaborator <<Entity>> {
+    }
+
+    class AreaCode <<Value Object>> {
+        + code : AreaCode
+    }
+
+    class WeatherPerson <<Entity>> {
+        + designation: String
+    }
+
+    enum PilotStatus {
+        ACTIVE
+        INACTIVE
+    }
+
+    User *-- "1" UserEmail: has
+    User *-- "1" PhoneNumber: has
+    User *-- "1" SecurityClearance: has
+    User *-- "1" SkillsAssessment: has
+    Pilot *-- "1..*" CertifiedAircraftModelNames: has
+    Pilot *-- "1" AirTransportCompanyName: has
+    Pilot *-- "1" Position: has
+    FlightControlOperator *-- "1" Position: has
+    FlightControlOperator *-- "1" AreaCode: has
+    AirControlAreaCollaborator *-- "1" Position: has
+    AirControlAreaCollaborator *-- "1" AreaCode: has
+    AirTransportCompanyCollaborator *-- "1" AirTransportCompanyName : has
+}
+
+AdminUser --|> User
+BackofficeOperatorUser --|> User
+AirTransportCompanyCollaborator --|> User
+Pilot --|> User
+FlightControlOperator --|> User
+AirControlAreaCollaborator --|> User
+WeatherPerson --|> User
+
+
+
+@enduml

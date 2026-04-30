@@ -1,85 +1,59 @@
-# US 031
-
-*This is an example template*
+# US031 - Register Backoffice Users
 
 ## 1. Context
 
-*Explain the context for this task. It is the first time the task is assigned to be developed or this tasks was incomplete in a previous sprint and is to be completed in this sprint? Are we fixing some bug?*
+This is the first time this task has been assigned to be developed, and it is part of the Sprint 2 development cycle. 
+US031 is a foundational requirement for the AISafe backoffice, providing the administrative mechanism to populate the system with authorized users .
+It is categorized as a mandatory requirement for all team sizes.
 
 ### 1.1 List of issues
 
-Analysis:
+Analysis: **#60**
 
-Design:
+Design: **#61**
 
-Implement:
+Implement: **#62**
 
-Test:
+Test: **#63**
 
 
 ## 2. Requirements
 
-*In this section you should present the functionality that is being developed, how do you understand it, as well as possible correlations to other requirements (i.e., dependencies). You should also add acceptance criteria.*
+**US031** As Administrator, I want to be able to register users of the backoffice to allow them access to the system.
+- This functionality allows the system Administrator to manually register backoffice users. 
+- These users are essential for managing system configurations such as aircraft models, airports, and air control areas.
+- Users must be identified by a **unique valid email** belonging to a list of allowed domains, and the record must include their full name and phone number
 
-*Example*
-
-**US G101** As {Ator} I Want...
 
 **Acceptance Criteria:**
 
-- US666.1 The system should...Blá Blá Blá ...
-
-- US666.2. Blá Blá Blá ...
+- US031.1. User identification by unique valid email.
+- US031.2. Include name and phone number.
+- US031.3. Implement a bootstrap process to pre-load users.
 
 **Dependencies/References:**
 
-*Regarding this requirement we understand that it relates to...*
+*Regarding this requirement we understand that it relates to:*
+- US030 (Authentication and Authorization): This is a mandatory dependency as users created in US031 must be able to authenticate and be authorized to perform specific system functions.
+- NFR08 (Database by configuration): The bootstrap process must support pre-loading data into either in-memory or relational databases.
 
 ## 3. Analysis
 
-*In this section, the team should report the study/analysis/comparison that was done in order to take the best design decisions for the requirement. This section should also include supporting diagrams/artifacts (such as domain model; use case diagrams, etc.),*
+The User Identity Aggregate was analyzed following Domain-Driven Design (DDD) principles, identifying the User as the Aggregate Root to ensure transactional consistency for identity and security data.
+Key domain insights integrated into this model include:
 
-## 4. Design
+- **Identification and Contact:** Users are globally identified by a unique *`UserEmail`*. The use of **Value Objects** for email and *`PhoneNumber`* ensures that contact information is validated and immutable upon creation.
+- **AISafe Compliance and Security:** To meet strict aviation safety standards, the *`User`* entity encapsulates *`SecurityClearance`* (with a mandatory expiry date) and *`SkillsAssessment`* (tracking the last assessment date to comply with the 5-year periodic review rule).
 
-*In this sections, the team should present the solution design that was adopted to solve the requirement. This should include, at least, a diagram of the realization of the functionality (e.g., sequence diagram) and the specification of the main tests used to validade the functionality. A class diagram may be useful to describe the classes involved.*
+- **Specialized User Roles:** The model employs inheritance to distinguish between different actors, allowing each to hold specific business attributes:
+  - **Pilot:** Managed with a dedicated *`PilotStatus`* and a list of *`CertifiedAircraftModelNames`*, reflecting their technical qualifications.
+  - **Operational Collaborators:** Roles like *`FlightControlOperator`* and *`AirControlAreaCollaborator`* are defined by an *`AreaCode`* and a *`Position`*, linking them to specific jurisdictions.
+  - **Company Management:** Collaborators from air transport companies are associated with an *`AirTransportCompanyName`* to maintain organizational context.
 
-### 4.1. Realization
+- **Lifecycle Management:** The system tracks the operational state of users via the *`UserStatus`* enum (`ACTIVE`/`INACTIVE`), ensuring only authorized personnel can access back-office functions.
+  
+### 3.1 Domain Model
+The following diagram represents the internal structure of the *`User`* Identity Aggregate, detailing the specialized entities and the **Value Objects** used to enforce domain invariants.
 
-![a class diagram](class-diagram-01.svg "A Class Diagram")
+![Domain Model](analysis/svg/US031-DM.svg)
 
-
-### 4.2. Acceptance Tests
-
-Include here the main tests used to validate the functionality. Focus on how they relate to the acceptance criteria. May be automated or manual tests.
-
-**Test 1:** *Verifies that it is not possible to ...*
-
-**Refers to Acceptance Criteria:** US666.1
-
-
-```
-@Test(expected = IllegalArgumentException.class)
-public void ensureXxxxYyyy() {
-	...
-}
-````
-
-## 5. Implementation
-
-*In this section the team should present, if necessary, some evidencies that the implementation is according to the design. It should also describe and explain other important artifacts necessary to fully understand the implementation like, for instance, configuration files.*
-
-*It is also a best practice to include a listing (with a brief summary) of the major commits regarding this requirement.*
-
-## 6. Integration/Demonstration
-
-*In this section the team should describe the efforts realized in order to integrate this functionality with the other parts/components of the system*
-
-*It is also important to explain any scripts or instructions required to execute an demonstrate this functionality*
-
-## 7. Observations
-
-*This section should be used to include any content that does not fit any of the previous sections.*
-
-*The team should present here, for instance, a critical prespective on the developed work including the analysis of alternative solutioons or related works*
-
-*The team should include in this section statements/references regarding third party works that were used in the development this work.*
