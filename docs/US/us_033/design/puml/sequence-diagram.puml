@@ -1,4 +1,6 @@
 @startuml
+skinparam shadowing false
+skinparam monochrome true
 
 actor "Administrator" as Admin
 participant "ListUsersUI" as UI
@@ -11,7 +13,7 @@ Admin -> UI : request list users
 activate UI
 UI -> Ctrl : allUsers()
 activate Ctrl
-Ctrl -> Authz : ensureAuthenticatedUserHasAnyOf(ADMIN, BACKOFFICE_OPERATOR)
+Ctrl -> Authz : ensureAuthenticatedUserHasAnyOf(ADMIN)
 Authz --> Ctrl : authorized
 Ctrl -> UserSvc : allUsers()
 UserSvc --> Ctrl : Iterable<SystemUser>
@@ -20,6 +22,11 @@ deactivate Ctrl
 
 loop for each user
     UI -> Printer : visit(user)
+    note right of Printer
+      STATUS shown in output:
+      - Enabled (user.isActive == true)
+      - Disabled (user.isActive == false)
+    end note
 end
 UI --> Admin : users list with status
 deactivate UI
