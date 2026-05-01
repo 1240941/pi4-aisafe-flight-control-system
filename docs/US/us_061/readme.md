@@ -93,3 +93,112 @@ PlantUML sources:
 - [Domain model partial](./puml/DM.puml)
 - [Class diagram source](./design/class-diagram.puml)
 - [Sequence diagram source](./design/sequence-diagram.puml)
+
+### 4.2 Acceptance Tests
+
+**Test 1:** Verify that a Backoffice Operator can register a collaborator for an existing Air Transport Company.  
+**Refers to Acceptance Criteria:** US061.1, US061.2, US061.3
+
+```java
+@Test
+void registerCollaboratorForAirTransportCompany() {
+    when(customerValidationService.exists(CustomerType.AIR_TRANSPORT_COMPANY, "TAP")).thenReturn(true);
+    when(collaboratorRepository.existsByEmailAndCustomer(
+            "atcc@tap.pt", CustomerType.AIR_TRANSPORT_COMPANY, "TAP")).thenReturn(false);
+    when(collaboratorRepository.save(any(CustomerCollaborator.class)))
+            .thenAnswer(inv -> inv.getArgument(0));
+
+    final CustomerCollaborator result = controller.registerCustomerCollaborator(
+            CustomerType.AIR_TRANSPORT_COMPANY, "TAP", "atcc@tap.pt", "Ana Costa",
+            "+351912345678", "Operations");
+
+    assertNotNull(result);
+    verify(userManagementService).registerUser("atcc@tap.pt", "Ana Costa", "+351912345678");
+}
+```
+
+**Test 2:** Verify that a Backoffice Operator can register a collaborator for an existing Air Control Area.  
+**Refers to Acceptance Criteria:** US061.1, US061.2, US061.3
+
+```java
+@Test
+void registerCollaboratorForAirControlArea() {
+    when(customerValidationService.exists(CustomerType.AIR_CONTROL_AREA, "PT_NORTH")).thenReturn(true);
+    when(collaboratorRepository.existsByEmailAndCustomer(
+            "fco@north.pt", CustomerType.AIR_CONTROL_AREA, "PT_NORTH")).thenReturn(false);
+    when(collaboratorRepository.save(any(CustomerCollaborator.class)))
+            .thenAnswer(inv -> inv.getArgument(0));
+
+    final CustomerCollaborator result = controller.registerCustomerCollaborator(
+            CustomerType.AIR_CONTROL_AREA, "PT_NORTH", "fco@north.pt", "Bruno Silva",
+            "+351934567890", "Flight Coordination");
+
+    assertNotNull(result);
+}
+```
+
+**Test 3:** Verify registration is rejected when the target customer does not exist.  
+**Refers to Acceptance Criteria:** US061.4
+
+```java
+@Test
+void rejectRegistrationWhenCustomerDoesNotExist() {
+    when(customerValidationService.exists(CustomerType.AIR_TRANSPORT_COMPANY, "UNKNOWN")).thenReturn(false);
+
+    assertThrows(IllegalArgumentException.class, () -> controller.registerCustomerCollaborator(
+            CustomerType.AIR_TRANSPORT_COMPANY, "UNKNOWN", "x@x.pt", "Name",
+            "+351900000000", "Ops"));
+
+    verify(collaboratorRepository, never()).save(any());
+}
+```
+
+**Test 4:** Verify registration is rejected for duplicate collaborator identity in the same customer scope.  
+**Refers to Acceptance Criteria:** US061.3
+
+```java
+@Test
+void rejectDuplicateCollaboratorForCustomer() {
+    when(customerValidationService.exists(CustomerType.AIR_TRANSPORT_COMPANY, "TAP")).thenReturn(true);
+    when(collaboratorRepository.existsByEmailAndCustomer(
+            "atcc@tap.pt", CustomerType.AIR_TRANSPORT_COMPANY, "TAP")).thenReturn(true);
+
+    assertThrows(IllegalArgumentException.class, () -> controller.registerCustomerCollaborator(
+            CustomerType.AIR_TRANSPORT_COMPANY, "TAP", "atcc@tap.pt", "Ana Costa",
+            "+351912345678", "Operations"));
+
+    verify(userManagementService, never()).registerUser(anyString(), anyString(), anyString());
+}
+```
+
+**Test 5:** Verify only Backoffice Operator can execute collaborator registration.  
+**Refers to Acceptance Criteria:** US061.1
+
+```java
+@Test
+void registerCustomerCollaboratorRequiresBackofficeRole() {
+    doThrow(new IllegalStateException("forbidden"))
+            .when(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.BACKOFFICE_OPERATOR);
+
+    assertThrows(IllegalStateException.class, () -> controller.registerCustomerCollaborator(
+            CustomerType.AIR_TRANSPORT_COMPANY, "TAP", "atcc@tap.pt", "Ana Costa",
+            "+351912345678", "Operations"));
+}
+```
+
+**Test 6:** Verify bootstrap registration path for initial customer collaborators.  
+**Refers to Acceptance Criteria:** US061.5
+
+```java
+@Test
+void bootstrapRegistersCustomerCollaborators() {
+    when(customerValidationService.exists(any(), anyString())).thenReturn(true);
+    when(collaboratorRepository.existsByEmailAndCustomer(anyString(), any(), anyString())).thenReturn(false);
+    when(collaboratorRepository.save(any(CustomerCollaborator.class))).thenAnswer(inv -> inv.getArgument(0));
+
+    final boolean result = bootstrapper.execute();
+
+    assertTrue(result);
+    verify(collaboratorRepository, atLeastOnce()).save(any(CustomerCollaborator.class));
+}
+```
