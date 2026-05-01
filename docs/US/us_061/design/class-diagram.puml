@@ -1,0 +1,69 @@
+@startuml Class Diagram US061
+package "eapli.aicontrol.collaboratormanagement.domain" {
+
+class CustomerCollaborator {
+- userEmail: UserEmail
+- phoneNumber: PhoneNumber
+- customerType: CustomerType
+- customerRef: CustomerRef
+- position: Position
++ CustomerCollaborator(userEmail, phoneNumber, customerType, customerRef, position)
+}
+
+class UserEmail
+class PhoneNumber
+class Position
+class CustomerRef
+
+enum CustomerType {
+AIR_TRANSPORT_COMPANY
+AIR_CONTROL_AREA
+}
+
+}
+
+package "eapli.aicontrol.collaboratormanagement.application" {
+
+class RegisterCustomerCollaboratorController {
+- service: RegisterCustomerCollaboratorService
++ registerCustomerCollaborator(customerType, customerRef, email, name, phone, position): CustomerCollaborator
+}
+
+class RegisterCustomerCollaboratorService {
+- collaboratorRepository: CustomerCollaboratorRepository
+- customerValidationService: CustomerValidationService
+- userManagementService: UserManagementService
++ registerCustomerCollaborator(customerType, customerRef, email, name, phone, position): CustomerCollaborator
+}
+
+class CustomerValidationService {
++ ensureCustomerExists(customerType, customerRef): void
+}
+
+}
+
+package "eapli.aicontrol.collaboratormanagement.repositories" {
+
+interface CustomerCollaboratorRepository {
++ existsByEmailAndCustomer(email: String, customerType: CustomerType, customerRef: String): boolean
++ save(collaborator: CustomerCollaborator): CustomerCollaborator
+}
+
+}
+
+package "eapli.framework.infrastructure.authz.application" {
+class UserManagementService
+}
+
+RegisterCustomerCollaboratorController "1" --> "1" RegisterCustomerCollaboratorService : delegates to >
+RegisterCustomerCollaboratorService "1" --> "1" CustomerValidationService : validates customer >
+RegisterCustomerCollaboratorService "1" --> "1" CustomerCollaboratorRepository : checks/saves in >
+RegisterCustomerCollaboratorService "1" --> "1" UserManagementService : creates system user >
+
+CustomerCollaborator "1" *-- "1" UserEmail : has >
+CustomerCollaborator "1" *-- "1" PhoneNumber : has >
+CustomerCollaborator "1" *-- "1" Position : has >
+CustomerCollaborator "1" *-- "1" CustomerRef : has >
+CustomerCollaborator "1" --> "1" CustomerType : uses >
+
+@enduml

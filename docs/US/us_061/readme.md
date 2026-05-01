@@ -71,3 +71,25 @@ Supporting artifacts to be produced in the next steps:
 - Domain model source file: [DM.puml](./puml/DM.puml)
 - Realization diagrams (`class-diagram.puml`, `sequence-diagram.puml`).
 - Acceptance tests mapped to US061 criteria.
+
+## 4. Design
+
+The design separates the use case realization from domain concerns:
+- controller/use-case orchestration and authorization checks;
+- service-level validation (customer existence + uniqueness);
+- persistence of collaborator business data;
+- creation of distinct framework user identity for each collaborator.
+
+### 4.1 Realization
+
+![Class Diagram](./svg/class-diagram.svg)
+![Sequence Diagram](./svg/sequence-diagram.svg)
+
+Direct SVG links:
+- [Class diagram SVG](./svg/class-diagram.svg)
+- [Sequence diagram SVG](./svg/sequence-diagram.svg)
+
+PlantUML sources:
+- [Domain model partial](./puml/DM.puml)
+- [Class diagram source](./design/class-diagram.puml)
+- [Sequence diagram source](./design/sequence-diagram.puml)
