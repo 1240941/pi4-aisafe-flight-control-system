@@ -215,9 +215,9 @@ package "AirTransportCompany Aggregate" <<Aggregate>> {
 }
 
 package "Airport Aggregate" <<Aggregate>> {
-    class AirportCoordinates <<Value Object>> {
-        + latitude: Double
-        + longitude: Double
+    class GeoCoordinates <<Value Object>> {
+            + latitude: Double
+            + longitude: Double
     }
 
     class Airport <<Aggregate Root>> {
