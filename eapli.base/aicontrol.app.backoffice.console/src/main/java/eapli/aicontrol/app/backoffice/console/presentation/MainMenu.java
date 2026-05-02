@@ -1,6 +1,7 @@
 package eapli.aicontrol.app.backoffice.console.presentation;
 
 import eapli.aicontrol.app.backoffice.console.presentation.authz.ListUsersUI;
+import eapli.aicontrol.app.backoffice.console.presentation.usermanagement.RegisterUserUI;
 import eapli.aicontrol.app.backoffice.console.presentation.airport.RegisterAirportUI;
 import eapli.aicontrol.app.backoffice.console.presentation.enginemodel.RegisterEngineModelUI;
 import eapli.framework.actions.Actions;
@@ -22,6 +23,7 @@ public class MainMenu extends AbstractUI {
         final Menu menu = new Menu();
         final Menu usersMenu = new Menu("Users >");
         usersMenu.addItem(1, "List users", new ListUsersUI()::show);
+        usersMenu.addItem(2, "Register user", new RegisterUserUI()::show);
         usersMenu.addItem(0, "Return", Actions.SUCCESS);
         menu.addSubMenu(USERS_MENU_OPTION, usersMenu);
 

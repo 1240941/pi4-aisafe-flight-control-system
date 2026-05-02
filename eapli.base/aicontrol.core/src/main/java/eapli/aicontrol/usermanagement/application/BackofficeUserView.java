@@ -4,7 +4,7 @@ import eapli.framework.infrastructure.authz.domain.model.SystemUser;
 
 import java.util.Objects; // classe nao tem o @embeddable dado que a framework ja o tem
 
-public final class BackofficeUserView {
+public class BackofficeUserView {
     private final String username;
     private final String email;
     private final String name;

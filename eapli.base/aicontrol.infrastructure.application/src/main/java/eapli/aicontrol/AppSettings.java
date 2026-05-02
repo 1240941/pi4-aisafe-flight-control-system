@@ -5,9 +5,12 @@ import org.slf4j.LoggerFactory;
 
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 public class AppSettings {
     private static final Logger LOGGER = LoggerFactory.getLogger(AppSettings.class);
@@ -17,6 +20,8 @@ public class AppSettings {
     private static final String UI_MENU_LAYOUT_KEY = "ui.menu.layout";
     private static final String PERSISTENCE_UNIT_KEY = "persistence.persistenceUnit";
     private static final String SCHEMA_GENERATION_KEY = "jakarta.persistence.schema-generation.database.action";
+    private static final String ALLOWED_EMAIL_DOMAINS_KEY = "usermanagement.allowedEmailDomains";
+    private static final String DEFAULT_ALLOWED_EMAIL_DOMAINS = "aicontrol.local,alsafe.com";
 
     private final Properties applicationProperties = new Properties();
 
@@ -53,6 +58,15 @@ public class AppSettings {
 
     public String getRepositoryFactory() {
         return this.applicationProperties.getProperty(REPOSITORY_FACTORY_KEY);
+    }
+
+    public Set<String> getAllowedEmailDomains() {
+        final String raw = this.applicationProperties.getProperty(ALLOWED_EMAIL_DOMAINS_KEY, DEFAULT_ALLOWED_EMAIL_DOMAINS);
+        return Arrays.stream(raw.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .map(String::toLowerCase)
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
