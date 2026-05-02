@@ -473,7 +473,7 @@ package "WeatherData Aggregate" <<Aggregate>> {
     WeatherData *-- "1"  ObservationDate : has
     WeatherData *-- "1"  WindDirectionDegrees : has
     WeatherData *-- "1"  WindSpeedMetersPerSecond : has
-    WeatherData *-- "1..*" AreaCode : has
+    WeatherData *-- "1" AreaCode : has
     WeatherData *-- "1"  WeatherPersonEmail : has
 }
 

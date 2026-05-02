@@ -60,17 +60,22 @@ The analysis of this requirement focuses on the WeatherData Aggregate as defined
 
 ## 4. Design
 
-*In this sections, the team should present the solution design that was adopted to solve the requirement. This should include, at least, a diagram of the realization of the functionality (e.g., sequence diagram) and the specification of the main tests used to validade the functionality. A class diagram may be useful to describe the classes involved.*
+The design for this functionality follows a layered architecture and **Domain-Driven Design (DDD)** principles to ensure a clear separation of concerns and maintainability. The solution is centered on the **WeatherData Aggregate**, which encapsulates all the information related to atmospheric conditions.
 
 ### 4.1. Realization
 
-### 4.1. Realization
+![a class diagram](./design/svg/US041-CD.svg "A Class Diagram")
+![a sequence diagram](./design/svg/US041-SD.svg "A Sequence Diagram")
 
 Direct links:
 - [Domain model SVG](./analysis/svg/US041-DM.svg)
+- [Class diagram SVG](./design/svg/US041-CD.svg)
+- [Sequence diagram SVG](./design/svg/US041-SD.svg)
 
 PlantUML sources:
 - [Domain model source](./analysis/puml/US041-DM.puml)
+- [Class diagram source](./design/puml/US041-CD.puml)
+- [Sequence diagram source](./design/puml/US041-SD.puml)
 
 
 

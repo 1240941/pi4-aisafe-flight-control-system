@@ -1,0 +1,91 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+
+title Class Diagram (CD) - US041: Register Weather Data
+
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+
+title Class Diagram (CD) - US041: Register Weather Data
+
+package "eapli.aicontrol.weatherdata.presentation" {
+    class RegisterWeatherDataUI <<ui>> {
+        + doShow()
+    }
+}
+
+package "eapli.aicontrol.weatherdata.application" {
+    class RegisterWeatherDataController <<controller>> {
+        - service: RegisterWeatherDataService
+        + RegisterWeatherDataController(weatherRepository, areaRepository)
+        + registerWeatherData(areaCode, date, windDirection, windSpeed, weatherPersonEmail): WeatherData
+    }
+
+    class RegisterWeatherDataService <<service>> {
+        - weatherRepository: WeatherDataRepository
+        - areaRepository: AirControlAreaRepository
+        + registerWeatherData(areaCode, date, windDirection, windSpeed, weatherPersonEmail): WeatherData
+    }
+}
+
+package "eapli.aicontrol.weatherdata.domain" {
+    package "WeatherData Aggregate" <<Aggregate>> {
+        class WeatherData <<Aggregate Root>> {
+            + WeatherData(date, windDirection, windSpeed, areaCode, weatherPersonEmail)
+        }
+
+        class ObservationDate <<Value Object>> {
+            - date: LocalDateTime
+        }
+
+        class WindDirectionDegrees <<Value Object>> {
+            - value: Double
+        }
+
+        class WindSpeedMetersPerSecond <<Value Object>> {
+            - value: Double
+        }
+
+        class WeatherPersonEmail <<Value Object>> {
+            - email: String
+        }
+    }
+
+    interface WeatherDataRepository <<repository>> {
+        + save(data: WeatherData): WeatherData
+    }
+}
+
+package "eapli.aicontrol.airtrafficmanagement.domain" {
+    package "AirControlArea Aggregate" <<Aggregate>> {
+        class AreaCode <<Value Object>> {
+            - code: String
+        }
+
+        interface AirControlAreaRepository <<repository>> {
+            + findByCode(code: AreaCode): Optional<AirControlArea>
+        }
+    }
+}
+
+' Relacionamentos de Camadas
+RegisterWeatherDataUI .> RegisterWeatherDataController
+
+RegisterWeatherDataController --> RegisterWeatherDataService : delegates to >
+RegisterWeatherDataService --> WeatherDataRepository : persists in >
+RegisterWeatherDataService --> AirControlAreaRepository : validates area >
+RegisterWeatherDataService ..> WeatherData : creates >
+
+' Composição do Agregado
+WeatherData "1" *-- "1" ObservationDate : has >
+WeatherData "1" *-- "1" WindDirectionDegrees : has >
+WeatherData "1" *-- "1" WindSpeedMetersPerSecond : has >
+WeatherData "1" *-- "1" WeatherPersonEmail : has >
+WeatherData "1" *-- "1" AreaCode : for >
+
+
+@enduml
