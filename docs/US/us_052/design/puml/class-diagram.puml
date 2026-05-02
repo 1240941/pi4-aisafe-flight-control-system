@@ -7,14 +7,16 @@ package "eapli.aicontrol.airportmanagement.domain" {
  - iataCode: String
  - icaoCode: String
  - coordinates: AirportCoordinates
- - elevationInMeters: double
+ - altitude: double
  - airControlAreaId: String
- + Airport(name, town, iataCode, icaoCode, coordinates, elevationInMeters, airControlAreaId)
+ - countryId: String
+ + Airport(name, town, iataCode, icaoCode, coordinates, altitude, airControlAreaId, countryId)
  + iataCode(): String
  + icaoCode(): String
  + coordinates(): AirportCoordinates
- + elevationInMeters(): double
+ + altitude(): double
  + airControlAreaId(): String
+ + countryId(): String
 
  }
 
@@ -29,15 +31,36 @@ package "eapli.aicontrol.airportmanagement.domain" {
 
 
 
+ class GeoCoordinates {
+ - latitude: double
+ - longitude: double
+ + GeoCoordinates(latitude, longitude)
+
+ }
+
+
+
+ class RectangularExtent {
+ - cornerOne: GeoCoordinates
+ - cornerTwo: GeoCoordinates
+ + RectangularExtent(cornerOne, cornerTwo)
+ + minLatitude(): double
+ + maxLatitude(): double
+ + minLongitude(): double
+ + maxLongitude(): double
+
+ }
+
+
+
  class AirControlArea {
 
  - areaCode: String
- - minLatitude: double
- - maxLatitude: double
- - minLongitude: double
- - maxLongitude: double
- + AirControlArea(areaCode, cornerOneLatitude, cornerOneLongitude, cornerTwoLatitude, cornerTwoLongitude)
+ - geographicExtent: RectangularExtent
+ - minFuelAtArrival: double
+ + AirControlArea(areaCode, geographicExtent, minFuelAtArrival)
  + areaCode(): String
+ + minFuelAtArrival(): double
  + containsStrictly(coordinates: AirportCoordinates): boolean
 
  }
@@ -51,7 +74,7 @@ package "eapli.aicontrol.airportmanagement.domain" {
  class RegisterAirportController {
  - service: RegisterAirportService
  + RegisterAirportController(airportRepository, airControlAreaRepository)
- + registerAirport(name, town, iataCode, icaoCode, latitude, longitude, elevationInMeters, airControlAreaId): Airport
+ + registerAirport(name, town, iataCode, icaoCode, latitude, longitude, altitude, airControlAreaId, countryId): Airport
 
  }
 
@@ -62,7 +85,7 @@ package "eapli.aicontrol.airportmanagement.domain" {
  - airportRepository: AirportRepository
  - airControlAreaRepository: AirControlAreaRepository
  + RegisterAirportService(airportRepository, airControlAreaRepository)
- + registerAirport(name, town, iataCode, icaoCode, coordinates, elevationInMeters, airControlAreaId): Airport
+ + registerAirport(name, town, iataCode, icaoCode, coordinates, altitude, airControlAreaId, countryId): Airport
 
  }
 
@@ -105,6 +128,11 @@ package "eapli.aicontrol.airportmanagement.domain" {
 
 ' An airport has exactly one set of coordinates (Composition)
 Airport "1" *-- "1" AirportCoordinates : has >
+
+' One area has one rectangular extent built from two geo coordinates
+AirControlArea "1" *-- "1" RectangularExtent : geographicExtent >
+RectangularExtent "1" *-- "1" GeoCoordinates : cornerOne >
+RectangularExtent "1" *-- "1" GeoCoordinates : cornerTwo >
 
 ' The controller uses a single service
 RegisterAirportController "1" --> "1" RegisterAirportService : delegates to >

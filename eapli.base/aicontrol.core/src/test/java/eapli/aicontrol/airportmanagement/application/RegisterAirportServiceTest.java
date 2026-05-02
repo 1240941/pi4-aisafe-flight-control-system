@@ -27,7 +27,7 @@ class RegisterAirportServiceTest {
         final RegisterAirportService service = new RegisterAirportService(airportRepository, areaRepository);
         final AirportCoordinates coordinates = new AirportCoordinates(41.1579, -8.6291);
         final AirControlArea area = new AirControlArea("PT_NORTH", 40.0, -9.0, 42.0, -7.0);
-        final Airport expected = new Airport("Porto Airport", "Maia", "OPO", "LPPR", coordinates, 69.0, "PT_NORTH");
+        final Airport expected = new Airport("Porto Airport", "Maia", "OPO", "LPPR", coordinates, 69.0, "PT_NORTH", "PT");
 
         when(airportRepository.existsByIataCode("OPO")).thenReturn(false);
         when(airportRepository.existsByIcaoCode("LPPR")).thenReturn(false);
@@ -35,7 +35,7 @@ class RegisterAirportServiceTest {
         when(airportRepository.save(any(Airport.class))).thenReturn(expected);
 
         final Airport result = service.registerAirport(
-                "Porto Airport", "Maia", "OPO", "LPPR", coordinates, 69.0, "PT_NORTH");
+                "Porto Airport", "Maia", "OPO", "LPPR", coordinates, 69.0, "PT_NORTH", "PT");
 
         assertSame(expected, result);
         verify(airportRepository).save(any(Airport.class));
@@ -147,6 +147,18 @@ class RegisterAirportServiceTest {
         assertThrows(IllegalArgumentException.class, () -> service.registerAirport(
                 "Porto Airport", "Maia", "OPO", " ", coordinates, 69.0, "PT_NORTH"));
         verify(airportRepository, never()).existsByIataCode(any());
+        verify(airportRepository, never()).save(any());
+    }
+
+    @Test
+    void registerRejectsBlankCountryId() {
+        final AirportRepository airportRepository = mock(AirportRepository.class);
+        final AirControlAreaRepository areaRepository = mock(AirControlAreaRepository.class);
+        final RegisterAirportService service = new RegisterAirportService(airportRepository, areaRepository);
+        final AirportCoordinates coordinates = new AirportCoordinates(41.1579, -8.6291);
+
+        assertThrows(IllegalArgumentException.class, () -> service.registerAirport(
+                "Porto Airport", "Maia", "OPO", "LPPR", coordinates, 69.0, "PT_NORTH", " "));
         verify(airportRepository, never()).save(any());
     }
 }

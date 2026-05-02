@@ -24,16 +24,17 @@ public class Airport {
     private String icaoCode;
     @Embedded
     private AirportCoordinates coordinates;
-    private double elevationInMeters;
+    private double altitude;
     private String airControlAreaId;
+    private String countryId;
 
     protected Airport() {
         // for ORM
     }
 
     public Airport(final String name, final String town, final String iataCode, final String icaoCode,
-                   final AirportCoordinates coordinates, final double elevationInMeters,
-                   final String airControlAreaId) {
+                   final AirportCoordinates coordinates, final double altitude,
+                   final String airControlAreaId, final String countryId) {
         this.name = normalizeRequired(name, "name");
         this.town = normalizeRequired(town, "town");
         this.iataCode = normalizeCode(iataCode, 3, "iataCode");
@@ -42,9 +43,16 @@ public class Airport {
             throw new IllegalArgumentException("coordinates must not be null");
         }
         this.coordinates = coordinates;
-        this.elevationInMeters = elevationInMeters;
+        this.altitude = altitude;
         this.airControlAreaId = normalizeRequired(airControlAreaId, "airControlAreaId");
+        this.countryId = normalizeRequired(countryId, "countryId");
         validate();
+    }
+
+    public Airport(final String name, final String town, final String iataCode, final String icaoCode,
+                   final AirportCoordinates coordinates, final double altitude,
+                   final String airControlAreaId) {
+        this(name, town, iataCode, icaoCode, coordinates, altitude, airControlAreaId, "N/A");
     }
 
     private static String normalizeRequired(final String value, final String field) {
@@ -63,8 +71,8 @@ public class Airport {
     }
 
     private void validate() {
-        if (elevationInMeters < 0) {
-            throw new IllegalArgumentException("elevationInMeters must be zero or positive");
+        if (altitude < 0) {
+            throw new IllegalArgumentException("altitude must be zero or positive");
         }
     }
 
@@ -89,10 +97,18 @@ public class Airport {
     }
 
     public double elevationInMeters() {
-        return elevationInMeters;
+        return altitude;
+    }
+
+    public double altitude() {
+        return altitude;
     }
 
     public String airControlAreaId() {
         return airControlAreaId;
+    }
+
+    public String countryId() {
+        return countryId;
     }
 }

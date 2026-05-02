@@ -17,11 +17,12 @@ public class RegisterAirportService {
     }
 
     public Airport registerAirport(final String name, final String town, final String iataCode, final String icaoCode,
-                                   final AirportCoordinates coordinates, final double elevationInMeters,
-                                   final String airControlAreaId) {
+                                   final AirportCoordinates coordinates, final double altitude,
+                                   final String airControlAreaId, final String countryId) {
         final String normalizedIata = normalizeRequired(iataCode, "iataCode").toUpperCase();
         final String normalizedIcao = normalizeRequired(icaoCode, "icaoCode").toUpperCase();
         final String normalizedAreaCode = normalizeRequired(airControlAreaId, "airControlAreaId");
+        final String normalizedCountryId = normalizeRequired(countryId, "countryId");
 
         if (airportRepository.existsByIataCode(normalizedIata)) {
             throw new IllegalArgumentException("IATA code already exists");
@@ -37,8 +38,14 @@ public class RegisterAirportService {
         }
 
         final Airport airport = new Airport(name, town, normalizedIata, normalizedIcao,
-                coordinates, elevationInMeters, normalizedAreaCode);
+                coordinates, altitude, normalizedAreaCode, normalizedCountryId);
         return airportRepository.save(airport);
+    }
+
+    public Airport registerAirport(final String name, final String town, final String iataCode, final String icaoCode,
+                                   final AirportCoordinates coordinates, final double altitude,
+                                   final String airControlAreaId) {
+        return registerAirport(name, town, iataCode, icaoCode, coordinates, altitude, airControlAreaId, "N/A");
     }
 
     private static String normalizeRequired(final String value, final String field) {

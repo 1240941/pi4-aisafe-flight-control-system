@@ -24,10 +24,16 @@ public class RegisterAirportController {
     }
 
     public Airport registerAirport(final String name, final String town, final String iataCode, final String icaoCode,
-                                   final double latitude, final double longitude, final double elevationInMeters,
-                                   final String airControlAreaId) {
+                                   final double latitude, final double longitude, final double altitude,
+                                   final String airControlAreaId, final String countryId) {
         authz.ensureAuthenticatedUserHasAnyOf(AiControlRoles.BACKOFFICE_OPERATOR);
         final AirportCoordinates coordinates = new AirportCoordinates(latitude, longitude);
-        return service.registerAirport(name, town, iataCode, icaoCode, coordinates, elevationInMeters, airControlAreaId);
+        return service.registerAirport(name, town, iataCode, icaoCode, coordinates, altitude, airControlAreaId, countryId);
+    }
+
+    public Airport registerAirport(final String name, final String town, final String iataCode, final String icaoCode,
+                                   final double latitude, final double longitude, final double altitude,
+                                   final String airControlAreaId) {
+        return registerAirport(name, town, iataCode, icaoCode, latitude, longitude, altitude, airControlAreaId, "N/A");
     }
 }

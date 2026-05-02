@@ -10,7 +10,7 @@ class AirportTest {
     @Test
     void createValidAirport() {
         final AirportCoordinates coordinates = new AirportCoordinates(41.1579, -8.6291);
-        final Airport airport = new Airport("Porto Airport", "Maia", "OPO", "LPPR", coordinates, 69.0, "PT_NORTH");
+        final Airport airport = new Airport("Porto Airport", "Maia", "OPO", "LPPR", coordinates, 69.0, "PT_NORTH", "PT");
 
         assertEquals("Porto Airport", airport.name());
         assertEquals("Maia", airport.town());
@@ -18,6 +18,7 @@ class AirportTest {
         assertEquals("LPPR", airport.icaoCode());
         assertEquals(69.0, airport.elevationInMeters());
         assertEquals("PT_NORTH", airport.airControlAreaId());
+        assertEquals("PT", airport.countryId());
         assertEquals(41.1579, airport.coordinates().latitude());
         assertEquals(-8.6291, airport.coordinates().longitude());
     }
@@ -83,6 +84,8 @@ class AirportTest {
                 () -> new Airport("Porto Airport", null, "OPO", "LPPR", coordinates, 69.0, "PT_NORTH"));
         assertThrows(IllegalArgumentException.class,
                 () -> new Airport("Porto Airport", "Maia", null, "LPPR", coordinates, 69.0, "PT_NORTH"));
+        assertThrows(IllegalArgumentException.class,
+                () -> new Airport("Porto Airport", "Maia", "OPO", "LPPR", coordinates, 69.0, "PT_NORTH", null));
     }
 
     @Test

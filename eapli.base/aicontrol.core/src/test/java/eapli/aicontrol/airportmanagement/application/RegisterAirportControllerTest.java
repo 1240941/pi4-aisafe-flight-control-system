@@ -76,7 +76,7 @@ class RegisterAirportControllerTest {
         when(airportRepository.save(org.mockito.ArgumentMatchers.any())).thenAnswer(inv -> inv.getArgument(0));
 
         final var result = controller.registerAirport(
-                "Porto Airport", "Maia", "OPO", "LPPR", 41.1579, -8.6291, 69.0, "PT_NORTH");
+                "Porto Airport", "Maia", "OPO", "LPPR", 41.1579, -8.6291, 69.0, "PT_NORTH", "PT");
 
         assertNotNull(result);
         verify(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.BACKOFFICE_OPERATOR);
@@ -94,7 +94,7 @@ class RegisterAirportControllerTest {
                 .when(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.BACKOFFICE_OPERATOR);
 
         assertThrows(IllegalStateException.class, () -> controller.registerAirport(
-                "Porto Airport", "Maia", "OPO", "LPPR", 41.1579, -8.6291, 69.0, "PT_NORTH"));
+                "Porto Airport", "Maia", "OPO", "LPPR", 41.1579, -8.6291, 69.0, "PT_NORTH", "PT"));
     }
 
     @Test
@@ -108,7 +108,7 @@ class RegisterAirportControllerTest {
         doNothing().when(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.BACKOFFICE_OPERATOR);
 
         assertThrows(IllegalArgumentException.class, () -> controller.registerAirport(
-                "Porto Airport", "Maia", "OPO", "LPPR", 91.0, -8.6291, 69.0, "PT_NORTH"));
+                "Porto Airport", "Maia", "OPO", "LPPR", 91.0, -8.6291, 69.0, "PT_NORTH", "PT"));
     }
 
     @Test

@@ -19,9 +19,9 @@ public class AirportBootstrapper {
             airControlAreaRepository.save(new AirControlArea("PT_CENTER", 38.5, -9.5, 40.2, -7.2));
 
             service.registerAirport("Porto Airport", "Maia", "OPO", "LPPR",
-                    new AirportCoordinates(41.242, -8.678), 69.0, "PT_NORTH");
+                    new AirportCoordinates(41.242, -8.678), 69.0, "PT_NORTH", "PT");
             service.registerAirport("Viseu Airport", "Viseu", "VSE", "LPVZ",
-                    new AirportCoordinates(40.725, -7.888), 628.0, "PT_CENTER");
+                    new AirportCoordinates(40.725, -7.888), 628.0, "PT_CENTER", "PT");
             return true;
         } catch (final IllegalArgumentException ex) {
             return true;

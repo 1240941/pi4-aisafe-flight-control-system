@@ -17,9 +17,11 @@ public class RegisterAirportUI extends AbstractUI {
         final double longitude = Console.readDouble("Longitude:");
         final double elevationInMeters = Console.readDouble("Elevation (meters):");
         final String airControlAreaId = Console.readNonEmptyLine("Air control area code:", "Area code is mandatory");
+        final String countryId = Console.readNonEmptyLine("Country ISO code:", "Country is mandatory");
 
         try {
-            controller.registerAirport(name, town, iataCode, icaoCode, latitude, longitude, elevationInMeters, airControlAreaId);
+            controller.registerAirport(name, town, iataCode, icaoCode, latitude, longitude,
+                    elevationInMeters, airControlAreaId, countryId);
             System.out.println("Airport registered successfully.");
         } catch (final IllegalArgumentException ex) {
             System.out.println("Unable to register airport: " + ex.getMessage());

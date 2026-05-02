@@ -34,7 +34,7 @@ class H2AirportRepositoryTest {
     @Test
     void saveExistsAndFindAllWork() {
         final Airport airport = new Airport("Porto Airport", "Maia", "OPO", "LPPR",
-                new AirportCoordinates(41.1579, -8.6291), 69.0, "PT_NORTH");
+                new AirportCoordinates(41.1579, -8.6291), 69.0, "PT_NORTH", "PT");
 
         assertFalse(repository.existsByIataCode("OPO"));
         assertFalse(repository.existsByIcaoCode("LPPR"));
@@ -45,17 +45,17 @@ class H2AirportRepositoryTest {
         assertTrue(repository.existsByIataCode("opo"));
         assertTrue(repository.existsByIcaoCode("lppr"));
         assertTrue(StreamSupport.stream(repository.findAll().spliterator(), false)
-                .anyMatch(a -> "OPO".equals(a.iataCode()) && "LPPR".equals(a.icaoCode())));
+                .anyMatch(a -> "OPO".equals(a.iataCode()) && "LPPR".equals(a.icaoCode()) && "PT".equals(a.countryId())));
     }
 
     @Test
     void duplicateCodesThrow() {
         final Airport first = new Airport("Porto Airport", "Maia", "OPO", "LPPR",
-                new AirportCoordinates(41.1579, -8.6291), 69.0, "PT_NORTH");
+                new AirportCoordinates(41.1579, -8.6291), 69.0, "PT_NORTH", "PT");
         final Airport duplicateIata = new Airport("Another Airport", "Town", "OPO", "LPAZ",
-                new AirportCoordinates(41.2, -8.5), 10.0, "PT_NORTH");
+                new AirportCoordinates(41.2, -8.5), 10.0, "PT_NORTH", "PT");
         final Airport duplicateIcao = new Airport("Another Airport 2", "Town", "OAZ", "LPPR",
-                new AirportCoordinates(41.3, -8.4), 20.0, "PT_NORTH");
+                new AirportCoordinates(41.3, -8.4), 20.0, "PT_NORTH", "PT");
 
         repository.save(first);
         assertThrows(IllegalStateException.class, () -> repository.save(duplicateIata));

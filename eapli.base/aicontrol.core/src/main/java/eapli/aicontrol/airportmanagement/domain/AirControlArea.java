@@ -1,6 +1,7 @@
 package eapli.aicontrol.airportmanagement.domain;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
@@ -9,23 +10,34 @@ import jakarta.persistence.Table;
 public class AirControlArea {
     @Id
     private String areaCode;
-    private double minLatitude;
-    private double maxLatitude;
-    private double minLongitude;
-    private double maxLongitude;
+    @Embedded
+    private RectangularExtent geographicExtent;
+    private double minFuelAtArrival;
 
     protected AirControlArea() {
         // for ORM
     }
 
+    public AirControlArea(final String areaCode, final RectangularExtent geographicExtent, final double minFuelAtArrival) {
+        this.areaCode = normalizeRequired(areaCode, "areaCode");
+        if (geographicExtent == null) {
+            throw new IllegalArgumentException("geographicExtent must not be null");
+        }
+        this.geographicExtent = geographicExtent;
+        this.minFuelAtArrival = minFuelAtArrival;
+        validate();
+    }
+
+    public AirControlArea(final String areaCode, final double cornerOneLatitude, final double cornerOneLongitude,
+                          final double cornerTwoLatitude, final double cornerTwoLongitude, final double minFuelAtArrival) {
+        this(areaCode, new RectangularExtent(
+                new GeoCoordinates(cornerOneLatitude, cornerOneLongitude),
+                new GeoCoordinates(cornerTwoLatitude, cornerTwoLongitude)), minFuelAtArrival);
+    }
+
     public AirControlArea(final String areaCode, final double cornerOneLatitude, final double cornerOneLongitude,
                           final double cornerTwoLatitude, final double cornerTwoLongitude) {
-        this.areaCode = normalizeRequired(areaCode, "areaCode");
-        this.minLatitude = Math.min(cornerOneLatitude, cornerTwoLatitude);
-        this.maxLatitude = Math.max(cornerOneLatitude, cornerTwoLatitude);
-        this.minLongitude = Math.min(cornerOneLongitude, cornerTwoLongitude);
-        this.maxLongitude = Math.max(cornerOneLongitude, cornerTwoLongitude);
-        validate();
+        this(areaCode, cornerOneLatitude, cornerOneLongitude, cornerTwoLatitude, cornerTwoLongitude, 0);
     }
 
     private static String normalizeRequired(final String value, final String field) {
@@ -36,17 +48,8 @@ public class AirControlArea {
     }
 
     private void validate() {
-        if (minLatitude == maxLatitude) {
-            throw new IllegalArgumentException("latitude range must not be zero");
-        }
-        if (minLongitude == maxLongitude) {
-            throw new IllegalArgumentException("longitude range must not be zero");
-        }
-        if (minLatitude < -90 || maxLatitude > 90) {
-            throw new IllegalArgumentException("latitude range must be between -90 and 90");
-        }
-        if (minLongitude < -180 || maxLongitude > 180) {
-            throw new IllegalArgumentException("longitude range must be between -180 and 180");
+        if (minFuelAtArrival < 0) {
+            throw new IllegalArgumentException("minFuelAtArrival must be zero or positive");
         }
     }
 
@@ -55,28 +58,32 @@ public class AirControlArea {
     }
 
     public double minLatitude() {
-        return minLatitude;
+        return geographicExtent.minLatitude();
     }
 
     public double maxLatitude() {
-        return maxLatitude;
+        return geographicExtent.maxLatitude();
     }
 
     public double minLongitude() {
-        return minLongitude;
+        return geographicExtent.minLongitude();
     }
 
     public double maxLongitude() {
-        return maxLongitude;
+        return geographicExtent.maxLongitude();
+    }
+
+    public double minFuelAtArrival() {
+        return minFuelAtArrival;
     }
 
     public boolean containsStrictly(final AirportCoordinates coordinates) {
         if (coordinates == null) {
             throw new IllegalArgumentException("coordinates must not be null");
         }
-        return coordinates.latitude() > minLatitude
-                && coordinates.latitude() < maxLatitude
-                && coordinates.longitude() > minLongitude
-                && coordinates.longitude() < maxLongitude;
+        return coordinates.latitude() > geographicExtent.minLatitude()
+                && coordinates.latitude() < geographicExtent.maxLatitude()
+                && coordinates.longitude() > geographicExtent.minLongitude()
+                && coordinates.longitude() < geographicExtent.maxLongitude();
     }
 }

@@ -31,12 +31,13 @@ class H2AirControlAreaRepositoryTest {
 
     @Test
     void saveFindByCodeAndFindAllWork() {
-        final AirControlArea area = new AirControlArea("PT_NORTH", 40.0, -9.0, 42.0, -7.0);
+        final AirControlArea area = new AirControlArea("PT_NORTH", 40.0, -9.0, 42.0, -7.0, 500.0);
 
         repository.save(area);
 
         final AirControlArea found = repository.findByAreaCode("pt_north").orElseThrow();
         assertEquals("PT_NORTH", found.areaCode());
+        assertEquals(500.0, found.minFuelAtArrival());
         assertTrue(StreamSupport.stream(repository.findAll().spliterator(), false)
                 .anyMatch(a -> "PT_NORTH".equals(a.areaCode())));
     }

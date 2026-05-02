@@ -37,11 +37,19 @@ public class H2AirportRepository implements AirportRepository {
                     latitude double not null,
                     longitude double not null,
                     elevation_in_meters double not null,
-                    air_control_area_id varchar(120) not null
+                    altitude double default 0 not null,
+                    air_control_area_id varchar(120) not null,
+                    country_id varchar(120) default 'N/A' not null
                 )
                 """;
+        final String alterElevation = "alter table AIRPORT add column if not exists elevation_in_meters double default 0 not null";
+        final String alterAltitude = "alter table AIRPORT add column if not exists altitude double default 0 not null";
+        final String alterCountry = "alter table AIRPORT add column if not exists country_id varchar(120) default 'N/A' not null";
         try (Connection conn = connection(); Statement stmt = conn.createStatement()) {
             stmt.execute(ddl);
+            stmt.execute(alterElevation);
+            stmt.execute(alterAltitude);
+            stmt.execute(alterCountry);
         } catch (final SQLException ex) {
             throw new IllegalStateException("Unable to initialize AIRPORT table in H2", ex);
         }
@@ -78,8 +86,8 @@ public class H2AirportRepository implements AirportRepository {
     @Override
     public Airport save(final Airport airport) {
         final String sql = """
-                insert into AIRPORT(name, town, iata_code, icao_code, latitude, longitude, elevation_in_meters, air_control_area_id)
-                values (?, ?, ?, ?, ?, ?, ?, ?)
+                insert into AIRPORT(name, town, iata_code, icao_code, latitude, longitude, altitude, elevation_in_meters, air_control_area_id, country_id)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """;
         try (Connection conn = connection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -89,8 +97,10 @@ public class H2AirportRepository implements AirportRepository {
             ps.setString(4, airport.icaoCode());
             ps.setDouble(5, airport.coordinates().latitude());
             ps.setDouble(6, airport.coordinates().longitude());
-            ps.setDouble(7, airport.elevationInMeters());
-            ps.setString(8, airport.airControlAreaId());
+            ps.setDouble(7, airport.altitude());
+            ps.setDouble(8, airport.altitude());
+            ps.setString(9, airport.airControlAreaId());
+            ps.setString(10, airport.countryId());
             ps.executeUpdate();
             return airport;
         } catch (final SQLException ex) {
@@ -101,7 +111,8 @@ public class H2AirportRepository implements AirportRepository {
     @Override
     public Iterable<Airport> findAll() {
         final String sql = """
-                select name, town, iata_code, icao_code, latitude, longitude, elevation_in_meters, air_control_area_id
+                select name, town, iata_code, icao_code, latitude, longitude, coalesce(altitude, elevation_in_meters) as altitude,
+                       air_control_area_id, country_id
                 from AIRPORT
                 order by name
                 """;
@@ -116,8 +127,9 @@ public class H2AirportRepository implements AirportRepository {
                         rs.getString("iata_code"),
                         rs.getString("icao_code"),
                         new AirportCoordinates(rs.getDouble("latitude"), rs.getDouble("longitude")),
-                        rs.getDouble("elevation_in_meters"),
-                        rs.getString("air_control_area_id")
+                        rs.getDouble("altitude"),
+                        rs.getString("air_control_area_id"),
+                        rs.getString("country_id")
                 ));
             }
             return result;
