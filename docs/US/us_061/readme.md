@@ -2,83 +2,80 @@
 
 ## 1. Context
 
-US061 introduces collaborator registration for customer organizations in Sprint 2. In this context, a customer can be an Air Transport Company or an Air Control Area entity, and each collaborator must be created as an independent system user with valid identity and access data.
+US061 introduces collaborator registration for customer organizations in Sprint 2.
+A customer can be either an Air Transport Company or an Air Control Area, and each collaborator must be represented as a distinct system user account.
 
-This use case extends the user-management and customer-management flows already introduced in previous user stories, enabling customer-side operations while maintaining centralized backoffice control.
+This use case extends previous user and customer stories by connecting customer ownership constraints with framework-based user registration.
 
 ### 1.1 List of issues
 
 Analysis:
-- Clarify customer scope for collaborator registration (Air Transport Company or Air Control Area).
-- Define collaborator identity and lifecycle relationship with system users.
-- Define mandatory collaborator data and uniqueness constraints.
+- Clarify which customer types are valid in this flow.
+- Define collaborator identity and uniqueness constraints.
+- Ensure customer existence is validated before persistence.
 
 Design:
-- Model collaborator as customer-bound role data linked to a distinct `SystemUser`.
-- Enforce customer reference integrity and role consistency at application/domain level.
-- Keep customer linkage by identity/reference, not cross-aggregate composition.
+- Keep collaborator data in `aicontrol.core` and use framework user registration through `UserManagementService`.
+- Represent customer binding by `CustomerType` + `CustomerRef`.
+- Use repository provider pattern to decouple `core` from persistence implementation.
 
 Implement:
-- Provide a Backoffice Operator use case to register a collaborator for a selected customer.
-- Validate customer existence and prevent invalid/duplicate collaborator creation.
-- Keep bootstrap compatibility for initial collaborator setup.
+- Add controller/service/domain/repository contracts for US061.
+- Add H2 repository implementation in `aicontrol.persistence.impl`.
+- Keep bootstrap compatibility by exposing callable service/controller operations.
 
 Test:
-- Validate successful collaborator creation for each customer type.
-- Validate rejection when customer does not exist.
-- Validate rejection for duplicate/invalid collaborator identity data.
-- Validate authorization guard for Backoffice Operator.
+- Validate happy paths for both customer types.
+- Validate duplicate and invalid input failures.
+- Validate authorization and provider behavior.
+- Validate H2 persistence behavior and provider integration.
 
 ## 2. Requirements
 
 **US061** As a Backoffice Operator, I want to register a customer’s collaborator.
 
-A customer may be an Air Transport Company or an Air Control Area. The collaborator is also a system user, and each collaborator must be represented as a distinct user account. There is no requirement to validate whether collaborator email domain matches the customer domain.
-
-This use case must also be achievable by a bootstrap process.
+Additional clarifications:
+- A customer may be an Air Transport Company or an Air Control Area.
+- A collaborator must also be a system user.
+- No requirement states email domain must match customer domain.
+- The registration flow must be executable from bootstrap data.
 
 **Acceptance Criteria:**
-
 - US061.1 Only authorized Backoffice Operators can register customer collaborators.
-- US061.2 A collaborator must be associated with exactly one valid customer (Air Transport Company or Air Control Area).
+- US061.2 A collaborator must be associated with one valid customer.
 - US061.3 Each collaborator must correspond to a distinct system user identity.
-- US061.4 The system must reject collaborator registration if the target customer does not exist.
-- US061.5 Registration must be executable through bootstrap data loading.
-
-**Dependencies/References:**
-
-- `Project_Requirements_V2a.pdf` (US061, section 4.1 Product Backlog).
-- `US030` (Authentication and authorization).
-- `US031` (Register users), since collaborator is a system user.
-- `US060` (Register air transport company) and `US050` (Register air control area), as customer prerequisites.
-- `US062` (List customer collaborators), which consumes this data.
+- US061.4 Registration is rejected if the target customer does not exist.
+- US061.5 Registration is executable via bootstrap.
 
 ## 3. Analysis
 
-US061 is a cross-context user onboarding use case: it combines customer ownership constraints with framework-based user identity management. The core analysis decision is to keep collaborator identity in the auth/user subsystem while treating customer binding as business context metadata.
+US061 crosses two concerns:
+- domain/business collaborator registration and customer ownership;
+- technical/auth identity creation in the framework user subsystem.
 
-Key analysis decisions:
-- **Identity separation:** collaborator data should not duplicate authentication identity; each collaborator references one distinct user identity.
-- **Customer polymorphism:** registration must support at least two customer types (air transport company and air control area) through a clear discriminator or equivalent model.
-- **Consistency boundary:** collaborator creation should fail fast if customer is unknown, preventing orphan collaborator records.
-- **Authorization boundary:** only Backoffice Operator can execute this flow.
-- **Future-proofing:** design should support US062/US063/US064 without changing collaborator identity semantics.
+Main analysis decisions:
+- Use fail-fast validation (`ensureCustomerExists`) before any write.
+- Keep collaborator customer association explicit by `CustomerType` + `CustomerRef`.
+- Keep identity creation centralized via `UserManagementService.registerNewUser`.
+- Enforce role mapping by customer type:
+  - `AIR_TRANSPORT_COMPANY -> AIR_TRANSPORT_COMPANY_COLLABORATOR`
+  - `AIR_CONTROL_AREA -> FLIGHT_CONTROL_OPERATOR`
 
 ![Domain Model](./svg/domain-model.svg)
 
-Supporting artifacts to be produced in the next steps:
-- Domain model partial for US061 (`docs/US/us_061/puml/DM.puml`).
-- Domain model source file: [DM.puml](./puml/DM.puml)
-- Realization diagrams (`class-diagram.puml`, `sequence-diagram.puml`).
-- Acceptance tests mapped to US061 criteria.
+Sources:
+- [Domain model partial](./puml/DM.puml)
+- [Class diagram source](./design/class-diagram.puml)
+- [Sequence diagram source](./design/sequence-diagram.puml)
 
 ## 4. Design
 
-The design separates the use case realization from domain concerns:
-- controller/use-case orchestration and authorization checks;
-- service-level validation (customer existence + uniqueness);
-- persistence of collaborator business data;
-- creation of distinct framework user identity for each collaborator.
+The use case is realized with clear layering:
+- `RegisterCustomerCollaboratorController`: auth check + use case entry point.
+- `RegisterCustomerCollaboratorService`: business logic, customer validation, duplicate check, framework user creation.
+- `CustomerCollaboratorRepository`: domain persistence contract.
+- `CustomerCollaboratorRepositoryProvider`: runtime loading of implementation.
+- `H2CustomerCollaboratorRepository`: concrete JDBC/H2 persistence.
 
 ### 4.1 Realization
 
@@ -89,116 +86,123 @@ Direct SVG links:
 - [Class diagram SVG](./svg/class-diagram.svg)
 - [Sequence diagram SVG](./svg/sequence-diagram.svg)
 
-PlantUML sources:
-- [Domain model partial](./puml/DM.puml)
-- [Class diagram source](./design/class-diagram.puml)
-- [Sequence diagram source](./design/sequence-diagram.puml)
-
 ### 4.2 Acceptance Tests
 
-**Test 1:** Verify that a Backoffice Operator can register a collaborator for an existing Air Transport Company.  
-**Refers to Acceptance Criteria:** US061.1, US061.2, US061.3
+**Test 1:** Register collaborator for existing Air Transport Company (US061.1, US061.2, US061.3)
 
 ```java
 @Test
-void registerCollaboratorForAirTransportCompany() {
-    when(customerValidationService.exists(CustomerType.AIR_TRANSPORT_COMPANY, "TAP")).thenReturn(true);
-    when(collaboratorRepository.existsByEmailAndCustomer(
-            "atcc@tap.pt", CustomerType.AIR_TRANSPORT_COMPANY, "TAP")).thenReturn(false);
-    when(collaboratorRepository.save(any(CustomerCollaborator.class)))
-            .thenAnswer(inv -> inv.getArgument(0));
+void registerSavesCollaboratorForAirTransportCompany() {
+    when(repository.existsByEmailAndCustomer("atcc@tap.pt", CustomerType.AIR_TRANSPORT_COMPANY, "TAP"))
+            .thenReturn(false);
+    when(repository.save(any(CustomerCollaborator.class))).thenReturn(expected);
 
-    final CustomerCollaborator result = controller.registerCustomerCollaborator(
-            CustomerType.AIR_TRANSPORT_COMPANY, "TAP", "atcc@tap.pt", "Ana Costa",
-            "+351912345678", "Operations");
+    CustomerCollaborator result = service.registerCustomerCollaborator(
+            CustomerType.AIR_TRANSPORT_COMPANY, "TAP", "atcc@tap.pt",
+            "Ana Costa", "+351912345678", "Operations");
 
-    assertNotNull(result);
-    verify(userManagementService).registerUser("atcc@tap.pt", "Ana Costa", "+351912345678");
+    assertSame(expected, result);
+    verify(customerValidationService).ensureCustomerExists(CustomerType.AIR_TRANSPORT_COMPANY, "TAP");
 }
 ```
 
-**Test 2:** Verify that a Backoffice Operator can register a collaborator for an existing Air Control Area.  
-**Refers to Acceptance Criteria:** US061.1, US061.2, US061.3
+**Test 2:** Register collaborator for existing Air Control Area (US061.1, US061.2, US061.3)
 
 ```java
 @Test
-void registerCollaboratorForAirControlArea() {
-    when(customerValidationService.exists(CustomerType.AIR_CONTROL_AREA, "PT_NORTH")).thenReturn(true);
-    when(collaboratorRepository.existsByEmailAndCustomer(
-            "fco@north.pt", CustomerType.AIR_CONTROL_AREA, "PT_NORTH")).thenReturn(false);
-    when(collaboratorRepository.save(any(CustomerCollaborator.class)))
-            .thenAnswer(inv -> inv.getArgument(0));
+void registerSavesCollaboratorForAirControlArea() {
+    when(repository.existsByEmailAndCustomer("fco@north.pt", CustomerType.AIR_CONTROL_AREA, "PT_NORTH"))
+            .thenReturn(false);
+    when(repository.save(any(CustomerCollaborator.class))).thenAnswer(inv -> inv.getArgument(0));
 
-    final CustomerCollaborator result = controller.registerCustomerCollaborator(
-            CustomerType.AIR_CONTROL_AREA, "PT_NORTH", "fco@north.pt", "Bruno Silva",
-            "+351934567890", "Flight Coordination");
-
-    assertNotNull(result);
+    service.registerCustomerCollaborator(
+            CustomerType.AIR_CONTROL_AREA, "PT_NORTH", "fco@north.pt",
+            "Bruno Silva", "+351934567890", "Coordination");
 }
 ```
 
-**Test 3:** Verify registration is rejected when the target customer does not exist.  
-**Refers to Acceptance Criteria:** US061.4
+**Test 3:** Reject registration when customer does not exist (US061.4)
 
 ```java
 @Test
-void rejectRegistrationWhenCustomerDoesNotExist() {
-    when(customerValidationService.exists(CustomerType.AIR_TRANSPORT_COMPANY, "UNKNOWN")).thenReturn(false);
+void registerRejectsWhenCustomerValidationFails() {
+    doThrow(new IllegalArgumentException("customer not found"))
+            .when(customerValidationService).ensureCustomerExists(CustomerType.AIR_TRANSPORT_COMPANY, "UNKNOWN");
 
-    assertThrows(IllegalArgumentException.class, () -> controller.registerCustomerCollaborator(
-            CustomerType.AIR_TRANSPORT_COMPANY, "UNKNOWN", "x@x.pt", "Name",
-            "+351900000000", "Ops"));
-
-    verify(collaboratorRepository, never()).save(any());
+    assertThrows(IllegalArgumentException.class, () -> service.registerCustomerCollaborator(
+            CustomerType.AIR_TRANSPORT_COMPANY, "UNKNOWN", "x@x.pt",
+            "Ana Costa", "+351900000000", "Ops"));
 }
 ```
 
-**Test 4:** Verify registration is rejected for duplicate collaborator identity in the same customer scope.  
-**Refers to Acceptance Criteria:** US061.3
+**Test 4:** Reject duplicate collaborator for same customer scope (US061.3)
 
 ```java
 @Test
-void rejectDuplicateCollaboratorForCustomer() {
-    when(customerValidationService.exists(CustomerType.AIR_TRANSPORT_COMPANY, "TAP")).thenReturn(true);
-    when(collaboratorRepository.existsByEmailAndCustomer(
-            "atcc@tap.pt", CustomerType.AIR_TRANSPORT_COMPANY, "TAP")).thenReturn(true);
+void registerRejectsDuplicateCollaborator() {
+    when(repository.existsByEmailAndCustomer("atcc@tap.pt", CustomerType.AIR_TRANSPORT_COMPANY, "TAP"))
+            .thenReturn(true);
 
-    assertThrows(IllegalArgumentException.class, () -> controller.registerCustomerCollaborator(
-            CustomerType.AIR_TRANSPORT_COMPANY, "TAP", "atcc@tap.pt", "Ana Costa",
-            "+351912345678", "Operations"));
-
-    verify(userManagementService, never()).registerUser(anyString(), anyString(), anyString());
+    assertThrows(IllegalArgumentException.class, () -> service.registerCustomerCollaborator(
+            CustomerType.AIR_TRANSPORT_COMPANY, "TAP", "atcc@tap.pt",
+            "Ana Costa", "+351912345678", "Operations"));
 }
 ```
 
-**Test 5:** Verify only Backoffice Operator can execute collaborator registration.  
-**Refers to Acceptance Criteria:** US061.1
+**Test 5:** Controller enforces Backoffice role (US061.1)
 
 ```java
 @Test
-void registerCustomerCollaboratorRequiresBackofficeRole() {
+void registerCollaboratorRequiresBackofficeAuthorization() {
     doThrow(new IllegalStateException("forbidden"))
             .when(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.BACKOFFICE_OPERATOR);
 
     assertThrows(IllegalStateException.class, () -> controller.registerCustomerCollaborator(
-            CustomerType.AIR_TRANSPORT_COMPANY, "TAP", "atcc@tap.pt", "Ana Costa",
-            "+351912345678", "Operations"));
+            CustomerType.AIR_TRANSPORT_COMPANY, "TAP", "atcc@tap.pt",
+            "Ana Costa", "+351912345678", "Operations"));
 }
 ```
 
-**Test 6:** Verify bootstrap registration path for initial customer collaborators.  
-**Refers to Acceptance Criteria:** US061.5
+## 5. Implementation
 
-```java
-@Test
-void bootstrapRegistersCustomerCollaborators() {
-    when(customerValidationService.exists(any(), anyString())).thenReturn(true);
-    when(collaboratorRepository.existsByEmailAndCustomer(anyString(), any(), anyString())).thenReturn(false);
-    when(collaboratorRepository.save(any(CustomerCollaborator.class))).thenAnswer(inv -> inv.getArgument(0));
+Implemented files:
 
-    final boolean result = bootstrapper.execute();
+Core domain/application:
+- `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/collaboratormanagement/domain/CustomerType.java`
+- `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/collaboratormanagement/domain/UserEmail.java`
+- `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/collaboratormanagement/domain/PhoneNumber.java`
+- `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/collaboratormanagement/domain/Position.java`
+- `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/collaboratormanagement/domain/CustomerRef.java`
+- `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/collaboratormanagement/domain/CustomerCollaboratorId.java`
+- `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/collaboratormanagement/domain/CustomerCollaborator.java`
+- `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/collaboratormanagement/repositories/CustomerCollaboratorRepository.java`
+- `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/collaboratormanagement/application/CustomerValidationService.java`
+- `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/collaboratormanagement/application/CustomerCollaboratorRepositoryProvider.java`
+- `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/collaboratormanagement/application/RegisterCustomerCollaboratorService.java`
+- `eapli.base/aicontrol.core/src/main/java/eapli/aicontrol/collaboratormanagement/application/RegisterCustomerCollaboratorController.java`
 
-    assertTrue(result);
-    verify(collaboratorRepository, atLeastOnce()).save(any(CustomerCollaborator.class));
-}
+Persistence implementation:
+- `eapli.base/aicontrol.persistence.impl/src/main/java/eapli/aicontrol/persistence/impl/h2/H2CustomerCollaboratorRepository.java`
+
+Tests:
+- `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/collaboratormanagement/domain/CustomerCollaboratorDomainTest.java`
+- `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/collaboratormanagement/application/RegisterCustomerCollaboratorServiceTest.java`
+- `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/collaboratormanagement/application/RegisterCustomerCollaboratorControllerTest.java`
+- `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/collaboratormanagement/application/CustomerCollaboratorRepositoryProviderTest.java`
+- `eapli.base/aicontrol.persistence.impl/src/test/java/eapli/aicontrol/persistence/impl/h2/H2CustomerCollaboratorRepositoryTest.java`
+- `eapli.base/aicontrol.persistence.impl/src/test/java/eapli/aicontrol/persistence/impl/h2/RepositoryProviderIntegrationTest.java`
+
+## 6. Integration / Demonstration
+
+Run from `eapli.base`:
+
+```bash
+mvn -B -pl aicontrol.app.backoffice.console -am verify
 ```
+
+This runs compilation, tests and JaCoCo checks for all required modules.
+
+## 7. Observations
+
+- `CustomerRef` is a modeling identifier/value object for customer identity in this use case, not an enum from requirements text.
+- Provider success-path checks are kept in `aicontrol.persistence.impl` integration tests to preserve `aicontrol.core` architectural independence.
