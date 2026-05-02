@@ -4,40 +4,59 @@
 
 ## 1. Context
 
-*Explain the context for this task. It is the first time the task is assigned to be developed or this tasks was incomplete in a previous sprint and is to be completed in this sprint? Are we fixing some bug?*
+This is the first time this task is being developed. It is assigned to Sprint 2 as a mandatory requirement for teams with 4 or 5 EAPLI students . The goal is to allow the system to record environmental conditions necessary for subsequent flight simulations and plan validations
 
 ### 1.1 List of issues
 
 Analysis:
 
+* Define the attributes required for weather data (e.g., wind speed, direction) based on simulation needs.
+* Identify the connection between the Weather Person and the Air Control Area.
+
 Design:
+
+* Design the WeatherData Aggregate.
+* Ensure the persistence layer supports both "in memory" and RDBMS.
 
 Implement:
 
+* Create the WeatherData domain entity and repository.
+* Implement the service/controller to handle the registration logic.
+
 Test:
+
+* Develop unit tests for the WeatherData entity and its invariants.
+* Ensure 90% code coverage for the domain and controller packages.
 
 
 ## 2. Requirements
 
-*In this section you should present the functionality that is being developed, how do you understand it, as well as possible correlations to other requirements (i.e., dependencies). You should also add acceptance criteria.*
+**US 041** As a Weather Person, I want to register weather data in the system for a specific air control area.
 
-*Example*
-
-**US G101** As {Ator} I Want...
 
 **Acceptance Criteria:**
 
-- US666.1 The system should...Blá Blá Blá ...
-
-- US666.2. Blá Blá Blá ...
+* **US041.1:** The data must be associated with a valid and previously registered Air Control Area.
+* **US041.2:** Only users with the Weather Person role are authorized to register this data.
+* **US041.3:** If remote access is used, the interaction must be via a specific TCP-based network client.
+* **US041.4:** Authentication and authorization must be strictly enforced before the registration is processed.
 
 **Dependencies/References:**
 
-*Regarding this requirement we understand that it relates to...*
+* **US050** (Register an air control area): This US is a direct dependency because weather data must be linked to an existing area.
+* **US031** (Register users): Necessary to have a user with the "Weather Person" role in the system.
+* This requirement relates to the Weather Service module of the AISafe system.
 
 ## 3. Analysis
 
-*In this section, the team should report the study/analysis/comparison that was done in order to take the best design decisions for the requirement. This section should also include supporting diagrams/artifacts (such as domain model; use case diagrams, etc.),*
+The analysis of this requirement focuses on the WeatherData Aggregate as defined in the domain model. The system must capture data that will later be used to calculate air drag, lift, and wind impact on flight segments.
+
+**Key Domain Concepts:**
+
+* **WeatherData (Aggregate Root):** The central entity that stores the registered atmospheric conditions.
+* **Air Control Area:** The geographical context for which the weather data is relevant.
+* **Weather Person:** The specific actor (specialization of User) responsible for the input.
+* **Domain Model Snippet (Weather Data):** According to the sources, the WeatherData entity maintains a "many-to-one" relationship with the AirControlArea and is registered by a WeatherPerson.
 
 ## 4. Design
 
@@ -45,7 +64,14 @@ Test:
 
 ### 4.1. Realization
 
-![a class diagram](class-diagram-01.svg "A Class Diagram")
+### 4.1. Realization
+
+Direct links:
+- [Domain model SVG](./analysis/svg/US041-DM.svg)
+
+PlantUML sources:
+- [Domain model source](./analysis/puml/US041-DM.puml)
+
 
 
 ### 4.2. Acceptance Tests

@@ -88,7 +88,7 @@ Direct links:
 - [Sequence diagram SVG](./design/svg/US031-SD.svg)
 
 PlantUML sources:
-- [Domain model source](./analysis/svg/US031-DM.puml)
+- [Domain model source](./analysis/puml/US031-DM.puml)
 - [Class diagram source](./design/puml/US031-CD.puml)
 - [Sequence diagram source](./design/puml/US031-SD.puml)
 
