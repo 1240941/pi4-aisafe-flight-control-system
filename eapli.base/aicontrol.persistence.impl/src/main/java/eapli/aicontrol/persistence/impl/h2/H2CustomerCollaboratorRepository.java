@@ -82,4 +82,23 @@ public class H2CustomerCollaboratorRepository implements CustomerCollaboratorRep
             throw new IllegalStateException("Unable to save CUSTOMER_COLLABORATOR in H2", ex);
         }
     }
+
+    @Override
+    public void deleteByEmailAndCustomer(final String email, final CustomerType customerType, final String customerRef) {
+        final String sql = """
+                delete from CUSTOMER_COLLABORATOR
+                where lower(user_email) = lower(?)
+                and customer_type = ?
+                and lower(customer_ref) = lower(?)
+                """;
+        try (Connection conn = connection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, email.trim());
+            ps.setString(2, customerType.name());
+            ps.setString(3, customerRef.trim());
+            ps.executeUpdate();
+        } catch (final SQLException ex) {
+            throw new IllegalStateException("Unable to delete CUSTOMER_COLLABORATOR in H2", ex);
+        }
+    }
 }

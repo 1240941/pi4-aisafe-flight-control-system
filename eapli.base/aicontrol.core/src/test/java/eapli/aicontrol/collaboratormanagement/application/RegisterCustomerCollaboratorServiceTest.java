@@ -15,6 +15,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -118,5 +119,26 @@ class RegisterCustomerCollaboratorServiceTest {
         assertThrows(IllegalArgumentException.class, () -> service.registerCustomerCollaborator(
                 CustomerType.AIR_TRANSPORT_COMPANY, "TAP", "invalid-email", "Ana Costa",
                 "+351912345678", "Operations"));
+    }
+
+    @Test
+    void registerRollsBackCollaboratorWhenUserCreationFails() {
+        final CustomerCollaboratorRepository repository = mock(CustomerCollaboratorRepository.class);
+        final CustomerValidationService customerValidationService = mock(CustomerValidationService.class);
+        final UserManagementService userManagementService = mock(UserManagementService.class);
+        final RegisterCustomerCollaboratorService service = new RegisterCustomerCollaboratorService(
+                repository, customerValidationService, userManagementService);
+
+        when(repository.existsByEmailAndCustomer("atcc@tap.pt", CustomerType.AIR_TRANSPORT_COMPANY, "TAP"))
+                .thenReturn(false);
+        when(repository.save(any(CustomerCollaborator.class))).thenAnswer(inv -> inv.getArgument(0));
+        doThrow(new IllegalStateException("user registration failed")).when(userManagementService).registerNewUser(
+                any(), any(), any(), any(), any(), anySet(), any());
+
+        assertThrows(IllegalStateException.class, () -> service.registerCustomerCollaborator(
+                CustomerType.AIR_TRANSPORT_COMPANY, "TAP", "atcc@tap.pt", "Ana Costa",
+                "+351912345678", "Operations"));
+
+        verify(repository).deleteByEmailAndCustomer("atcc@tap.pt", CustomerType.AIR_TRANSPORT_COMPANY, "TAP");
     }
 }

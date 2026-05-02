@@ -1,7 +1,13 @@
 package eapli.aicontrol.persistence.impl.jpa;
 
 import eapli.aicontrol.Application;
+import eapli.aicontrol.collaboratormanagement.repositories.CustomerCollaboratorRepository;
+import eapli.aicontrol.enginemodelmanagement.repositories.EngineModelRepository;
 import eapli.aicontrol.infrastructure.persistence.RepositoryFactory;
+import eapli.aicontrol.persistence.impl.h2.H2CustomerCollaboratorRepository;
+import eapli.aicontrol.persistence.impl.h2.H2DomainUserRepository;
+import eapli.aicontrol.persistence.impl.h2.H2EngineModelRepository;
+import eapli.aicontrol.usermanagement.repositories.DomainUserRepository;
 import eapli.framework.domain.repositories.TransactionalContext;
 import eapli.framework.infrastructure.authz.domain.repositories.UserRepository;
 import eapli.framework.infrastructure.authz.repositories.impl.jpa.JpaAutoTxUserRepository;
@@ -23,5 +29,17 @@ public class JpaRepositoryFactory implements RepositoryFactory {
     public TransactionalContext newTransactionalContext() {
         return JpaAutoTxRepository.buildTransactionalContext(Application.settings().getPersistenceUnitName(),
                 Application.settings().getExtendedPersistenceProperties());
+    }
+
+    public EngineModelRepository engineModels() {
+        return new H2EngineModelRepository();
+    }
+
+    public CustomerCollaboratorRepository customerCollaborators() {
+        return new H2CustomerCollaboratorRepository();
+    }
+
+    public DomainUserRepository domainUsers() {
+        return new H2DomainUserRepository();
     }
 }

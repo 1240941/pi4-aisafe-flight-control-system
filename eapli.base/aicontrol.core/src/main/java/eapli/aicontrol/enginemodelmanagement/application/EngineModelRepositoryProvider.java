@@ -1,19 +1,21 @@
 package eapli.aicontrol.enginemodelmanagement.application;
 
+import eapli.aicontrol.infrastructure.persistence.PersistenceContext;
 import eapli.aicontrol.enginemodelmanagement.repositories.EngineModelRepository;
 
-public final class EngineModelRepositoryProvider {
-    private static final String DEFAULT_IMPL = "eapli.aicontrol.persistence.impl.h2.H2EngineModelRepository";
+import java.lang.reflect.Method;
 
+public final class EngineModelRepositoryProvider {
     private EngineModelRepositoryProvider() {
     }
 
     public static EngineModelRepository get() {
         try {
-            final Object instance = Class.forName(DEFAULT_IMPL).getDeclaredConstructor().newInstance();
-            return (EngineModelRepository) instance;
+            final Object factory = PersistenceContext.repositories();
+            final Method method = factory.getClass().getMethod("engineModels");
+            return (EngineModelRepository) method.invoke(factory);
         } catch (final Exception ex) {
-            throw new IllegalStateException("Unable to load engine model repository implementation: " + DEFAULT_IMPL, ex);
+            throw new IllegalStateException("Unable to load engine model repository from configured RepositoryFactory", ex);
         }
     }
 }

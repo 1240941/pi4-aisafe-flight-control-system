@@ -15,9 +15,7 @@ public class RegisterCustomerCollaboratorController {
     private final RegisterCustomerCollaboratorService service;
 
     public RegisterCustomerCollaboratorController() {
-        this(CustomerCollaboratorRepositoryProvider.get(), AuthzRegistry.userService(), (customerType, customerRef) -> {
-            throw new UnsupportedOperationException("CustomerValidationService implementation not configured");
-        });
+        this(CustomerCollaboratorRepositoryProvider.get(), AuthzRegistry.userService(), new DefaultCustomerValidationService());
     }
 
     RegisterCustomerCollaboratorController(final CustomerCollaboratorRepository repository,

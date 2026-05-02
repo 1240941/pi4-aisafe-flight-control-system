@@ -1,7 +1,10 @@
 package eapli.aicontrol.usermanagement.repositories;
 
+import eapli.aicontrol.infrastructure.persistence.PersistenceContext;
+
+import java.lang.reflect.Method;
+
 public class DomainUserRepositoryProvider {
-    private static final String DEFAULT_IMPL = "eapli.aicontrol.persistence.impl.h2.H2DomainUserRepository";
     private static DomainUserRepository instance;
 
     private DomainUserRepositoryProvider() {
@@ -10,9 +13,11 @@ public class DomainUserRepositoryProvider {
     public static synchronized DomainUserRepository get() {
         if (instance == null) {
             try {
-                instance = (DomainUserRepository) Class.forName(DEFAULT_IMPL).getDeclaredConstructor().newInstance();
+                final Object factory = PersistenceContext.repositories();
+                final Method method = factory.getClass().getMethod("domainUsers");
+                instance = (DomainUserRepository) method.invoke(factory);
             } catch (final Exception ex) {
-                throw new IllegalStateException("Unable to load repository: " + DEFAULT_IMPL, ex);
+                throw new IllegalStateException("Unable to load domain user repository from configured RepositoryFactory", ex);
             }
         }
         return instance;

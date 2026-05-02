@@ -24,8 +24,16 @@ public class RegisterCustomerCollaboratorService {
         customerValidationService.ensureCustomerExists(customerType, customerRef);
         if (repository.existsByEmailAndCustomer(email, customerType, customerRef)) throw new IllegalArgumentException("Collaborator already exists for this customer");
         final String[] nameParts = splitName(fullName);
-        userManagementService.registerNewUser(usernameFromEmail(email), DEFAULT_PASSWORD, nameParts[0], nameParts[1], email, Set.of(resolveRole(customerType)), CurrentTimeCalendars.now());
-        return repository.save(new CustomerCollaborator(email, phoneNumber, customerType, customerRef, position));
+        final String username = usernameFromEmail(email);
+        final CustomerCollaborator collaborator = new CustomerCollaborator(email, phoneNumber, customerType, customerRef, position);
+        final CustomerCollaborator savedCollaborator = repository.save(collaborator);
+        try {
+            userManagementService.registerNewUser(username, DEFAULT_PASSWORD, nameParts[0], nameParts[1], email, Set.of(resolveRole(customerType)), CurrentTimeCalendars.now());
+            return savedCollaborator;
+        } catch (final RuntimeException ex) {
+            repository.deleteByEmailAndCustomer(email, customerType, customerRef);
+            throw new IllegalStateException("Unable to register system user for collaborator", ex);
+        }
     }
     private static String usernameFromEmail(final String email) {
         if (email == null || email.trim().isEmpty()) throw new IllegalArgumentException("email must not be blank");
