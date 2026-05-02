@@ -7,7 +7,7 @@ import java.io.Serializable;
 import java.util.Objects;
 
 @Embeddable
-public final class FuelType implements Serializable {
+public class FuelType implements Serializable {
     @Column(name = "fuel")
     private String value;
 

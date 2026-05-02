@@ -7,7 +7,7 @@ import java.io.Serializable;
 import java.util.Objects;
 
 @Embeddable
-public final class EngineModelName implements Serializable {
+public class EngineModelName implements Serializable {
     @Column(name = "model_name")
     private String value;
 

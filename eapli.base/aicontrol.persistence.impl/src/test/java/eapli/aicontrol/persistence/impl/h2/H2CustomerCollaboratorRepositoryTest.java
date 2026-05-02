@@ -17,6 +17,8 @@ class H2CustomerCollaboratorRepositoryTest {
     private static final String JDBC_USER = "sa";
     private static final String JDBC_PASSWORD = "";
 
+    private final H2CustomerCollaboratorRepository repository = new H2CustomerCollaboratorRepository();
+
     @BeforeEach
     void cleanupTable() throws Exception {
         try (Connection conn = DriverManager.getConnection(JDBC_URL, JDBC_USER, JDBC_PASSWORD);
@@ -27,22 +29,20 @@ class H2CustomerCollaboratorRepositoryTest {
 
     @Test
     void saveAndExistsWorkForAtcCollaborator() {
-        final H2CustomerCollaboratorRepository repo = new H2CustomerCollaboratorRepository();
         final CustomerCollaborator collaborator = new CustomerCollaborator(
                 "repo.atcc@tap.pt", "+351910000001", CustomerType.AIR_TRANSPORT_COMPANY, "TAP", "Ops");
 
-        repo.save(collaborator);
+        repository.save(collaborator);
 
-        assertTrue(repo.existsByEmailAndCustomer("repo.atcc@tap.pt", CustomerType.AIR_TRANSPORT_COMPANY, "TAP"));
+        assertTrue(repository.existsByEmailAndCustomer("repo.atcc@tap.pt", CustomerType.AIR_TRANSPORT_COMPANY, "TAP"));
     }
 
     @Test
     void duplicateInsertThrowsIllegalStateException() {
-        final H2CustomerCollaboratorRepository repo = new H2CustomerCollaboratorRepository();
         final CustomerCollaborator collaborator = new CustomerCollaborator(
                 "repo.dup@tap.pt", "+351910000002", CustomerType.AIR_TRANSPORT_COMPANY, "TAP", "Ops");
 
-        repo.save(collaborator);
-        assertThrows(IllegalStateException.class, () -> repo.save(collaborator));
+        repository.save(collaborator);
+        assertThrows(IllegalStateException.class, () -> repository.save(collaborator));
     }
 }

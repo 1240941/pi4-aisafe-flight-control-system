@@ -7,7 +7,7 @@ import java.io.Serializable;
 import java.util.Objects;
 
 @Embeddable
-public final class Power implements Serializable {
+public class Power implements Serializable {
     @Column(name = "power")
     private double value;
 
