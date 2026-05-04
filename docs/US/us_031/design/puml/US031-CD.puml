@@ -1,6 +1,4 @@
 @startuml
-skinparam style strictuml
-skinparam linetype ortho
 hide empty members
 
 title Class Diagram (CD) - US031: Register Backoffice User

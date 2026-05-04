@@ -1,0 +1,101 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+autonumber
+
+title Sequence Diagram (SD) - Create Aircraft Model
+
+actor "Backoffice Operator" as BOP
+participant ":RegisterAircraftModelUI" as UI
+participant ":RegisterAircraftModelController" as Ctrl
+participant ":AuthorizationService" as Authz
+participant ":RegisterAircraftModelService" as Svc
+participant ":AircraftModelRepository" as ModelRepo
+participant ":EngineModelRepository" as EngineRepo
+participant "aircraftModel:AircraftModel" as AM
+
+activate BOP
+BOP -> UI : start flow register aircraft model
+activate UI
+UI --> BOP : prompt for name, manufacturerName, type,\nseats, fuelCap, range, oew, mtow, mlw,\nlift, drag, wing, ceiling, speed,\ncertified engines (each: engine name + engine manufacturer)
+BOP -> UI : submit data
+
+UI -> Ctrl : registerAircraftModel(name, manufacturerName, type,\nseats, fuelCap, range, oew, mtow, mlw,\nlift, drag, wing, ceiling, speed,\ncertifiedEngineNames)
+activate Ctrl
+
+    Ctrl -> Authz : ensureAuthenticatedUserHasAnyOf(BACKOFFICE_OPERATOR)
+    activate Authz
+    Authz --> Ctrl : ok / throws
+    deactivate Authz
+
+    alt not authorized (NFR09)
+        Ctrl --> UI : displayError("forbidden")
+        UI --> BOP : operation denied
+    else authorized
+        Ctrl -> Svc : registerAircraftModel(name, manufacturerName, type,\nseats, fuelCap, range, oew, mtow, mlw,\nlift, drag, wing, ceiling, speed,\ncertifiedEngineNames)
+        activate Svc
+
+        Svc -> ModelRepo : findByNameAndManufacturer(name, manufacturerName)
+        activate ModelRepo
+        ModelRepo --> Svc : Optional<AircraftModel>
+        deactivate ModelRepo
+
+        alt duplicate aircraft found
+            Svc --> Ctrl : error (duplicate)
+            Ctrl --> UI : displayError("Aircraft model already exists")
+            UI --> BOP : failure
+        else unique aircraft key
+            note over Svc
+                Service orchestration:
+                - check duplicate aircraft model key.
+                - fetch engine models from repository.
+                Domain invariants (AircraftModel / CertifiedEngineNames):
+                - at least one certified engine.
+                - certified names structure is valid.
+            end note
+
+            loop for each certified engine (engineName, engineManufacturer)
+                Svc -> EngineRepo : findByNameAndManufacturer(engineName, engineManufacturer)
+                activate EngineRepo
+                EngineRepo --> Svc : Optional<EngineModel>
+                deactivate EngineRepo
+            end
+
+            alt missing engines or unknown engine reference
+                Svc --> Ctrl : error (invalid certified engines)
+                Ctrl --> UI : displayError("Invalid or missing certified engine model(s)")
+                UI --> BOP : failure
+            else all engine models loaded
+                Svc -> Svc : assertSameEngineTypeForAllLoadedEngines(engineModels)
+
+                Svc -> AM** : new(name, manufacturerName, type,\nmaxPassengerSeats, fuelTankCapacity, range,\noperatingEmptyWeight, maxTakeoffWeight, maxLandingWeight,\nliftCoefficient, dragCoefficient, wingArea,\nserviceCeiling, cruiseSpeed, certifiedEngineNames)
+                activate AM
+                    note over AM
+                        **Aggregate invariants (domain)**
+                        - (AircraftModelName, ManufacturerName) consistency.
+                        - CertifiedEngineNames non-empty and well-formed.
+                        - Flight/weight/aero VOs within valid ranges.
+                    end note
+                    AM -> AM : validate()
+                    AM --> Svc : aircraftModelInstance
+                deactivate AM
+
+                Svc -> ModelRepo : save(aircraftModelInstance)
+                activate ModelRepo
+                ModelRepo --> Svc : savedAircraftModel
+                deactivate ModelRepo
+
+                Svc --> Ctrl : savedAircraftModel
+                Ctrl --> UI : displaySuccess
+                UI --> BOP : success
+            end
+        end
+
+        deactivate Svc
+    end
+
+deactivate Ctrl
+deactivate UI
+
+deactivate BOP
+@enduml
