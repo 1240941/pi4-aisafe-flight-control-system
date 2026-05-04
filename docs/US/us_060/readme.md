@@ -1,85 +1,87 @@
 # US 060
 
-*This is an example template*
-
 ## 1. Context
 
-*Explain the context for this task. It is the first time the task is assigned to be developed or this tasks was incomplete in a previous sprint and is to be completed in this sprint? Are we fixing some bug?*
+US060 introduces air transport company registration for the Backoffice Operator.
+Each registered company is represented by an aggregate with a **company name** that must remain unique across the system.
 
 ### 1.1 List of issues
 
 Analysis:
+- Identify the aggregate root and attributes required to register an air transport company.
+- Define uniqueness rules for the company name.
 
 Design:
+- Model `AirTransportCompany` and the uniqueness invariant for `companyName`.
+- Define repository, service, and controller interactions for registration.
 
 Implement:
+- Add controller, service, domain, and repository contracts for US060.
+- Enforce uniqueness before persistence (repository lookup or equivalent).
+- Support H2 persistence, backoffice console flow, and optional bootstrap data.
 
 Test:
 
 
 ## 2. Requirements
 
-*In this section you should present the functionality that is being developed, how do you understand it, as well as possible correlations to other requirements (i.e., dependencies). You should also add acceptance criteria.*
+**US060** As a Backoffice Operator, I want to register an air transport company.
 
-*Example*
-
-**US G101** As {Ator} I Want...
+Additional clarifications:
+- This user story focuses on **company name uniqueness** as the stated acceptance criterion.
+- Other identifiers (for example IATA/ICAO codes) are **not** required by US060; historical artefacts such as `docs/US/us_011` may describe broader models but are out of scope unless explicitly extended.
 
 **Acceptance Criteria:**
-
-- US666.1 The system should...Blá Blá Blá ...
-
-- US666.2. Blá Blá Blá ...
-
-**Dependencies/References:**
-
-*Regarding this requirement we understand that it relates to...*
+- US060.1 The company name must be unique.
 
 ## 3. Analysis
 
-*In this section, the team should report the study/analysis/comparison that was done in order to take the best design decisions for the requirement. This section should also include supporting diagrams/artifacts (such as domain model; use case diagrams, etc.),*
+The **Air Transport Company** aggregate is rooted at `AirTransportCompany`. The uniqueness rule in US060.1 applies to the business name, modeled as **`AirTransportCompanyName`** (globally unique `name`). In line with **US010**, the root also composes **`CountryIsoCode`** for the company’s country—the **`Country`** aggregate is the canonical definition of that ISO code elsewhere in the model.
+
+Main analysis decisions:
+- Enforce global uniqueness of the company name before `save` (fail-fast if the name already exists).
+- Keep registration orchestration in the application layer (controller → service → repository) consistent with other backoffice registration use cases.
+- **Acceptance vs model:** US060.1 only *requires* demonstrating **name uniqueness**; including **country** in the registration flow and in the diagram matches the product’s `AirTransportCompany` structure (US010) and supports later use cases (e.g. US061) that reference a company. IATA/ICAO and other attributes remain out of scope for US060 unless extended.
+
+![Domain Model](svg\DM.svg)
+
+Sources:
+- [Domain model](./analysis/DM.puml)
+- [Class diagram source](./design/class-diagram.puml)
+- [Sequence diagram source](./design/sequence-diagram.puml)
+
+*(Optional: add rendered SVGs under `./svg/` and embed them here, following the US061 pattern.)*
 
 ## 4. Design
 
-*In this sections, the team should present the solution design that was adopted to solve the requirement. This should include, at least, a diagram of the realization of the functionality (e.g., sequence diagram) and the specification of the main tests used to validade the functionality. A class diagram may be useful to describe the classes involved.*
+The use case is realized with clear layering:
+- `RegisterAirTransportCompanyController`: backoffice entry point (delegates to the service).
+- `RegisterAirTransportCompanyService`: validation flow, `existsByCompanyName`, entity construction, persistence.
+- `AirTransportCompanyRepository`: domain persistence contract (`existsByCompanyName`, `save`).
+- Concrete H2 (or other) implementation lives in the persistence module, wired like other repositories in this codebase.
 
-### 4.1. Realization
+### 4.1 Realization
 
-![a class diagram](class-diagram-01.svg "A Class Diagram")
+![Class Diagram](svg\class-diagram.svg)
+![Sequence Diagram](svg\sequence-diagram.svg)
 
+Sources:
+- [Class diagram source](./design/class-diagram.puml)
+- [Sequence diagram source](./design/sequence-diagram.puml)
 
-### 4.2. Acceptance Tests
+### 4.2 Acceptance Tests
 
-Include here the main tests used to validate the functionality. Focus on how they relate to the acceptance criteria. May be automated or manual tests.
-
-**Test 1:** *Verifies that it is not possible to ...*
-
-**Refers to Acceptance Criteria:** US666.1
-
-
-```
-@Test(expected = IllegalArgumentException.class)
-public void ensureXxxxYyyy() {
-	...
-}
-````
+*Include here the main tests used to validate the functionality. Focus on how they relate to the acceptance criteria. These may be automated or manual tests.*
 
 ## 5. Implementation
 
-*In this section the team should present, if necessary, some evidencies that the implementation is according to the design. It should also describe and explain other important artifacts necessary to fully understand the implementation like, for instance, configuration files.*
+*In this section, present—if needed—evidence that the implementation matches the design, and describe any other important artifacts (for example configuration files). It is also good practice to list the main commits related to this user story.*
 
-*It is also a best practice to include a listing (with a brief summary) of the major commits regarding this requirement.*
+## 6. Integration / Demonstration
 
-## 6. Integration/Demonstration
-
-*In this section the team should describe the efforts realized in order to integrate this functionality with the other parts/components of the system*
-
-*It is also important to explain any scripts or instructions required to execute an demonstrate this functionality*
+*Describe how this functionality is integrated with the rest of the system, and provide scripts or instructions to run and demonstrate it.*
 
 ## 7. Observations
 
-*This section should be used to include any content that does not fit any of the previous sections.*
-
-*The team should present here, for instance, a critical prespective on the developed work including the analysis of alternative solutioons or related works*
-
-*The team should include in this section statements/references regarding third party works that were used in the development this work.*
+- Design diagrams use **proposed** package naming (`airtransportcompanymanagement`); align names with the final package layout in the repository when implementing.
+- After generating PlantUML to SVG, consider mirroring US061 by placing previews under `docs/US/us_060/svg/` and embedding them in sections 3 and 4.
