@@ -71,7 +71,25 @@ Sources:
 
 ### 4.2 Acceptance Tests
 
-*Include here the main tests used to validate the functionality. Focus on how they relate to the acceptance criteria. These may be automated or manual tests.*
+**Test 1:** Reject duplicate company name registration.
+
+**Refers to Acceptance Criteria:** US060.1
+
+```java
+@Test
+void registerRejectsDuplicateCompanyName() {
+    final AirTransportCompanyRepository repository = mock(AirTransportCompanyRepository.class);
+    final RegisterAirTransportCompanyService service = new RegisterAirTransportCompanyService(repository);
+
+    when(repository.existsByCompanyName("SkyLines")).thenReturn(true);
+
+    assertThrows(IllegalArgumentException.class,
+            () -> service.registerAirTransportCompany("SkyLines", "PT"));
+    verify(repository, never()).save(any());
+}
+```
+
+**Source:** `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/airtransportcompanymanagement/application/RegisterAirTransportCompanyServiceTest.java`
 
 ## 5. Implementation
 

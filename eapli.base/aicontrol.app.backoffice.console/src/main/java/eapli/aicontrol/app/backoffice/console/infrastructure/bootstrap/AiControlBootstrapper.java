@@ -13,6 +13,7 @@ public class AiControlBootstrapper {
     private final UserRepository userRepository = PersistenceContext.repositories().users();
     private final EngineModelBootstrapper engineModelBootstrapper = new EngineModelBootstrapper();
     private final AirportBootstrapper airportBootstrapper = new AirportBootstrapper();
+    private final AirTransportCompanyBootstrapper airTransportCompanyBootstrapper = new AirTransportCompanyBootstrapper();
     private final UserBootstrapper userBootstrapper = new UserBootstrapper();
 
     public void execute() {
@@ -22,6 +23,7 @@ public class AiControlBootstrapper {
                 AiControlRoles.BACKOFFICE_OPERATOR);
         engineModelBootstrapper.execute();
         airportBootstrapper.execute();
+        airTransportCompanyBootstrapper.execute();
         userBootstrapper.execute();
     }
 

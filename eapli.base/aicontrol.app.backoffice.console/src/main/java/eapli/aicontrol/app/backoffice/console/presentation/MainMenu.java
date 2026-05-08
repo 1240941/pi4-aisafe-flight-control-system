@@ -2,6 +2,7 @@ package eapli.aicontrol.app.backoffice.console.presentation;
 
 import eapli.aicontrol.app.backoffice.console.presentation.authz.ListUsersUI;
 import eapli.aicontrol.app.backoffice.console.presentation.usermanagement.RegisterUserUI;
+import eapli.aicontrol.app.backoffice.console.presentation.airtransportcompany.RegisterAirTransportCompanyUI;
 import eapli.aicontrol.app.backoffice.console.presentation.airport.RegisterAirportUI;
 import eapli.aicontrol.app.backoffice.console.presentation.enginemodel.RegisterEngineModelUI;
 import eapli.framework.actions.Actions;
@@ -17,6 +18,7 @@ public class MainMenu extends AbstractUI {
     private static final int USERS_MENU_OPTION = 1;
     private static final int ENGINE_MODELS_MENU_OPTION = 2;
     private static final int AIRPORTS_MENU_OPTION = 3;
+    private static final int AIR_TRANSPORT_COMPANIES_MENU_OPTION = 4;
 
     @Override
     protected boolean doShow() {
@@ -36,6 +38,11 @@ public class MainMenu extends AbstractUI {
         airportsMenu.addItem(1, "Register airport", new RegisterAirportUI()::show);
         airportsMenu.addItem(0, "Return", Actions.SUCCESS);
         menu.addSubMenu(AIRPORTS_MENU_OPTION, airportsMenu);
+
+        final Menu companiesMenu = new Menu("Air Transport Companies >");
+        companiesMenu.addItem(1, "Register air transport company", new RegisterAirTransportCompanyUI()::show);
+        companiesMenu.addItem(0, "Return", Actions.SUCCESS);
+        menu.addSubMenu(AIR_TRANSPORT_COMPANIES_MENU_OPTION, companiesMenu);
         menu.addItem(EXIT_OPTION, "Exit", new ExitWithMessageAction("Bye"));
 
         final MenuRenderer renderer = new VerticalMenuRenderer(menu, MenuItemRenderer.DEFAULT);
