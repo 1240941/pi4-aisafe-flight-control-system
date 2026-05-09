@@ -1,0 +1,72 @@
+@startuml class-diagram
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+
+title US071 — Decommission aircraft (design sketch; names may differ in code)
+
+package "eapli.aicontrol.aircraftmanagement.application" {
+    class DecommissionAircraftController {
+        - authz: AuthorizationService
+        - service: DecommissionAircraftService
+        + decommissionForCollaboratorCompany(registration: String): void
+    }
+
+    class DecommissionAircraftService {
+        - aircraftRepository: AircraftRepository
+        - flightRepository: FlightRepository
+        + decommission(registration: String, companyName: String): void
+    }
+}
+
+package "eapli.aicontrol.aircraftmanagement.domain" {
+    class Aircraft {
+        + operationalStatus(): OperationalStatus
+        + decommission(): void
+    }
+
+    enum OperationalStatus {
+        ACTIVE
+        MAINTENANCE
+        RETIRED
+    }
+
+    class AiControlRoles {
+        + AIR_TRANSPORT_COMPANY_COLLABORATOR: Role
+    }
+
+    Aircraft --> OperationalStatus
+}
+
+package "eapli.aicontrol.aircraftmanagement.repositories" {
+    interface AircraftRepository {
+        + findByRegistrationAndCompany(registration: String, companyName: String): Optional<Aircraft>
+        + save(aircraft: Aircraft): Aircraft
+    }
+
+    interface FlightRepository {
+        + hasPendingFlightsFor(registration: String, companyName: String): boolean
+    }
+}
+
+package "eapli.framework.infrastructure.authz.application" {
+    interface AuthorizationService
+}
+
+DecommissionAircraftController --> AuthorizationService
+DecommissionAircraftController --> DecommissionAircraftService
+DecommissionAircraftController ..> AiControlRoles : role check
+
+DecommissionAircraftService --> AircraftRepository
+DecommissionAircraftService --> FlightRepository
+DecommissionAircraftService --> Aircraft : loads / persists
+
+note bottom of DecommissionAircraftService
+  Preconditions enforced in order:
+  1) collaborator company scope (from session/context)
+  2) aircraft belongs to that company
+  3) **no pending flights** for that registration
+  4) **decommission()** sets **RETIRED** (idempotent if already RETIRED — team decision)
+end note
+
+@enduml

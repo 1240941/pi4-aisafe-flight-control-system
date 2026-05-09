@@ -1,0 +1,53 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+left to right direction
+title Domain Model - US071 Decommission aircraft (fleet)
+
+package "Authorization Context" {
+    class AiControlRoles {
+        + AIR_TRANSPORT_COMPANY_COLLABORATOR: Role
+    }
+}
+
+package "Aircraft Aggregate" <<Aggregate>> {
+    enum OperationalStatus {
+        ACTIVE
+        MAINTENANCE
+        RETIRED
+    }
+
+    class Aircraft <<Aggregate Root>> {
+        + operationalStatus: OperationalStatus
+        + decommission(): void
+    }
+
+    class AircraftRegistration <<Value Object>> {
+        + registration: String <<unique>>
+    }
+
+    class AirTransportCompanyName <<Value Object>> {
+        + name: String
+    }
+
+    Aircraft *-- "1" OperationalStatus
+    Aircraft *-- "1" AircraftRegistration : identity
+    Aircraft *-- "1" AirTransportCompanyName : fleet owner
+}
+
+package "Flight Aggregate (cross-aggregate rule)" <<Aggregate>> {
+    class Flight <<Aggregate Root>> {
+    }
+
+    note bottom of Flight
+        **Cross-rule only:** queries match **Flight** instances by the same
+        **aircraft registration** (and **company**) as the **Aircraft** aggregate root.
+        **Pending** = not completed/cancelled per Flight lifecycle (US010 / team refinement).
+        Decommission is **rejected** while any pending flight exists.
+    end note
+}
+
+Aircraft .. Flight : matched by\nregistration + company scope\n(no aggregate reference)
+
+@enduml
