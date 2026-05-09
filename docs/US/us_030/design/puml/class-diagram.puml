@@ -1,5 +1,7 @@
-@startuml Class Diagram US030
-
+@startuml class-diagram
+title Class Diagram US030
+' strictuml + ortho can break SVG export in some PlantUML versions
+hide empty members
 
 package "eapli.aicontrol.usermanagement.domain" {
     class AiControlPasswordPolicy {
@@ -25,6 +27,10 @@ package "eapli.aicontrol.usermanagement.application" {
         - authz: AuthorizationService
         + executeProtectedOperation(): void
     }
+
+    class ProtectedApplicationService {
+        + execute(): void
+    }
 }
 
 package "eapli.aicontrol.infrastructure.authz" {
@@ -38,6 +44,43 @@ package "eapli.aicontrol.infrastructure.authz" {
     }
 }
 
+package "eapli.framework.infrastructure.authz.application" {
+    class AuthzRegistry {
+        + configure(...): void
+        + authorizationService(): AuthorizationService
+        + authenticationService(): Authenticator
+        + userService(): UserManagementService
+    }
+
+    interface AuthorizationService {
+        + ensureAuthenticatedUserHasAnyOf(roles: Role...): void
+    }
+
+    interface Authenticator {
+        + authenticate(username: String, password: String, onlyWithThis: Role): Optional
+    }
+
+    interface UserManagementService
+}
+
+package "eapli.framework.infrastructure.authz.domain.model" {
+    class SystemUser {
+        + username(): Username
+        + email(): EmailAddress
+        + name(): Name
+        + isActive(): boolean
+    }
+
+    class "Username\n<<VO @Embeddable>>" as Username
+    class "EmailAddress\n<<VO @Embeddable>>" as EmailAddress
+    class "Name\n<<VO @Embeddable>>" as Name
+    class Role
+
+    SystemUser *-- "1" Username
+    SystemUser *-- "1" EmailAddress
+    SystemUser *-- "1" Name
+}
+
 package "eapli.aicontrol.app.backoffice.console.presentation.authz" {
     class LoginUI {
         - onlyWithThis: Role
@@ -49,15 +92,23 @@ package "eapli.aicontrol.app.backoffice.console.presentation.authz" {
 package "eapli.aicontrol.app.backoffice.console" {
     class AiControlBackoffice {
         + main(args: String[]): void
-        + doMain(args: String[]): void
     }
 }
 
 UserBuilderHelper ..> AiControlPasswordPolicy : configures builder with
 ProtectedOperationController ..> AiControlRoles : role checks
+ProtectedOperationController --> AuthorizationService : uses
+ProtectedOperationController --> ProtectedApplicationService : delegates
 AuthenticationCredentialHandler ..|> CredentialHandler
+AuthenticationCredentialHandler --> Authenticator : authenticate
 LoginUI --> CredentialHandler : uses
-AiControlBackoffice --> AuthenticationCredentialHandler : creates
+AiControlBackoffice --> AuthzRegistry : configure at startup
 AiControlBackoffice --> LoginUI : starts login flow
+AiControlBackoffice --> AuthenticationCredentialHandler : injects into LoginUI
+
+note right of AuthenticationCredentialHandler
+  Resolves email to username via persisted users,
+  then calls Authenticator.
+end note
 
 @enduml

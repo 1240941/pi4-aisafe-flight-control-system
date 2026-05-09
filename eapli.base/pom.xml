@@ -90,18 +90,10 @@
 			<version>5.10.1</version>
 			<scope>test</scope>
 		</dependency>
-		<!-- support junit5 -->
+		<!-- JUnit 5: aggregator pulls api, params, and engine (avoids incomplete test classpath / Jupiter discovery issues) -->
 		<dependency>
 			<groupId>org.junit.jupiter</groupId>
-			<artifactId>junit-jupiter-api</artifactId>
-			<version>5.10.1</version>
-			<scope>test</scope>
-		</dependency>
-		<!--
-		https://mvnrepository.com/artifact/org.junit.jupiter/junit-jupiter-params -->
-		<dependency>
-			<groupId>org.junit.jupiter</groupId>
-			<artifactId>junit-jupiter-params</artifactId>
+			<artifactId>junit-jupiter</artifactId>
 			<version>5.10.1</version>
 			<scope>test</scope>
 		</dependency>

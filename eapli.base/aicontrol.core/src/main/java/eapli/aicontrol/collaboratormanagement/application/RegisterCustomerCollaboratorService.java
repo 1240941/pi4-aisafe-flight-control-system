@@ -49,9 +49,12 @@ public class RegisterCustomerCollaboratorService {
         return new String[]{normalized.substring(0, sep), normalized.substring(sep + 1).trim()};
     }
     private static Role resolveRole(final CustomerType customerType) {
-        return switch (customerType) {
-            case AIR_TRANSPORT_COMPANY -> AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR;
-            case AIR_CONTROL_AREA -> AiControlRoles.FLIGHT_CONTROL_OPERATOR;
-        };
+        if (customerType == CustomerType.AIR_TRANSPORT_COMPANY) {
+            return AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR;
+        }
+        if (customerType == CustomerType.AIR_CONTROL_AREA) {
+            return AiControlRoles.FLIGHT_CONTROL_OPERATOR;
+        }
+        throw new MatchException(null, null);
     }
 }

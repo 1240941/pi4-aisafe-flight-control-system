@@ -56,7 +56,12 @@ The team analyzed US030 as a foundation requirement:
 - authorization must be enforced in the `application` layer, independent of UI;
 - password policies should be tested as domain invariants.
 
-It was identified that part of the `User` invariants in US010 (e.g., clearance/assessment date rules) depends on future evolution of the user aggregate in `aicontrol`.
+The US030 **domain model artifact** is aligned with the current conceptual model used across `aicontrol` user stories (see also US033):
+
+- persisted user identity is represented by the framework aggregate **`SystemUser`**;
+- identity and profile fields are modeled as **value objects** mapped with JPA **`@Embeddable`** (e.g. `Username`, `Name`; `EmailAddress` lives in `eapli.framework.general.domain.model`);
+- **`UserStatus`** for listing/UI is treated as **derived** from the `active` flag (`Enabled` / `Disabled`);
+- project roles are exposed as **`AiControlRoles`** constants used at login and in `ensureAuthenticatedUserHasAnyOf(...)`.
 
 US030-focused domain model artifact:
 
@@ -68,33 +73,59 @@ Adopted solution:
 
 - `AiControlPasswordPolicy` in domain for minimum password rules;
 - `UserBuilderHelper` to centralize creation of `SystemUserBuilder` with project policy/encoder;
-- application-layer authorization guard with explicit role checks (`ADMIN`, `BACKOFFICE_OPERATOR`);
-- auth configuration during app startup via `AuthzRegistry.configure(...)`.
+- application-layer authorization guard with explicit role checks via `AuthorizationService.ensureAuthenticatedUserHasAnyOf(...)` (roles from `AiControlRoles`);
+- auth configuration during app startup via `AuthzRegistry.configure(...)` in `AiControlBackoffice`;
+- backoffice login: `LoginUI` collects email and password; `AuthenticationCredentialHandler` resolves email to `Username` against persisted users, then delegates to framework `Authenticator`.
 
-### 4.1. Realization
+### 4.1. Artifacts (aligned with current model)
+
+**Domain Model** ([`analysis/DM.puml`](analysis/DM.puml)):
+
+- aggregate **`SystemUser`** (framework) with identity/value objects **`Username`**, **`EmailAddress`**, **`Name`**, **`RoleSet`** as `<<Value Object, @Embeddable>>`;
+- **`UserStatus`** (`ENABLED` / `DISABLED`) as derived from the `active` flag;
+- **`AiControlRoles`**: project role constants used at login and in authorization checks;
+- note on the authentication boundary: UI uses **email + password**; application resolves to **username** then **`Authenticator`**.
+
+**Class Diagram** ([`design/puml/class-diagram.puml`](design/puml/class-diagram.puml)):
+
+- domain: `AiControlPasswordPolicy`, `UserBuilderHelper`, `AiControlRoles`;
+- infrastructure authz: `CredentialHandler`, `AuthenticationCredentialHandler` → `Authenticator`;
+- framework: `AuthzRegistry`, `AuthorizationService`, `Authenticator`, `UserManagementService`;
+- framework domain: `SystemUser` composed with embeddable VOs;
+- presentation: `LoginUI`, `AiControlBackoffice`;
+- **placeholders** `ProtectedOperationController` and `ProtectedApplicationService`: generic pattern for any use case that checks roles then delegates (not class names in source code; concrete examples include `ListUsersController`, etc.).
+
+**System Sequence Diagram** ([`design/puml/sequence-diagram.puml`](design/puml/sequence-diagram.puml)):
+
+- **First block — login:** actor → `LoginUI` → `AuthenticationCredentialHandler` → resolve email via user repository → `Authenticator`; failure shows *Wrong email or password*; success ends the login interaction.
+- **Separator *Later in session***: same authenticated session, **later** (e.g. after menu use); avoids implying one synchronous flow from login straight into a business operation.
+- **Second block — protected operation (generic):** `ProtectedOperationController` → `AuthorizationService.ensureAuthenticatedUserHasAnyOf(...)` → `ProtectedApplicationService.execute()` — illustrates US030.3 only; concrete SSDs belong to specific user stories.
+
+### 4.2. Realization (code locations)
 
 Main implemented components:
 
 - `aicontrol.core/.../AiControlPasswordPolicy`
 - `aicontrol.core/.../UserBuilderHelper`
-- `aicontrol.core/.../application controller(s) with authorization checks`
-- `aicontrol.app.backoffice.console/.../AiControlBackoffice` (configures `AuthzRegistry`)
+- `aicontrol.core/.../application` controllers with `ensureAuthenticatedUserHasAnyOf(...)`
+- `aicontrol.infrastructure.application/.../CredentialHandler`, `AuthenticationCredentialHandler`
+- `aicontrol.app.backoffice.console/.../LoginUI`, `AiControlBackoffice` (`AuthzRegistry.configure`, starts `LoginUI`)
 
-Design artifacts:
+Design artifacts (PlantUML sources are authoritative; regenerate SVG locally if needed):
 
 - Class Diagram: [`design/puml/class-diagram.puml`](design/puml/class-diagram.puml)
-- Sequence Diagram: [`design/puml/sequence-diagram.puml`](design/puml/sequence-diagram.puml)
+- System Sequence Diagram: [`design/puml/sequence-diagram.puml`](design/puml/sequence-diagram.puml)
 - Domain Model (US-specific): [`analysis/DM.puml`](analysis/DM.puml)
 
-Rendered artifacts (SVG):
+Rendered artifacts (SVG), if present in the repo:
 
 ![US030 Domain Model](analysis/DM.svg "US030 Domain Model")
 
-![US030 Class Diagram](design/puml/Class%20Diagram%20US030.svg "US030 Class Diagram")
+![US030 Class Diagram](design/svg/class-diagram.svg "US030 Class Diagram")
 
-![US030 Sequence Diagram](design/puml/sequence-diagram.svg "US030 Sequence Diagram")
+![US030 Sequence Diagram](design/svg/sequence-diagram.svg "US030 Sequence Diagram")
 
-### 4.2. Acceptance Tests
+### 4.3. Acceptance Tests
 
 **Test 1:** *Verifies that a password is rejected when it is null or empty.*
 
@@ -142,17 +173,19 @@ void builderReturnsConfiguredSystemUserBuilder() {
 }
 ```
 
-**Test 5:** *Verifies that application authorization is enforced in the use case controller.*
+**Test 5:** *Verifies that application authorization is enforced before delegating to application logic (pattern illustrated by `ProtectedOperationController` / `ProtectedApplicationService` in design artifacts).*
 
 **Refers to Acceptance Criteria:** US030.3
 
 ```java
 @Test
 void protectedOperationEnforcesRoleCheck() throws Exception {
-    verify(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.ADMIN, AiControlRoles.BACKOFFICE_OPERATOR);
-    verify(protectedService).execute();
+    verify(authz).ensureAuthenticatedUserHasAnyOf(/* roles required by the use case */);
+    verify(applicationServiceOrDelegate).execute();
 }
 ```
+
+Concrete controllers (e.g. `ListUsersController`) call `ensureAuthenticatedUserHasAnyOf` with the roles defined for that story; the SSD placeholders are not literal Java class names.
 
 ## 5. Implementation
 
@@ -184,4 +217,7 @@ Continuous technical validation:
 ## 7. Observations
 
 - This document reflects the current real state of US030 in the `aicontrol` module.
+- **Domain model (`DM.puml`):** `SystemUser` + embeddable VOs + `AiControlRoles` + derived status — aligned with other US documentation; replaces early drafts with a generic `User` inheritance tree.
+- **Class diagram:** shows framework services (`AuthzRegistry`, `AuthorizationService`, `Authenticator`) and the login adapter (`AuthenticationCredentialHandler`); placeholders mark the **protected use case** pattern without naming a single feature.
+- **SSD:** two logical parts — (1) authentication at login, (2) authorization + execution for a generic protected operation, separated by *Later in session* because they occur at different times in the same session.
 - Some `User` invariants described in US010 (e.g., full security clearance logic) still require further aggregate evolution and dedicated integration tests (persist/reconstruct) for complete functional coverage.
