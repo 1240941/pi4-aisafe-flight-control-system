@@ -6,6 +6,10 @@ import jakarta.persistence.Embeddable;
 import java.io.Serializable;
 import java.util.Objects;
 
+/**
+ * Value object for a certified engine identified by name only (legacy / JPA embeddable).
+ * US055 prefers {@link CertifiedEngineReference} (name + manufacturer).
+ */
 @Embeddable
 public class CertifiedEngineName implements Serializable {
     @Column(name = "engine_model_name", nullable = false)
@@ -28,8 +32,12 @@ public class CertifiedEngineName implements Serializable {
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (!(o instanceof CertifiedEngineName that)) return false;
+        if (this == o) {
+            return true;
+        }
+        if (!(o instanceof CertifiedEngineName that)) {
+            return false;
+        }
         return Objects.equals(value, that.value);
     }
 

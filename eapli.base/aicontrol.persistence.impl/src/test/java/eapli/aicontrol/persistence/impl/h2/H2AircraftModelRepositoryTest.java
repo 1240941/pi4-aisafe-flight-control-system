@@ -1,0 +1,60 @@
+package eapli.aicontrol.persistence.impl.h2;
+
+import eapli.aicontrol.aircraftmodelmanagement.domain.AircraftModel;
+import eapli.aicontrol.aircraftmodelmanagement.domain.AircraftType;
+import eapli.aicontrol.aircraftmodelmanagement.domain.CertifiedEngineReference;
+import eapli.aicontrol.enginemodelmanagement.domain.EngineModel;
+import eapli.aicontrol.enginemodelmanagement.domain.EngineType;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.Statement;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class H2AircraftModelRepositoryTest {
+    private static final String JDBC_URL = "jdbc:h2:~/eapliaicontrol";
+    private static final String JDBC_USER = "sa";
+    private static final String JDBC_PASSWORD = "";
+
+    private final H2EngineModelRepository engineRepository = new H2EngineModelRepository();
+    private final H2AircraftModelRepository aircraftRepository = new H2AircraftModelRepository();
+
+    @BeforeEach
+    void cleanupTables() throws Exception {
+        try (Connection conn = DriverManager.getConnection(JDBC_URL, JDBC_USER, JDBC_PASSWORD);
+             Statement stmt = conn.createStatement()) {
+            stmt.execute("delete from AIRCRAFT_MODEL_CERTIFIED_ENGINE");
+            stmt.execute("delete from AIRCRAFT_MODEL");
+            stmt.execute("delete from ENGINE_MODEL");
+        }
+    }
+
+    @Test
+    void saveAndFindRoundTrip() {
+        engineRepository.save(new EngineModel("CFM56-7B", "CFM International", EngineType.TURBOFAN,
+                121.4, "Jet A-1", 0.86));
+
+        final AircraftModel model = new AircraftModel("737-800", "Boeing", AircraftType.PASSENGER,
+                189, 26_020, 5_765, 41_413, 79_015, 66_361,
+                0.78, 0.03, 124.6, 12_500, 850,
+                List.of(new CertifiedEngineReference("CFM56-7B", "CFM International")));
+
+        aircraftRepository.save(model);
+
+        final Optional<AircraftModel> found = aircraftRepository.findByNameAndManufacturer("737-800", "Boeing");
+        assertTrue(found.isPresent());
+        assertEquals("737-800", found.get().modelName());
+        assertEquals("Boeing", found.get().manufacturerName());
+        assertEquals(1, found.get().certifiedEngines().size());
+
+        final Optional<AircraftModel> byNameOnly = aircraftRepository.ofIdentity("737-800");
+        assertTrue(byNameOnly.isPresent());
+        assertEquals("Boeing", byNameOnly.get().manufacturerName());
+    }
+}

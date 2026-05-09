@@ -12,6 +12,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 public class H2EngineModelRepository implements EngineModelRepository {
     private static final String JDBC_URL = "jdbc:h2:~/eapliaicontrol";
@@ -46,9 +47,10 @@ public class H2EngineModelRepository implements EngineModelRepository {
     }
 
     @Override
-    public boolean existsByNameAndManufacturer(final String name, final String manufacturerName) {
+    public Optional<EngineModel> findByNameAndManufacturer(final String name, final String manufacturerName) {
         final String sql = """
-                select count(*) from ENGINE_MODEL
+                select model_name, manufacturer_name, type, power, fuel, efficiency
+                from ENGINE_MODEL
                 where lower(model_name) = lower(?) and lower(manufacturer_name) = lower(?)
                 """;
         try (Connection conn = connection();
@@ -56,11 +58,26 @@ public class H2EngineModelRepository implements EngineModelRepository {
             ps.setString(1, name.trim());
             ps.setString(2, manufacturerName.trim());
             try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() && rs.getLong(1) > 0;
+                if (!rs.next()) {
+                    return Optional.empty();
+                }
+                return Optional.of(new EngineModel(
+                        rs.getString("model_name"),
+                        rs.getString("manufacturer_name"),
+                        EngineType.valueOf(rs.getString("type")),
+                        rs.getDouble("power"),
+                        rs.getString("fuel"),
+                        rs.getDouble("efficiency")
+                ));
             }
         } catch (final SQLException ex) {
             throw new IllegalStateException("Unable to query ENGINE_MODEL in H2", ex);
         }
+    }
+
+    @Override
+    public boolean existsByNameAndManufacturer(final String name, final String manufacturerName) {
+        return findByNameAndManufacturer(name, manufacturerName).isPresent();
     }
 
     @Override

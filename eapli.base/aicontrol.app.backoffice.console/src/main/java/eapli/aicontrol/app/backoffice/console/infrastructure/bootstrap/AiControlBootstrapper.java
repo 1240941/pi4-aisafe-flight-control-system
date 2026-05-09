@@ -12,6 +12,7 @@ import eapli.framework.infrastructure.authz.domain.repositories.UserRepository;
 public class AiControlBootstrapper {
     private final UserRepository userRepository = PersistenceContext.repositories().users();
     private final EngineModelBootstrapper engineModelBootstrapper = new EngineModelBootstrapper();
+    private final AircraftModelBootstrapper aircraftModelBootstrapper = new AircraftModelBootstrapper();
     private final AirportBootstrapper airportBootstrapper = new AirportBootstrapper();
     private final AirTransportCompanyBootstrapper airTransportCompanyBootstrapper = new AirTransportCompanyBootstrapper();
     private final UserBootstrapper userBootstrapper = new UserBootstrapper();
@@ -22,6 +23,7 @@ public class AiControlBootstrapper {
         registerUser("backoffice", "Password1", "Backoffice", "Operator", "backoffice@aicontrol.local",
                 AiControlRoles.BACKOFFICE_OPERATOR);
         engineModelBootstrapper.execute();
+        aircraftModelBootstrapper.execute();
         airportBootstrapper.execute();
         airTransportCompanyBootstrapper.execute();
         userBootstrapper.execute();

@@ -39,6 +39,7 @@ class H2EngineModelRepositoryTest {
         final EngineModel saved = repository.save(model);
         assertSame(model, saved);
         assertTrue(repository.existsByNameAndManufacturer("cfm56-7b", "cfm international"));
+        assertTrue(repository.findByNameAndManufacturer("CFM56-7B", "CFM International").isPresent());
         assertTrue(StreamSupport.stream(repository.findAll().spliterator(), false)
                 .anyMatch(m -> m.name().equals("CFM56-7B") && m.manufacturerName().equals("CFM International")));
     }

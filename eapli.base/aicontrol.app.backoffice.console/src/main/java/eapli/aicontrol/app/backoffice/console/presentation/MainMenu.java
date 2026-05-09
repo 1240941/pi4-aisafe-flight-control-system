@@ -4,6 +4,7 @@ import eapli.aicontrol.app.backoffice.console.presentation.authz.ListUsersUI;
 import eapli.aicontrol.app.backoffice.console.presentation.usermanagement.RegisterUserUI;
 import eapli.aicontrol.app.backoffice.console.presentation.airtransportcompany.RegisterAirTransportCompanyUI;
 import eapli.aicontrol.app.backoffice.console.presentation.airport.RegisterAirportUI;
+import eapli.aicontrol.app.backoffice.console.presentation.aircraftmodelmanagement.RegisterAircraftModelUI;
 import eapli.aicontrol.app.backoffice.console.presentation.enginemodel.RegisterEngineModelUI;
 import eapli.framework.actions.Actions;
 import eapli.framework.actions.menu.Menu;
@@ -17,8 +18,9 @@ public class MainMenu extends AbstractUI {
     private static final int EXIT_OPTION = 0;
     private static final int USERS_MENU_OPTION = 1;
     private static final int ENGINE_MODELS_MENU_OPTION = 2;
-    private static final int AIRPORTS_MENU_OPTION = 3;
-    private static final int AIR_TRANSPORT_COMPANIES_MENU_OPTION = 4;
+    private static final int AIRCRAFT_MODELS_MENU_OPTION = 3;
+    private static final int AIRPORTS_MENU_OPTION = 4;
+    private static final int AIR_TRANSPORT_COMPANIES_MENU_OPTION = 5;
 
     @Override
     protected boolean doShow() {
@@ -33,6 +35,11 @@ public class MainMenu extends AbstractUI {
         engineModelsMenu.addItem(1, "Register engine model", new RegisterEngineModelUI()::show);
         engineModelsMenu.addItem(0, "Return", Actions.SUCCESS);
         menu.addSubMenu(ENGINE_MODELS_MENU_OPTION, engineModelsMenu);
+
+        final Menu aircraftModelsMenu = new Menu("Aircraft Models >");
+        aircraftModelsMenu.addItem(1, "Register aircraft model", new RegisterAircraftModelUI()::show);
+        aircraftModelsMenu.addItem(0, "Return", Actions.SUCCESS);
+        menu.addSubMenu(AIRCRAFT_MODELS_MENU_OPTION, aircraftModelsMenu);
 
         final Menu airportsMenu = new Menu("Airports >");
         airportsMenu.addItem(1, "Register airport", new RegisterAirportUI()::show);

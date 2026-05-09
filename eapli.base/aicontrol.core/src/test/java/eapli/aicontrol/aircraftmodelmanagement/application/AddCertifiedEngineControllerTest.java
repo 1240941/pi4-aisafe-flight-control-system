@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 import eapli.aicontrol.aircraftmodelmanagement.repositories.AircraftModelRepository;
 import eapli.aicontrol.aircraftmodelmanagement.domain.AircraftModel;
 import eapli.aicontrol.aircraftmodelmanagement.domain.AircraftType;
+import eapli.aicontrol.aircraftmodelmanagement.repositories.AircraftModelRepository;
 import eapli.aicontrol.enginemodelmanagement.domain.EngineModel;
 import eapli.aicontrol.enginemodelmanagement.domain.EngineType;
 import eapli.aicontrol.enginemodelmanagement.repositories.EngineModelRepository;
@@ -74,7 +75,7 @@ class AddCertifiedEngineControllerTest {
                 .when(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.BACKOFFICE_OPERATOR);
 
         assertThrows(IllegalStateException.class,
-                () -> controller.addCertifiedEngine("A320-200", "CFM56-5B"));
+                () -> controller.addCertifiedEngine("A320-200", "Airbus", "CFM56-5B", "CFM International"));
         verify(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.BACKOFFICE_OPERATOR);
     }
 
@@ -87,7 +88,35 @@ class AddCertifiedEngineControllerTest {
 
         setField(controller, "authz", authz);
 
-        final AircraftModel model = new AircraftModel("A320-200", AircraftType.PASSENGER);
+        final AircraftModel model = new AircraftModel("A320-200", "Airbus", AircraftType.PASSENGER,
+                180, 10_000, 5_000, 20_000, 80_000, 70_000,
+                0.35, 0.02, 120, 12_000, 800,
+                List.of());
+        final EngineModel engine = new EngineModel("CFM56-5B", "CFM International", EngineType.TURBOFAN,
+                120.0, "Jet A-1", 0.85);
+        when(aircraftRepo.findByNameAndManufacturer("A320-200", "Airbus")).thenReturn(Optional.of(model));
+        when(engineRepo.findByNameAndManufacturer("CFM56-5B", "CFM International"))
+                .thenReturn(Optional.of(engine));
+
+        controller.addCertifiedEngine("A320-200", "Airbus", "CFM56-5B", "CFM International");
+
+        verify(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.BACKOFFICE_OPERATOR);
+        verify(aircraftRepo).save(model);
+    }
+
+    @Test
+    void legacyTwoArgApiWhenAuthorizedDelegatesToService() throws Exception {
+        final AuthorizationService authz = mock(AuthorizationService.class);
+        final AircraftModelRepository aircraftRepo = mock(AircraftModelRepository.class);
+        final EngineModelRepository engineRepo = mock(EngineModelRepository.class);
+        final AddCertifiedEngineController controller = new AddCertifiedEngineController(aircraftRepo, engineRepo);
+
+        setField(controller, "authz", authz);
+
+        final AircraftModel model = new AircraftModel("A320-200", "Airbus", AircraftType.PASSENGER,
+                180, 10_000, 5_000, 20_000, 80_000, 70_000,
+                0.35, 0.02, 120, 12_000, 800,
+                List.of());
         final EngineModel engine = new EngineModel("CFM56-5B", "CFM International", EngineType.TURBOFAN,
                 120.0, "Jet A-1", 0.85);
         when(aircraftRepo.ofIdentity("A320-200")).thenReturn(Optional.of(model));

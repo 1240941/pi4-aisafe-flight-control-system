@@ -2,7 +2,10 @@ package eapli.aicontrol.aircraftmodelmanagement.domain;
 
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Constructor;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -11,6 +14,14 @@ class CertifiedEngineNameTest {
     @Test
     void rejectsBlankValue() {
         assertThrows(IllegalArgumentException.class, () -> new CertifiedEngineName(" "));
+    }
+
+    @Test
+    void noArgConstructorForOrm() throws Exception {
+        final Constructor<CertifiedEngineName> ctor = CertifiedEngineName.class.getDeclaredConstructor();
+        ctor.setAccessible(true);
+        final CertifiedEngineName instance = ctor.newInstance();
+        assertNotNull(instance);
     }
 
     @Test

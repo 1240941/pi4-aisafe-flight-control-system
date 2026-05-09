@@ -18,6 +18,15 @@ public class AddCertifiedEngineController {
         this.service = new AddCertifiedEngineService(aircraftRepo, engineRepo, new EngineCompatibilityPolicy());
     }
 
+    public void addCertifiedEngine(final String aircraftModelName, final String aircraftManufacturerName,
+                                   final String engineModelName, final String engineManufacturerName) {
+        authz.ensureAuthenticatedUserHasAnyOf(AiControlRoles.BACKOFFICE_OPERATOR);
+        service.addCertifiedEngine(aircraftModelName, aircraftManufacturerName, engineModelName, engineManufacturerName);
+    }
+
+    /**
+     * Legacy API (model name + engine name only). Prefer the four-argument overload for US055.
+     */
     public void addCertifiedEngine(final String aircraftModelName, final String engineModelName) {
         authz.ensureAuthenticatedUserHasAnyOf(AiControlRoles.BACKOFFICE_OPERATOR);
         service.addCertifiedEngine(aircraftModelName, engineModelName);
