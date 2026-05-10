@@ -1,0 +1,57 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+left to right direction
+title Domain Model - US072 Fleet listing (aligned with US010)
+
+package "Manufacturer Aggregate" <<Aggregate>> {
+    class Manufacturer <<Aggregate Root>> {
+        + name: String <<unique>>
+    }
+}
+
+package "AircraftModel Aggregate" <<Aggregate>> {
+    class AircraftModel <<Aggregate Root>> {
+    }
+
+    class AircraftModelName <<Value Object>> {
+        + name: String <<unique>>
+    }
+
+    class MaxPassengerSeats <<Value Object>> {
+        + value: Integer
+    }
+
+    AircraftModel *-- "1" AircraftModelName : has
+    AircraftModel *-- "1" MaxPassengerSeats : has
+}
+
+package "Aircraft Aggregate" <<Aggregate>> {
+    class Aircraft <<Aggregate Root>> {
+    }
+
+    enum OperationalStatus {
+        ACTIVE
+        MAINTENANCE
+        RETIRED
+    }
+
+    class AircraftRegistration <<Value Object>> {
+        + registration: String <<unique>>
+    }
+
+    class ManufactureDate <<Value Object>> {
+        + value: Date
+    }
+
+    Aircraft *-- "1" AircraftRegistration : has
+    Aircraft *-- "1" ManufactureDate : has
+    Aircraft *-- "1" OperationalStatus : has
+}
+
+' Cross-aggregate references by identity/criteria only
+Aircraft ..> AircraftModel : identifies model
+AircraftModel ..> Manufacturer : identifies maker
+
+@enduml
