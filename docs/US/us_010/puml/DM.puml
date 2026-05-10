@@ -23,19 +23,16 @@ package "Country Aggregate" <<Aggregate>> {
 
 package "Manufacturer Aggregate" <<Aggregate>> {
     class Manufacturer <<Aggregate Root>> {
-    }
-
-    class ManufacturerName <<Value Object>> {
         + name: String <<unique>>
     }
 
     class CountryIsoCode <<Value Object>> {
-        + code : String
+        + code: String
     }
 
-    Manufacturer *-- "1" CountryIsoCode: has
-    Manufacturer *-- "1" ManufacturerName: has
+    Manufacturer *-- "1" CountryIsoCode
 }
+
 
 package "Air Control Area Aggregate" <<Aggregate>> {
     class GeoCoordinates <<Value Object>> {
@@ -84,11 +81,6 @@ package "EngineModel Aggregate" <<Aggregate>> {
     class EngineModelName <<Value Object>> {
         + name: String <<unique>>
     }
-
-    class ManufacturerName <<Value Object>> {
-        + name: String
-    }
-
     class Power <<Value Object>> {
         + value: Double
     }
@@ -101,7 +93,6 @@ package "EngineModel Aggregate" <<Aggregate>> {
         + value: Double
     }
 
-    EngineModel *-- "1" ManufacturerName
     EngineModel *-- "1" EngineModelName
     EngineModel *-- "1" Power
     EngineModel *-- "1" FuelType
@@ -112,10 +103,6 @@ package "AircraftModel Aggregate" <<Aggregate>> {
 
     class AircraftModel <<Aggregate Root>> {
         + type: AircraftType
-    }
-
-    class ManufacturerName <<Value Object>> {
-        + name : String
     }
 
     class EngineModelName <<Value Object>> {
@@ -180,7 +167,6 @@ package "AircraftModel Aggregate" <<Aggregate>> {
         + listOfNames: List<EngineModelName>
     }
 
-    AircraftModel *-- "1" ManufacturerName : has
     AircraftModel *-- "1" AircraftModelName : has
     AircraftModel *-- "1" MaxPassengerSeats : has
     AircraftModel *-- "1" MaxFuelCapacity : has

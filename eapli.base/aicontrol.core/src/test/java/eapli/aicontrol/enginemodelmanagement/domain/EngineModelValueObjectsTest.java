@@ -10,11 +10,9 @@ class EngineModelValueObjectsTest {
     @Test
     void nameManufacturerAndFuelTrimAndValidate() {
         assertEquals("CFM56-7B", new EngineModelName("  CFM56-7B ").value());
-        assertEquals("CFM International", new ManufacturerName("  CFM International ").value());
         assertEquals("Jet A-1", new FuelType("  Jet A-1 ").value());
 
         assertThrows(IllegalArgumentException.class, () -> new EngineModelName(" "));
-        assertThrows(IllegalArgumentException.class, () -> new ManufacturerName(" "));
         assertThrows(IllegalArgumentException.class, () -> new FuelType(" "));
     }
 
@@ -32,9 +30,6 @@ class EngineModelValueObjectsTest {
         final EngineModelName a = new EngineModelName("CFM56-7B");
         final EngineModelName b = new EngineModelName("CFM56-7B");
         final EngineModelName cName = new EngineModelName("GE90-115B");
-        final ManufacturerName cMan = new ManufacturerName("CFM International");
-        final ManufacturerName dMan = new ManufacturerName("CFM International");
-        final ManufacturerName eMan = new ManufacturerName("GE Aerospace");
         final FuelType f1 = new FuelType("Jet A-1");
         final FuelType f2 = new FuelType("Jet A-1");
         final FuelType f3 = new FuelType("Jet A");
@@ -50,10 +45,6 @@ class EngineModelValueObjectsTest {
         assertEquals("CFM56-7B", a.toString());
         assertEquals(false, a.equals(cName));
         assertEquals(false, a.equals("x"));
-        assertEquals(cMan, dMan);
-        assertEquals(cMan.hashCode(), dMan.hashCode());
-        assertEquals(false, cMan.equals(eMan));
-        assertEquals("CFM International", cMan.toString());
         assertEquals(f1, f2);
         assertEquals(f1.hashCode(), f2.hashCode());
         assertEquals(false, f1.equals(f3));

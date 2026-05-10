@@ -3,7 +3,7 @@ package "eapli.aicontrol.enginemodelmanagement.domain" {
 
 class EngineModel {
 - name: EngineModelName
-- manufacturerName: ManufacturerName
+- manufacturerName: String
 - type: EngineType
 - power: Power
 - fuel: FuelType
@@ -19,10 +19,11 @@ class EngineModel {
 }
 
 class EngineModelName
-class ManufacturerName
 class Power
 class FuelType
 class Efficiency
+
+class Manufacturer
 
 
 enum EngineType {
@@ -91,7 +92,7 @@ RegisterEngineModelService "1" --> "1" EngineModelRepository : checks/saves in >
 ' Domain enum used by aggregate
 EngineModel "1" --> "1" EngineType : uses >
 EngineModel "1" *-- "1" EngineModelName : has >
-EngineModel "1" *-- "1" ManufacturerName : has >
+EngineModel "0..*" ..> "1" Manufacturer : references >
 EngineModel "1" *-- "1" Power : has >
 EngineModel "1" *-- "1" FuelType : has >
 EngineModel "1" *-- "1" Efficiency : has >

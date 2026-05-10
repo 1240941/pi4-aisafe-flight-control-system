@@ -7,9 +7,6 @@ title Domain Model - US056 Create Aircraft Engine Model
 
 package "Manufacturer Aggregate" <<Aggregate>> {
     class Manufacturer <<Aggregate Root>> {
-    }
-
-    class ManufacturerName <<Value Object>> {
         + name: String <<unique>>
     }
 
@@ -17,7 +14,6 @@ package "Manufacturer Aggregate" <<Aggregate>> {
         + code: String
     }
 
-    Manufacturer *-- "1" ManufacturerName
     Manufacturer *-- "1" CountryIsoCode
 }
 
@@ -31,10 +27,6 @@ package "Engine Model Aggregate" <<Aggregate>> {
     }
 
     class EngineModelName <<Value Object>> {
-        + name: String <<unique>>
-    }
-
-    class ManufacturerName <<Value Object>> {
         + name: String <<unique>>
     }
 
@@ -56,11 +48,10 @@ package "Engine Model Aggregate" <<Aggregate>> {
 
     note right of EngineModel
     Invariant:
-    (EngineModelName, ManufacturerName) is unique.
+    (EngineModelName, Manufacturer) is unique.
     end note
 
     EngineModel *-- "1" EngineModelName
-    EngineModel *-- "1" ManufacturerName
     EngineModel *-- "1" Power
     EngineModel *-- "1" FuelType
     EngineModel *-- "1" Efficiency
