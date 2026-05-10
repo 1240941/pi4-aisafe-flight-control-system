@@ -4,11 +4,13 @@ import eapli.aicontrol.Application;
 import eapli.aicontrol.airtransportcompanymanagement.repositories.AirTransportCompanyRepository;
 import eapli.aicontrol.collaboratormanagement.repositories.CustomerCollaboratorRepository;
 import eapli.aicontrol.enginemodelmanagement.repositories.EngineModelRepository;
+import eapli.aicontrol.fleetmanagement.repositories.FleetAircraftRepository;
 import eapli.aicontrol.infrastructure.persistence.RepositoryFactory;
 import eapli.aicontrol.persistence.impl.h2.H2AirTransportCompanyRepository;
 import eapli.aicontrol.persistence.impl.h2.H2CustomerCollaboratorRepository;
 import eapli.aicontrol.persistence.impl.h2.H2DomainUserRepository;
 import eapli.aicontrol.persistence.impl.h2.H2EngineModelRepository;
+import eapli.aicontrol.persistence.impl.h2.H2FleetAircraftRepository;
 import eapli.aicontrol.usermanagement.repositories.DomainUserRepository;
 import eapli.framework.domain.repositories.TransactionalContext;
 import eapli.framework.infrastructure.authz.domain.repositories.UserRepository;
@@ -47,5 +49,9 @@ public class JpaRepositoryFactory implements RepositoryFactory {
 
     public AirTransportCompanyRepository airTransportCompanies() {
         return new H2AirTransportCompanyRepository();
+    }
+
+    public FleetAircraftRepository fleetAircraft() {
+        return new H2FleetAircraftRepository();
     }
 }

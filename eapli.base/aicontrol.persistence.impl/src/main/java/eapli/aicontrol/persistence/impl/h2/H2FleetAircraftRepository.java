@@ -1,0 +1,163 @@
+package eapli.aicontrol.persistence.impl.h2;
+
+import eapli.aicontrol.fleetmanagement.domain.FleetAircraft;
+import eapli.aicontrol.fleetmanagement.domain.OperationalStatus;
+import eapli.aicontrol.fleetmanagement.repositories.FleetAircraftRepository;
+
+import java.sql.Connection;
+import java.sql.Date;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+public class H2FleetAircraftRepository implements FleetAircraftRepository {
+    private static final String JDBC_URL = "jdbc:h2:~/eapliaicontrol";
+    private static final String JDBC_USER = "sa";
+    private static final String JDBC_PASSWORD = "";
+
+    public H2FleetAircraftRepository() {
+        ensureTable();
+    }
+
+    private static Connection connection() throws SQLException {
+        return DriverManager.getConnection(JDBC_URL, JDBC_USER, JDBC_PASSWORD);
+    }
+
+    private void ensureTable() {
+        final String ddl = """
+                create table if not exists FLEET_AIRCRAFT (
+                    registration varchar(32) not null,
+                    company_name varchar(120) not null,
+                    model_name varchar(120) not null,
+                    manufacturer_name varchar(120) not null,
+                    manufacture_date date not null,
+                    operational_status varchar(32) not null,
+                    primary key (registration)
+                )
+                """;
+        try (Connection conn = connection(); Statement stmt = conn.createStatement()) {
+            stmt.execute(ddl);
+        } catch (final SQLException ex) {
+            throw new IllegalStateException("Unable to initialize FLEET_AIRCRAFT table in H2", ex);
+        }
+    }
+
+    @Override
+    public FleetAircraft save(final FleetAircraft aircraft) {
+        final String sql = """
+                merge into FLEET_AIRCRAFT(registration, company_name, model_name, manufacturer_name,
+                    manufacture_date, operational_status)
+                values (?, ?, ?, ?, ?, ?)
+                """;
+        try (Connection conn = connection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, aircraft.registration());
+            ps.setString(2, aircraft.companyName());
+            ps.setString(3, aircraft.modelName());
+            ps.setString(4, aircraft.manufacturerName());
+            ps.setDate(5, Date.valueOf(aircraft.manufactureDate()));
+            ps.setString(6, aircraft.operationalStatus().name());
+            ps.executeUpdate();
+            return aircraft;
+        } catch (final SQLException ex) {
+            throw new IllegalStateException("Unable to save FLEET_AIRCRAFT in H2", ex);
+        }
+    }
+
+    @Override
+    public List<FleetAircraft> listByCompany(final String companyName) {
+        return queryWithFilters(companyName, null, null, null);
+    }
+
+    @Override
+    public List<FleetAircraft> listByCompanyAndModel(final String companyName, final String modelName) {
+        return queryWithFilters(companyName, modelName, null, null);
+    }
+
+    @Override
+    public List<FleetAircraft> listByCompanyAndMaker(final String companyName, final String manufacturerName) {
+        return queryWithFilters(companyName, null, manufacturerName, null);
+    }
+
+    @Override
+    public List<FleetAircraft> listByCompanyAndCapacity(final String companyName, final int maxPassengerSeats) {
+        return queryWithFilters(companyName, null, null, maxPassengerSeats);
+    }
+
+    @Override
+    public List<FleetAircraft> listByCompanyAndAgeYears(final String companyName, final int ageYears) {
+        final LocalDate today = LocalDate.now();
+        final List<FleetAircraft> all = queryWithFilters(companyName, null, null, null);
+        final List<FleetAircraft> result = new ArrayList<>();
+        for (final FleetAircraft a : all) {
+            if (a.ageInYearsAt(today) == ageYears) {
+                result.add(a);
+            }
+        }
+        return result;
+    }
+
+    private List<FleetAircraft> queryWithFilters(final String companyName, final String modelName,
+                                                 final String manufacturerName, final Integer capacity) {
+        final StringBuilder sql = new StringBuilder("""
+                select f.registration, f.company_name, f.model_name, f.manufacturer_name,
+                       m.max_passenger_seats, f.manufacture_date, f.operational_status
+                from FLEET_AIRCRAFT f
+                join AIRCRAFT_MODEL m
+                  on lower(f.model_name) = lower(m.model_name)
+                 and lower(f.manufacturer_name) = lower(m.manufacturer_name)
+                where lower(f.company_name) = lower(?)
+                """);
+        if (modelName != null) {
+            sql.append(" and lower(f.model_name) = lower(?)");
+        }
+        if (manufacturerName != null) {
+            sql.append(" and lower(f.manufacturer_name) = lower(?)");
+        }
+        if (capacity != null) {
+            sql.append(" and m.max_passenger_seats = ?");
+        }
+        sql.append(" order by f.registration");
+        try (Connection conn = connection();
+             PreparedStatement ps = conn.prepareStatement(sql.toString())) {
+            int i = 1;
+            ps.setString(i++, companyName.trim());
+            if (modelName != null) {
+                ps.setString(i++, modelName.trim());
+            }
+            if (manufacturerName != null) {
+                ps.setString(i++, manufacturerName.trim());
+            }
+            if (capacity != null) {
+                ps.setInt(i++, capacity);
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                final List<FleetAircraft> list = new ArrayList<>();
+                while (rs.next()) {
+                    list.add(mapRow(rs));
+                }
+                return list;
+            }
+        } catch (final SQLException ex) {
+            throw new IllegalStateException("Unable to query FLEET_AIRCRAFT in H2", ex);
+        }
+    }
+
+    private static FleetAircraft mapRow(final ResultSet rs) throws SQLException {
+        final Date md = rs.getDate("manufacture_date");
+        final LocalDate manufactureDate = md == null ? null : md.toLocalDate();
+        return new FleetAircraft(
+                rs.getString("registration"),
+                rs.getString("company_name"),
+                rs.getString("model_name"),
+                rs.getString("manufacturer_name"),
+                rs.getInt("max_passenger_seats"),
+                manufactureDate,
+                OperationalStatus.valueOf(rs.getString("operational_status")));
+    }
+}

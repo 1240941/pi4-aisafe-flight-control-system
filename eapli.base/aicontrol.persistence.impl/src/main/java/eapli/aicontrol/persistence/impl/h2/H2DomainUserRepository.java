@@ -17,6 +17,9 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
 import java.util.StringJoiner;
 
 public class H2DomainUserRepository implements DomainUserRepository {
@@ -87,6 +90,47 @@ public class H2DomainUserRepository implements DomainUserRepository {
         } catch (final SQLException ex) {
             throw new IllegalStateException("Unable to query DOMAIN_USER in H2", ex);
         }
+    }
+
+    @Override
+    public Optional<String> airTransportCompanyNameForUserEmail(final String email) {
+        if (email == null || email.isBlank()) {
+            return Optional.empty();
+        }
+        final String sql = """
+                select role, role_data from DOMAIN_USER where lower(email) = lower(?)
+                """;
+        try (Connection conn = connection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, email.trim());
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return Optional.empty();
+                }
+                final String role = rs.getString("role");
+                if (!AirTransportCompanyCollaborator.class.getSimpleName().equals(role)) {
+                    return Optional.empty();
+                }
+                final String companyName = parseRoleData(rs.getString("role_data")).get("companyName");
+                return Optional.ofNullable(companyName).filter(s -> !s.isBlank());
+            }
+        } catch (final SQLException ex) {
+            throw new IllegalStateException("Unable to query DOMAIN_USER profile in H2", ex);
+        }
+    }
+
+    private static Map<String, String> parseRoleData(final String roleData) {
+        final Map<String, String> map = new HashMap<>();
+        if (roleData == null || roleData.isBlank()) {
+            return map;
+        }
+        for (final String part : roleData.split(";")) {
+            final int eq = part.indexOf('=');
+            if (eq > 0) {
+                map.put(part.substring(0, eq).trim(), part.substring(eq + 1).trim());
+            }
+        }
+        return map;
     }
 
     private String roleData(final User user) {

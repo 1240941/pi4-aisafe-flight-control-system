@@ -6,6 +6,7 @@ import eapli.aicontrol.app.backoffice.console.presentation.airtransportcompany.R
 import eapli.aicontrol.app.backoffice.console.presentation.airport.RegisterAirportUI;
 import eapli.aicontrol.app.backoffice.console.presentation.aircraftmodelmanagement.RegisterAircraftModelUI;
 import eapli.aicontrol.app.backoffice.console.presentation.enginemodel.RegisterEngineModelUI;
+import eapli.aicontrol.app.backoffice.console.presentation.fleet.ListFleetUI;
 import eapli.framework.actions.Actions;
 import eapli.framework.actions.menu.Menu;
 import eapli.framework.presentation.console.AbstractUI;
@@ -21,6 +22,7 @@ public class MainMenu extends AbstractUI {
     private static final int AIRCRAFT_MODELS_MENU_OPTION = 3;
     private static final int AIRPORTS_MENU_OPTION = 4;
     private static final int AIR_TRANSPORT_COMPANIES_MENU_OPTION = 5;
+    private static final int FLEET_MENU_OPTION = 6;
 
     @Override
     protected boolean doShow() {
@@ -50,6 +52,12 @@ public class MainMenu extends AbstractUI {
         companiesMenu.addItem(1, "Register air transport company", new RegisterAirTransportCompanyUI()::show);
         companiesMenu.addItem(0, "Return", Actions.SUCCESS);
         menu.addSubMenu(AIR_TRANSPORT_COMPANIES_MENU_OPTION, companiesMenu);
+
+        final Menu fleetMenu = new Menu("Fleet >");
+        fleetMenu.addItem(1, "List company fleet (US072 family)", new ListFleetUI()::show);
+        fleetMenu.addItem(0, "Return", Actions.SUCCESS);
+        menu.addSubMenu(FLEET_MENU_OPTION, fleetMenu);
+
         menu.addItem(EXIT_OPTION, "Exit", new ExitWithMessageAction("Bye"));
 
         final MenuRenderer renderer = new VerticalMenuRenderer(menu, MenuItemRenderer.DEFAULT);

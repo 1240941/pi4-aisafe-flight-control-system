@@ -7,6 +7,7 @@
     <class>eapli.framework.infrastructure.authz.domain.model.Role</class>
     <class>eapli.framework.infrastructure.authz.domain.model.RoleSet</class>
     <class>eapli.framework.infrastructure.authz.domain.model.RoleAssignment</class>
+    <class>eapli.aicontrol.fleetmanagement.domain.FleetAircraft</class>
 
     <properties>
       <property name="jakarta.persistence.jdbc.url" value="jdbc:h2:~\eapliaicontrol"/>

@@ -2,6 +2,7 @@ package eapli.aicontrol.persistence.impl.h2;
 
 import eapli.aicontrol.collaboratormanagement.application.CustomerCollaboratorRepositoryProvider;
 import eapli.aicontrol.enginemodelmanagement.application.EngineModelRepositoryProvider;
+import eapli.aicontrol.fleetmanagement.application.FleetAircraftRepositoryProvider;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -21,5 +22,12 @@ class RepositoryProviderIntegrationTest {
         final var repository = CustomerCollaboratorRepositoryProvider.get();
         assertNotNull(repository);
         assertTrue(repository.getClass().getName().endsWith("H2CustomerCollaboratorRepository"));
+    }
+
+    @Test
+    void fleetAircraftRepositoryProviderLoadsH2Implementation() {
+        final var repository = FleetAircraftRepositoryProvider.get();
+        assertNotNull(repository);
+        assertTrue(repository.getClass().getName().endsWith("H2FleetAircraftRepository"));
     }
 }
