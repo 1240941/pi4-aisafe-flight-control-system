@@ -1,4 +1,4 @@
-# US072 - List an air transport company's fleet (analysis)
+# US 072
 
 ## 1. Context
 
@@ -69,9 +69,12 @@ Main analysis conclusions:
 - criteria use cases should remain query/filter oriented and avoid changing aircraft state.
 - operational constraints from other stories still apply (e.g., decommissioned/retired aircraft may be excluded depending on final US072 wording).
 
-US072 analysis domain slice:
+![Domain Model](./svg/domain-model.svg)
 
-- [`analysis/DM.puml`](analysis/DM.puml)
+Sources:
+- [Domain model partial](./analysis/DM.puml)
+- [Class diagram source](./design/puml/class-diagram.puml)
+- [Sequence diagram source](./design/puml/sequence-diagram.puml)
 
 Open points to close before implementation:
 
@@ -81,7 +84,30 @@ Open points to close before implementation:
 
 ## 4. Design
 
-Not started. Will be produced after requirement text is finalized in this README.
+Adopted solution (analysis/design scope only):
+
+- controller validates role `AIR_TRANSPORT_COMPANY_COLLABORATOR`;
+- service resolves collaborator company scope and delegates read queries;
+- repository provides one query per US072 variant (all, by model, by maker, by capacity, by age);
+- use case is read-only over fleet data.
+
+### 4.1 Realization
+
+![Class Diagram](./svg/class-diagram.svg)
+![Sequence Diagram](./svg/sequence-diagram.svg)
+
+Direct SVG links:
+- [Class diagram SVG](./svg/class-diagram.svg)
+- [Sequence diagram SVG](./svg/sequence-diagram.svg)
+
+### 4.2 Acceptance Tests (design-level scenarios)
+
+- T1 (US072): list all aircraft belonging to collaborator company.
+- T2 (US072a): list only aircraft with given model.
+- T3 (US072b): list only aircraft with given maker.
+- T4 (US072c): list only aircraft with given capacity.
+- T5 (US072d): list only aircraft with given age.
+- T6 (Auth): reject listing for users without ATCC role.
 
 ## 5. Implementation
 
