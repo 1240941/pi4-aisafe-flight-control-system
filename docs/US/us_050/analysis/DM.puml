@@ -18,15 +18,25 @@ package "Air Control Area Aggregate" <<Aggregate>> {
         + cornerTwo: GeoCoordinates
     }
 
-    RectangularExtent *-- "1" GeoCoordinates
-    RectangularExtent *-- "1" GeoCoordinates
-
-    class AirControlArea <<Aggregate Root>> {
-        + areaCode: String <<unique>>
-        + minFuelAtArrival: Double
+class AirControlArea <<Aggregate Root>> {
     }
 
+    class AreaCode <<Value Object>> {
+        + code: String <<unique>>
+    }
+
+    class MinFuelAtArrival <<Value Object>> {
+        + value: Double
+    }
+
+    RectangularExtent *-- "1" GeoCoordinates
+    RectangularExtent *-- "1" GeoCoordinates
+
     AirControlArea *-- "1" RectangularExtent : geographicExtent
+    AirControlArea *-- "1" AreaCode : has
+    AirControlArea *-- "1" MinFuelAtArrival : has
+
+}
 }
 
 @enduml

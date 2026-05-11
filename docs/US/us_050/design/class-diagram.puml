@@ -1,60 +1,134 @@
 @startuml Class Diagram US050
 title US050 - Register an Air Control Area
 
+' =========================
+' DOMAIN
+' =========================
 package "eapli.aicontrol.aircontrolareamanagement.domain" {
 
-class AirControlArea {
+class AirControlArea <<Aggregate Root>> {
 - areaCode: String
-- minLatitude: double
-- maxLatitude: double
-- minLongitude: double
-- maxLongitude: double
+- geographicExtent: RectangularExtent
 - minFuelAtArrival: double
-+ AirControlArea(areaCode, cornerOneLatitude, cornerOneLongitude, cornerTwoLatitude, cornerTwoLongitude, minFuelAtArrival)
+
++ AirControlArea(areaCode, geographicExtent, minFuelAtArrival)
++ AirControlArea(areaCode, cornerOneLat, cornerOneLon, cornerTwoLat, cornerTwoLon, minFuelAtArrival)
++ AirControlArea(areaCode, cornerOneLat, cornerOneLon, cornerTwoLat, cornerTwoLon)
+
 + areaCode(): String
-+ containsStrictly(latitude, longitude): boolean
++ containsStrictly(latitude: double, longitude: double): boolean
 }
 
+class RectangularExtent <<Value Object>> {
+- cornerOne: GeoCoordinates
+- cornerTwo: GeoCoordinates
+
++ RectangularExtent(cornerOne, cornerTwo)
 }
 
-package "eapli.aicontrol.aircontrolareamanagement.application" {
+class GeoCoordinates <<Value Object>> {
+- latitude: Double
+- longitude: Double
 
-class RegisterAirControlAreaController {
-- service: RegisterAirControlAreaService
-+ RegisterAirControlAreaController(repository)
-+ registerAirControlArea(areaCode, cornerOneLatitude, cornerOneLongitude, cornerTwoLatitude, cornerTwoLongitude, minFuelAtArrival): AirControlArea
++ GeoCoordinates(latitude, longitude)
 }
 
-class RegisterAirControlAreaService {
-- repository: AirControlAreaRepository
-+ RegisterAirControlAreaService(repository)
-+ registerAirControlArea(areaCode, cornerOneLatitude, cornerOneLongitude, cornerTwoLatitude, cornerTwoLongitude, minFuelAtArrival): AirControlArea
+class AreaCode <<Value Object>> {
+- code: String
 }
+
+class MinFuelAtArrival <<Value Object>> {
+- value: Double
+}
+
+RectangularExtent *-- "2" GeoCoordinates
+AirControlArea *-- "1" RectangularExtent : geographicExtent
+AirControlArea *-- "1" AreaCode
+AirControlArea *-- "1" MinFuelAtArrival
 
 }
 
+' =========================
+' REPOSITORY
+' =========================
 package "eapli.aicontrol.aircontrolareamanagement.repositories" {
 
 interface AirControlAreaRepository {
 + existsByAreaCode(areaCode: String): boolean
-+ save(area: AirControlArea): AirControlArea
++ save(airControlArea: AirControlArea): AirControlArea
++ findAll(): Iterable<AirControlArea>
 + findByAreaCode(areaCode: String): Optional<AirControlArea>
 }
 
 }
 
+' =========================
+' APPLICATION
+' =========================
+package "eapli.aicontrol.aircontrolareamanagement.application" {
+
+class RegisterAirControlAreaController {
+- authz: AuthorizationService
+- service: RegisterAirControlAreaService
+
++ RegisterAirControlAreaController()
++ RegisterAirControlAreaController(authz, repository)
+
++ registerAirControlArea(
+    areaCode,
+    minFuelAtArrival,
+    cornerOneLat,
+    cornerOneLon,
+    cornerTwoLat,
+    cornerTwoLon
+): AirControlArea
+}
+
+class RegisterAirControlAreaService {
+- repository: AirControlAreaRepository
+
++ RegisterAirControlAreaService(repository)
+
++ registerAirControlArea(
+    areaCode,
+    minFuelAtArrival,
+    cornerOneLat,
+    cornerOneLon,
+    cornerTwoLat,
+    cornerTwoLon
+): AirControlArea
+}
+
+}
+
+' =========================
+' BOOTSTRAP
+' =========================
 package "eapli.aicontrol.aircontrolareamanagement.bootstrap" {
 
 class AirControlAreaBootstrapper {
 - controller: RegisterAirControlAreaController
-+ AirControlAreaBootstrapper(repository)
+
++ AirControlAreaBootstrapper()
 + execute(): boolean
 }
 
 }
 
+' =========================
+' PROVIDER
+' =========================
+class AirControlAreaRepositoryProvider <<utility>> {
++ get(): AirControlAreaRepository
+}
+
+' =========================
+' RELATIONSHIPS
+' =========================
+
 RegisterAirControlAreaController --> RegisterAirControlAreaService : delegates to >
-RegisterAirControlAreaService --> AirControlAreaRepository : persists in >
+RegisterAirControlAreaService --> AirControlAreaRepository : persists via >
 AirControlAreaBootstrapper --> RegisterAirControlAreaController : uses >
+AirControlAreaRepositoryProvider ..> AirControlAreaRepository : provides >
 
 @enduml
