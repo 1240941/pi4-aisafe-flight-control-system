@@ -1,6 +1,7 @@
 package eapli.aicontrol.fleetmanagement.repositories;
 
 import eapli.aicontrol.fleetmanagement.domain.FleetAircraft;
+import eapli.aicontrol.fleetmanagement.domain.OperationalStatus;
 
 import java.util.List;
 import java.util.Optional;
@@ -22,4 +23,14 @@ public interface FleetAircraftRepository {
     Optional<FleetAircraft> findByRegistrationAndCompany(String registration, String companyName);
 
     boolean hasPendingFlightsFor(String registration, String companyName);
+
+    /**
+     * True when the aircraft exists in the company fleet and is {@link OperationalStatus#RETIRED}.
+     * Intended for flight-registration use cases (US071.2) once implemented.
+     */
+    default boolean isRetiredInCompanyFleet(final String registration, final String companyName) {
+        return findByRegistrationAndCompany(registration, companyName)
+                .map(a -> a.operationalStatus() == OperationalStatus.RETIRED)
+                .orElse(false);
+    }
 }

@@ -17,12 +17,19 @@ import java.util.List;
 import java.util.Optional;
 
 public class H2FleetAircraftRepository implements FleetAircraftRepository {
+
+    /** Operational flight rows used for US071 pending-flight guard (minimal until full Flight aggregate exists). */
+    static final String FLIGHT_STATUS_PENDING = "PENDING";
+    static final String FLIGHT_STATUS_COMPLETED = "COMPLETED";
+    static final String FLIGHT_STATUS_CANCELLED = "CANCELLED";
+
     private static final String JDBC_URL = "jdbc:h2:~/eapliaicontrol";
     private static final String JDBC_USER = "sa";
     private static final String JDBC_PASSWORD = "";
 
     public H2FleetAircraftRepository() {
         ensureTable();
+        ensureOperationalFlightTable();
     }
 
     private static Connection connection() throws SQLException {
@@ -45,6 +52,22 @@ public class H2FleetAircraftRepository implements FleetAircraftRepository {
             stmt.execute(ddl);
         } catch (final SQLException ex) {
             throw new IllegalStateException("Unable to initialize FLEET_AIRCRAFT table in H2", ex);
+        }
+    }
+
+    private void ensureOperationalFlightTable() {
+        final String ddl = """
+                create table if not exists OPERATIONAL_FLIGHT (
+                    id bigint auto_increment primary key,
+                    registration varchar(32) not null,
+                    company_name varchar(120) not null,
+                    status varchar(32) not null
+                )
+                """;
+        try (Connection conn = connection(); Statement stmt = conn.createStatement()) {
+            stmt.execute(ddl);
+        } catch (final SQLException ex) {
+            throw new IllegalStateException("Unable to initialize OPERATIONAL_FLIGHT table in H2", ex);
         }
     }
 
@@ -132,8 +155,24 @@ public class H2FleetAircraftRepository implements FleetAircraftRepository {
 
     @Override
     public boolean hasPendingFlightsFor(final String registration, final String companyName) {
-        // US071 integration point. Flight persistence/lifecycle is not yet wired in this repository.
-        return false;
+        final String sql = """
+                select 1 from OPERATIONAL_FLIGHT
+                where lower(registration) = lower(?)
+                  and lower(company_name) = lower(?)
+                  and status = ?
+                limit 1
+                """;
+        try (Connection conn = connection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, registration.trim());
+            ps.setString(2, companyName.trim());
+            ps.setString(3, FLIGHT_STATUS_PENDING);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (final SQLException ex) {
+            throw new IllegalStateException("Unable to query OPERATIONAL_FLIGHT in H2", ex);
+        }
     }
 
     private List<FleetAircraft> queryWithFilters(final String companyName, final String modelName,

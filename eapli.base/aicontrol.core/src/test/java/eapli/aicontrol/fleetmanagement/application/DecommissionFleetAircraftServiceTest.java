@@ -11,7 +11,10 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -69,5 +72,31 @@ class DecommissionFleetAircraftServiceTest {
 
         final DecommissionFleetAircraftService svc = new DecommissionFleetAircraftService(fleet, users);
         assertThrows(IllegalStateException.class, () -> svc.decommissionMyCompanyAircraft("atcc@alsafe.com", "CS-TST"));
+        verify(fleet, never()).save(any());
+    }
+
+    @Test
+    void decommissionRejectsWhenAlreadyRetired() {
+        final FleetAircraftRepository fleet = mock(FleetAircraftRepository.class);
+        final DomainUserRepository users = mock(DomainUserRepository.class);
+        final FleetAircraft aircraft = new FleetAircraft("CS-TST", "ALSafe", "A320", "Airbus", 180,
+                LocalDate.of(2018, 1, 1), OperationalStatus.RETIRED);
+
+        when(users.airTransportCompanyNameForUserEmail("atcc@alsafe.com")).thenReturn(Optional.of("ALSafe"));
+        when(fleet.findByRegistrationAndCompany("CS-TST", "ALSafe")).thenReturn(Optional.of(aircraft));
+
+        final DecommissionFleetAircraftService svc = new DecommissionFleetAircraftService(fleet, users);
+        assertThrows(IllegalStateException.class, () -> svc.decommissionMyCompanyAircraft("atcc@alsafe.com", "CS-TST"));
+        verify(fleet, never()).hasPendingFlightsFor(anyString(), anyString());
+        verify(fleet, never()).save(any());
+    }
+
+    @Test
+    void decommissionRejectsBlankRegistration() {
+        final FleetAircraftRepository fleet = mock(FleetAircraftRepository.class);
+        final DomainUserRepository users = mock(DomainUserRepository.class);
+        final DecommissionFleetAircraftService svc = new DecommissionFleetAircraftService(fleet, users);
+        assertThrows(IllegalArgumentException.class, () -> svc.decommissionMyCompanyAircraft("atcc@alsafe.com", "  "));
+        verify(fleet, never()).findByRegistrationAndCompany(anyString(), anyString());
     }
 }

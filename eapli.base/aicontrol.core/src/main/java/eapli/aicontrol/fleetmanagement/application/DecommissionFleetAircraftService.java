@@ -1,6 +1,7 @@
 package eapli.aicontrol.fleetmanagement.application;
 
 import eapli.aicontrol.fleetmanagement.domain.FleetAircraft;
+import eapli.aicontrol.fleetmanagement.domain.OperationalStatus;
 import eapli.aicontrol.fleetmanagement.repositories.FleetAircraftRepository;
 import eapli.aicontrol.usermanagement.repositories.DomainUserRepository;
 
@@ -25,6 +26,10 @@ public class DecommissionFleetAircraftService {
         final String normalizedRegistration = registration.trim();
         final FleetAircraft aircraft = fleetRepository.findByRegistrationAndCompany(normalizedRegistration, company)
                 .orElseThrow(() -> new IllegalArgumentException("Aircraft not found in collaborator company fleet"));
+
+        if (aircraft.operationalStatus() == OperationalStatus.RETIRED) {
+            throw new IllegalStateException("Aircraft is already retired");
+        }
 
         if (fleetRepository.hasPendingFlightsFor(normalizedRegistration, company)) {
             throw new IllegalStateException("Cannot decommission aircraft with pending flights");

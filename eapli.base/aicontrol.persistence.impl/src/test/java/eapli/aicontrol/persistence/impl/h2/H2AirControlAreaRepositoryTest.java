@@ -16,14 +16,16 @@ class H2AirControlAreaRepositoryTest {
     private static final String JDBC_USER = "sa";
     private static final String JDBC_PASSWORD = "";
 
-    private final H2AirControlAreaRepository repo = new H2AirControlAreaRepository();
+    private H2AirControlAreaRepository repo;
 
     @BeforeEach
-    void cleanup() throws Exception {
+    void setup() throws Exception {
         try (Connection conn = DriverManager.getConnection(JDBC_URL, JDBC_USER, JDBC_PASSWORD);
              Statement stmt = conn.createStatement()) {
-            stmt.execute("delete from AIR_CONTROL_AREA");
+            // Shared file DB may hold an older AIR_CONTROL_AREA shape; CREATE IF NOT EXISTS never upgrades it.
+            stmt.execute("drop table if exists air_control_area");
         }
+        repo = new H2AirControlAreaRepository();
     }
 
     @Test

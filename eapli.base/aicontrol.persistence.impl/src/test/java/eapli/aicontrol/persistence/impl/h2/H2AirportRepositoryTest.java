@@ -18,14 +18,15 @@ class H2AirportRepositoryTest {
     private static final String JDBC_USER = "sa";
     private static final String JDBC_PASSWORD = "";
 
-    private final H2AirportRepository repo = new H2AirportRepository();
+    private H2AirportRepository repo;
 
     @BeforeEach
-    void cleanup() throws Exception {
+    void setup() throws Exception {
         try (Connection conn = DriverManager.getConnection(JDBC_URL, JDBC_USER, JDBC_PASSWORD);
              Statement stmt = conn.createStatement()) {
-            stmt.execute("delete from AIRPORT");
+            stmt.execute("drop table if exists airport");
         }
+        repo = new H2AirportRepository();
     }
 
     @Test
