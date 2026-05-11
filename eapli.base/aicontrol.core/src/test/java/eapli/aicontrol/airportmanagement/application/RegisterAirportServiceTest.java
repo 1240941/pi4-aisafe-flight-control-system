@@ -1,9 +1,9 @@
 package eapli.aicontrol.airportmanagement.application;
 
-import eapli.aicontrol.airportmanagement.domain.AirControlArea;
+import eapli.aicontrol.aircontrolareamanagement.domain.AirControlArea;
 import eapli.aicontrol.airportmanagement.domain.Airport;
 import eapli.aicontrol.airportmanagement.domain.AirportCoordinates;
-import eapli.aicontrol.airportmanagement.repositories.AirControlAreaRepository;
+import eapli.aicontrol.aircontrolareamanagement.repositories.AirControlAreaRepository;
 import eapli.aicontrol.airportmanagement.repositories.AirportRepository;
 import org.junit.jupiter.api.Test;
 
@@ -159,6 +159,70 @@ class RegisterAirportServiceTest {
 
         assertThrows(IllegalArgumentException.class, () -> service.registerAirport(
                 "Porto Airport", "Maia", "OPO", "LPPR", coordinates, 69.0, "PT_NORTH", " "));
+        verify(airportRepository, never()).save(any());
+    }
+
+    @Test
+    void registerRejectsBlankAirportName() {
+        final AirportRepository airportRepository = mock(AirportRepository.class);
+        final AirControlAreaRepository areaRepository = mock(AirControlAreaRepository.class);
+        final RegisterAirportService service = new RegisterAirportService(airportRepository, areaRepository);
+        final AirportCoordinates coordinates = new AirportCoordinates(41.1579, -8.6291);
+
+        assertThrows(IllegalArgumentException.class, () -> service.registerAirport(
+                " ", "Maia", "OPO", "LPPR", coordinates, 69.0, "PT_NORTH", "PT"));
+        verify(airportRepository, never()).save(any());
+    }
+
+    @Test
+    void registerRejectsBlankCityName() {
+        final AirportRepository airportRepository = mock(AirportRepository.class);
+        final AirControlAreaRepository areaRepository = mock(AirControlAreaRepository.class);
+        final RegisterAirportService service = new RegisterAirportService(airportRepository, areaRepository);
+        final AirportCoordinates coordinates = new AirportCoordinates(41.1579, -8.6291);
+
+        assertThrows(IllegalArgumentException.class, () -> service.registerAirport(
+                "Porto Airport", " ", "OPO", "LPPR", coordinates, 69.0, "PT_NORTH", "PT"));
+        verify(airportRepository, never()).save(any());
+    }
+
+    @Test
+    void registerRejectsNegativeElevation() {
+        final AirportRepository airportRepository = mock(AirportRepository.class);
+        final AirControlAreaRepository areaRepository = mock(AirControlAreaRepository.class);
+        final RegisterAirportService service = new RegisterAirportService(airportRepository, areaRepository);
+        final AirportCoordinates coordinates = new AirportCoordinates(41.1579, -8.6291);
+
+        assertThrows(IllegalArgumentException.class, () -> service.registerAirport(
+                "Porto Airport", "Maia", "OPO", "LPPR", coordinates, -10.0, "PT_NORTH", "PT"));
+        verify(airportRepository, never()).save(any());
+    }
+
+    @Test
+    void registerRejectsNullCoordinates() {
+        final AirportRepository airportRepository = mock(AirportRepository.class);
+        final AirControlAreaRepository areaRepository = mock(AirControlAreaRepository.class);
+        final RegisterAirportService service = new RegisterAirportService(airportRepository, areaRepository);
+
+        assertThrows(IllegalArgumentException.class, () -> service.registerAirport(
+                "Porto Airport", "Maia", "OPO", "LPPR", null, 69.0, "PT_NORTH", "PT"));
+        verify(airportRepository, never()).save(any());
+    }
+
+    @Test
+    void registerRejectsCoordinatesOnAreaBoundaryIfOutside() {
+        final AirportRepository airportRepository = mock(AirportRepository.class);
+        final AirControlAreaRepository areaRepository = mock(AirControlAreaRepository.class);
+        final RegisterAirportService service = new RegisterAirportService(airportRepository, areaRepository);
+        final AirportCoordinates coordinates = new AirportCoordinates(42.1, -7.0); // slightly outside max latitude
+        final AirControlArea area = new AirControlArea("PT_NORTH", 40.0, -9.0, 42.0, -7.0);
+
+        when(airportRepository.existsByIataCode("OPO")).thenReturn(false);
+        when(airportRepository.existsByIcaoCode("LPPR")).thenReturn(false);
+        when(areaRepository.findByAreaCode("PT_NORTH")).thenReturn(Optional.of(area));
+
+        assertThrows(IllegalArgumentException.class, () -> service.registerAirport(
+                "Porto Airport", "Maia", "OPO", "LPPR", coordinates, 69.0, "PT_NORTH"));
         verify(airportRepository, never()).save(any());
     }
 }

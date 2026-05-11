@@ -1,0 +1,54 @@
+package eapli.aicontrol.persistence.impl.h2;
+
+import eapli.aicontrol.airportmanagement.domain.Airport;
+import eapli.aicontrol.airportmanagement.domain.AirportCoordinates;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.Statement;
+import java.util.stream.StreamSupport;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class H2AirportRepositoryTest {
+
+    private static final String JDBC_URL = "jdbc:h2:~/eapliaicontrol";
+    private static final String JDBC_USER = "sa";
+    private static final String JDBC_PASSWORD = "";
+
+    private final H2AirportRepository repo = new H2AirportRepository();
+
+    @BeforeEach
+    void cleanup() throws Exception {
+        try (Connection conn = DriverManager.getConnection(JDBC_URL, JDBC_USER, JDBC_PASSWORD);
+             Statement stmt = conn.createStatement()) {
+            stmt.execute("delete from AIRPORT");
+        }
+    }
+
+    @Test
+    void saveExistsFindAll() {
+        Airport a = new Airport(
+                "Lisbon Airport",
+                "Lisbon",
+                "LIS",
+                "LPPT",
+                new AirportCoordinates(10, 20),
+                100,
+                "ACA1",
+                "PT"
+        );
+
+        assertFalse(repo.existsByIataCode("LIS"));
+
+        repo.save(a);
+
+        assertTrue(repo.existsByIataCode("LIS"));
+        assertTrue(repo.existsByIcaoCode("LPPT"));
+
+        assertEquals(1,
+                StreamSupport.stream(repo.findAll().spliterator(), false).count());
+    }
+}

@@ -1,5 +1,6 @@
-package eapli.aicontrol.airportmanagement.domain;
+package eapli.aicontrol.aircontrolareamanagement.domain;
 
+import eapli.aicontrol.airportmanagement.domain.AirportCoordinates;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Id;
@@ -76,6 +77,7 @@ public class AirControlArea {
     public double minFuelAtArrival() {
         return minFuelAtArrival;
     }
+
 
     public boolean containsStrictly(final AirportCoordinates coordinates) {
         if (coordinates == null) {

@@ -1,33 +1,90 @@
-package eapli.aicontrol.collaboratormanagement.application;
+    package eapli.aicontrol.collaboratormanagement.application;
 
-import eapli.aicontrol.collaboratormanagement.domain.CustomerType;
-import org.junit.jupiter.api.Test;
+    import eapli.aicontrol.aircontrolareamanagement.repositories.AirControlAreaRepository;
+    import eapli.aicontrol.airtransportcompanymanagement.repositories.AirTransportCompanyRepository;
+    import eapli.aicontrol.collaboratormanagement.domain.CustomerType;
+    import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertThrows;
+    import static org.junit.jupiter.api.Assertions.assertThrows;
+    import static org.mockito.Mockito.*;
 
-class DefaultCustomerValidationServiceTest {
+    class DefaultCustomerValidationServiceTest {
 
-    @Test
-    void ensureCustomerExistsRejectsBlankCustomerRef() {
-        final DefaultCustomerValidationService service = new DefaultCustomerValidationService();
+        @Test
+        void ensureCustomerExistsRejectsBlankCustomerRef() {
 
-        assertThrows(IllegalArgumentException.class,
-                () -> service.ensureCustomerExists(CustomerType.AIR_TRANSPORT_COMPANY, " "));
+            final AirTransportCompanyRepository companyRepo =
+                    mock(AirTransportCompanyRepository.class);
+
+            final AirControlAreaRepository areaRepo =
+                    mock(AirControlAreaRepository.class);
+
+            final DefaultCustomerValidationService service =
+                    new DefaultCustomerValidationService(
+                            companyRepo,
+                            areaRepo
+                    );
+
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> service.ensureCustomerExists(
+                            CustomerType.AIR_TRANSPORT_COMPANY,
+                            " "
+                    )
+            );
+        }
+
+        @Test
+        void ensureCustomerExistsRejectsUnknownAirTransportCompany() {
+
+            final AirTransportCompanyRepository companyRepo =
+                    mock(AirTransportCompanyRepository.class);
+
+            final AirControlAreaRepository areaRepo =
+                    mock(AirControlAreaRepository.class);
+
+            when(companyRepo.existsByCompanyName("UNKNOWN_COMPANY"))
+                    .thenReturn(false);
+
+            final DefaultCustomerValidationService service =
+                    new DefaultCustomerValidationService(
+                            companyRepo,
+                            areaRepo
+                    );
+
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> service.ensureCustomerExists(
+                            CustomerType.AIR_TRANSPORT_COMPANY,
+                            "UNKNOWN_COMPANY"
+                    )
+            );
+        }
+
+        @Test
+        void ensureCustomerExistsRejectsUnknownAirControlArea() {
+
+            final AirTransportCompanyRepository companyRepo =
+                    mock(AirTransportCompanyRepository.class);
+
+            final AirControlAreaRepository areaRepo =
+                    mock(AirControlAreaRepository.class);
+
+            when(areaRepo.existsByAreaCode("UNKNOWN_AREA"))
+                    .thenReturn(false);
+
+            final DefaultCustomerValidationService service =
+                    new DefaultCustomerValidationService(
+                            companyRepo,
+                            areaRepo
+                    );
+
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> service.ensureCustomerExists(
+                            CustomerType.AIR_CONTROL_AREA,
+                            "UNKNOWN_AREA"
+                    )
+            );
+        }
     }
-
-    @Test
-    void ensureCustomerExistsRejectsUnknownAirTransportCompany() {
-        final DefaultCustomerValidationService service = new DefaultCustomerValidationService();
-
-        assertThrows(IllegalArgumentException.class,
-                () -> service.ensureCustomerExists(CustomerType.AIR_TRANSPORT_COMPANY, "UNKNOWN_COMPANY"));
-    }
-
-    @Test
-    void ensureCustomerExistsRejectsUnknownAirControlArea() {
-        final DefaultCustomerValidationService service = new DefaultCustomerValidationService();
-
-        assertThrows(IllegalArgumentException.class,
-                () -> service.ensureCustomerExists(CustomerType.AIR_CONTROL_AREA, "UNKNOWN_AREA"));
-    }
-}
