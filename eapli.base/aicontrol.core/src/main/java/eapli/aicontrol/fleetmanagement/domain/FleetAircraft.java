@@ -94,6 +94,13 @@ public class FleetAircraft implements Serializable {
         return operationalStatus;
     }
 
+    public void decommission() {
+        if (operationalStatus == OperationalStatus.RETIRED) {
+            throw new IllegalStateException("aircraft is already retired");
+        }
+        operationalStatus = OperationalStatus.RETIRED;
+    }
+
     /**
      * Completed whole years between manufacture date and the given calendar date (US072d).
      */

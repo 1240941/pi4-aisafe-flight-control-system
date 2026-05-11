@@ -14,6 +14,7 @@ import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 public class H2FleetAircraftRepository implements FleetAircraftRepository {
     private static final String JDBC_URL = "jdbc:h2:~/eapliaicontrol";
@@ -100,6 +101,39 @@ public class H2FleetAircraftRepository implements FleetAircraftRepository {
             }
         }
         return result;
+    }
+
+    @Override
+    public Optional<FleetAircraft> findByRegistrationAndCompany(final String registration, final String companyName) {
+        final String sql = """
+                select f.registration, f.company_name, f.model_name, f.manufacturer_name,
+                       m.max_passenger_seats, f.manufacture_date, f.operational_status
+                from FLEET_AIRCRAFT f
+                join AIRCRAFT_MODEL m
+                  on lower(f.model_name) = lower(m.model_name)
+                 and lower(f.manufacturer_name) = lower(m.manufacturer_name)
+                where lower(f.registration) = lower(?)
+                  and lower(f.company_name) = lower(?)
+                """;
+        try (Connection conn = connection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, registration.trim());
+            ps.setString(2, companyName.trim());
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return Optional.of(mapRow(rs));
+                }
+                return Optional.empty();
+            }
+        } catch (final SQLException ex) {
+            throw new IllegalStateException("Unable to query fleet aircraft by registration/company in H2", ex);
+        }
+    }
+
+    @Override
+    public boolean hasPendingFlightsFor(final String registration, final String companyName) {
+        // US071 integration point. Flight persistence/lifecycle is not yet wired in this repository.
+        return false;
     }
 
     private List<FleetAircraft> queryWithFilters(final String companyName, final String modelName,

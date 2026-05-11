@@ -1,0 +1,73 @@
+package eapli.aicontrol.fleetmanagement.application;
+
+import eapli.aicontrol.fleetmanagement.domain.FleetAircraft;
+import eapli.aicontrol.fleetmanagement.domain.OperationalStatus;
+import eapli.aicontrol.fleetmanagement.repositories.FleetAircraftRepository;
+import eapli.aicontrol.usermanagement.repositories.DomainUserRepository;
+import org.junit.jupiter.api.Test;
+
+import java.time.LocalDate;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class DecommissionFleetAircraftServiceTest {
+
+    @Test
+    void decommissionUpdatesStatusAndSavesWhenNoPendingFlights() {
+        final FleetAircraftRepository fleet = mock(FleetAircraftRepository.class);
+        final DomainUserRepository users = mock(DomainUserRepository.class);
+        final FleetAircraft aircraft = new FleetAircraft("CS-TST", "ALSafe", "A320", "Airbus", 180,
+                LocalDate.of(2018, 1, 1), OperationalStatus.ACTIVE);
+
+        when(users.airTransportCompanyNameForUserEmail("atcc@alsafe.com")).thenReturn(Optional.of("ALSafe"));
+        when(fleet.findByRegistrationAndCompany("CS-TST", "ALSafe")).thenReturn(Optional.of(aircraft));
+        when(fleet.hasPendingFlightsFor("CS-TST", "ALSafe")).thenReturn(false);
+
+        final DecommissionFleetAircraftService svc = new DecommissionFleetAircraftService(fleet, users);
+        final FleetAircraft result = svc.decommissionMyCompanyAircraft("atcc@alsafe.com", "CS-TST");
+
+        assertEquals(OperationalStatus.RETIRED, result.operationalStatus());
+        verify(fleet).save(aircraft);
+    }
+
+    @Test
+    void decommissionRejectsWhenNoCompanyScope() {
+        final FleetAircraftRepository fleet = mock(FleetAircraftRepository.class);
+        final DomainUserRepository users = mock(DomainUserRepository.class);
+        when(users.airTransportCompanyNameForUserEmail("atcc@alsafe.com")).thenReturn(Optional.empty());
+
+        final DecommissionFleetAircraftService svc = new DecommissionFleetAircraftService(fleet, users);
+        assertThrows(IllegalStateException.class, () -> svc.decommissionMyCompanyAircraft("atcc@alsafe.com", "CS-TST"));
+    }
+
+    @Test
+    void decommissionRejectsWhenAircraftNotInCollaboratorCompany() {
+        final FleetAircraftRepository fleet = mock(FleetAircraftRepository.class);
+        final DomainUserRepository users = mock(DomainUserRepository.class);
+        when(users.airTransportCompanyNameForUserEmail("atcc@alsafe.com")).thenReturn(Optional.of("ALSafe"));
+        when(fleet.findByRegistrationAndCompany("CS-TST", "ALSafe")).thenReturn(Optional.empty());
+
+        final DecommissionFleetAircraftService svc = new DecommissionFleetAircraftService(fleet, users);
+        assertThrows(IllegalArgumentException.class, () -> svc.decommissionMyCompanyAircraft("atcc@alsafe.com", "CS-TST"));
+    }
+
+    @Test
+    void decommissionRejectsWhenPendingFlightsExist() {
+        final FleetAircraftRepository fleet = mock(FleetAircraftRepository.class);
+        final DomainUserRepository users = mock(DomainUserRepository.class);
+        final FleetAircraft aircraft = new FleetAircraft("CS-TST", "ALSafe", "A320", "Airbus", 180,
+                LocalDate.of(2018, 1, 1), OperationalStatus.ACTIVE);
+
+        when(users.airTransportCompanyNameForUserEmail("atcc@alsafe.com")).thenReturn(Optional.of("ALSafe"));
+        when(fleet.findByRegistrationAndCompany("CS-TST", "ALSafe")).thenReturn(Optional.of(aircraft));
+        when(fleet.hasPendingFlightsFor("CS-TST", "ALSafe")).thenReturn(true);
+
+        final DecommissionFleetAircraftService svc = new DecommissionFleetAircraftService(fleet, users);
+        assertThrows(IllegalStateException.class, () -> svc.decommissionMyCompanyAircraft("atcc@alsafe.com", "CS-TST"));
+    }
+}

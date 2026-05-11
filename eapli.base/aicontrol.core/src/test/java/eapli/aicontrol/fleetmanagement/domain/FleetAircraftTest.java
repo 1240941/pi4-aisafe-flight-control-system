@@ -77,4 +77,18 @@ class FleetAircraftTest {
         assertThrows(NullPointerException.class,
                 () -> new FleetAircraft("R", "Co", "M", "Mfg", 180, d, null));
     }
+
+    @Test
+    void decommissionTransitionsToRetired() {
+        final FleetAircraft a = sample();
+        a.decommission();
+        assertEquals(OperationalStatus.RETIRED, a.operationalStatus());
+    }
+
+    @Test
+    void decommissionRejectsAlreadyRetired() {
+        final FleetAircraft a = new FleetAircraft("CS-TST", "Tap Air", "A320neo", "Airbus", 180,
+                LocalDate.of(2015, 6, 1), OperationalStatus.RETIRED);
+        assertThrows(IllegalStateException.class, a::decommission);
+    }
 }

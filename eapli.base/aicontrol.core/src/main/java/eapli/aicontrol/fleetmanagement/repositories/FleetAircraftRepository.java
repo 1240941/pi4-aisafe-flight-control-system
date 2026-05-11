@@ -3,6 +3,7 @@ package eapli.aicontrol.fleetmanagement.repositories;
 import eapli.aicontrol.fleetmanagement.domain.FleetAircraft;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface FleetAircraftRepository {
 
@@ -17,4 +18,8 @@ public interface FleetAircraftRepository {
     List<FleetAircraft> listByCompanyAndCapacity(String companyName, int maxPassengerSeats);
 
     List<FleetAircraft> listByCompanyAndAgeYears(String companyName, int ageYears);
+
+    Optional<FleetAircraft> findByRegistrationAndCompany(String registration, String companyName);
+
+    boolean hasPendingFlightsFor(String registration, String companyName);
 }
