@@ -31,8 +31,8 @@ class AirControlAreaRepositoryProviderTest {
         try {
             AirControlAreaRepositoryProvider.get();
         } catch (IllegalStateException e) {
-            assertTrue(e.getMessage().contains("Unable to load AirControlArea repository implementation"),
-                    "Exception message should mention the repository implementation");
+            assertTrue(e.getMessage().contains("Unable to load AirControlArea repository"),
+                    "Exception message should mention the AirControlArea repository");
         }
     }
 }

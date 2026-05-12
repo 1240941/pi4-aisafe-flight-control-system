@@ -1,23 +1,23 @@
 package eapli.aicontrol.aircontrolareamanagement.application;
 
 import eapli.aicontrol.aircontrolareamanagement.repositories.AirControlAreaRepository;
+import eapli.aicontrol.infrastructure.persistence.PersistenceContext;
+
+import java.lang.reflect.Method;
 
 public final class AirControlAreaRepositoryProvider {
-    private static final String DEFAULT_IMPL =
-            "eapli.aicontrol.persistence.impl.h2.H2AirControlAreaRepository";
 
     private AirControlAreaRepositoryProvider() {
     }
 
     public static AirControlAreaRepository get() {
         try {
-            final Object instance = Class.forName(DEFAULT_IMPL)
-                    .getDeclaredConstructor()
-                    .newInstance();
-            return (AirControlAreaRepository) instance;
+            final Object factory = PersistenceContext.repositories();
+            final Method method = factory.getClass().getMethod("airControlAreas");
+            return (AirControlAreaRepository) method.invoke(factory);
         } catch (final Exception ex) {
             throw new IllegalStateException(
-                    "Unable to load AirControlArea repository implementation: " + DEFAULT_IMPL, ex);
+                    "Unable to load AirControlArea repository from configured RepositoryFactory", ex);
         }
     }
 }

@@ -1,22 +1,23 @@
 package eapli.aicontrol.airportmanagement.application;
 
 import eapli.aicontrol.airportmanagement.repositories.AirportRepository;
+import eapli.aicontrol.infrastructure.persistence.PersistenceContext;
+
+import java.lang.reflect.Method;
 
 public final class AirportRepositoryProvider {
 
-    private static final String IMPL =
-            "eapli.aicontrol.persistence.impl.h2.H2AirportRepository";
-
-    private AirportRepositoryProvider() {}
+    private AirportRepositoryProvider() {
+    }
 
     public static AirportRepository get() {
         try {
-            return (AirportRepository) Class.forName(IMPL)
-                    .getDeclaredConstructor()
-                    .newInstance();
-        } catch (Exception ex) {
+            final Object factory = PersistenceContext.repositories();
+            final Method method = factory.getClass().getMethod("airports");
+            return (AirportRepository) method.invoke(factory);
+        } catch (final Exception ex) {
             throw new IllegalStateException(
-                    "Unable to load Airport repository implementation: " + IMPL, ex);
+                    "Unable to load Airport repository from configured RepositoryFactory", ex);
         }
     }
 }
