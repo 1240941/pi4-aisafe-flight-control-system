@@ -1,10 +1,13 @@
 #ifndef FLIGHT_SIMULATOR_H
 #define FLIGHT_SIMULATOR_H
 
+#include <sys/types.h>
+
 #define MAX_POINTS 32 // numero maximo de pontos para o climb e descend do flight plan
 #define MAX_ROUTE_SEGMENTS 8 // numero maximo de segmentos para o route
 #define MAX_FLIGHT_LEGS 8 // ex: OPO -> MAD -> FCO tem 2 legs (opo->mad e mad->fco)
 #define MAX_PHASE_NAME_LEN 8 // climb, cruise, descend
+#define STEPS_PER_SEGMENT 10 // n de vezes que avancamos na simulacao por segmento, quanto maior = mais dados sao passados no pipe
 
 // INICIO DAS ESTRUTURAS RELACIONADAS COM O FLIGHT_PLAN.JSON -------------------------------------------------------
 
@@ -23,7 +26,7 @@ typedef struct {
 typedef struct {
     double altitude;
     double speed_knots;
-    double vertical_rate;
+    double vertical_rate_mps;
 } Point; //climb descent point no flight plan
 
 typedef struct {
@@ -54,6 +57,46 @@ typedef struct {
 
 // FIM DA ESTRUTURAS RELACIONADAS COM O FLIGHT_PLAN.JSON --------------------------------------------------------------
 
-int load_flight_plan_json(const char *filename, FlightPlan *out); // ler o ficheiro json do flight plan e carregar na respetiva struct FlightPlan
+// Estrutura relacionada com o ficheiro SIMULADOR
+
+typedef struct {
+    int plan_id;
+    int leg_index;
+    int segment_index;
+    int step;
+    pid_t pid;
+    Coordinate position;
+    char phase[MAX_PHASE_NAME_LEN];
+    double mass_kg;
+    double temperature_k;
+    double pressure_pa;
+    double air_density;
+    double speed_of_sound_mps;
+    double ias_knots;
+    double mach;
+    double tas_mps;
+    double tas_knots;
+    double lift_coef;
+    double cdrag_0;
+    double drag_coef;
+    double drag_n;
+    double thrust_n;
+    double total_thrust_n;
+    double dh_dt_mps;
+    double climbing_angle_rad;
+    double dW_dt_kgps;
+    double distance_m;
+    double new_mass_kg;
+    double cumulative_distance_m;
+    double cumulative_altitude_m;
+    double flight_time_s;
+    double remaining_fuel_kg;
+} FlightSimulation;
+
+// kgps -> kg/s , mps -> m/s ...
+// Fim das estruturas relacionadas com o ficheiro SIMULADOR
+
+int load_flight_plan_json(const char *filename, FlightPlan *out); // ler o ficheiro json do flight plan e carregar na respetiva struct FlightPlan (const para evitar alterar)
+int run_simulation(const FlightPlan *plan, int total_steps_per_segment);
 
 #endif
