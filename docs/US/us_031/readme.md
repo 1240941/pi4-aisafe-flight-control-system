@@ -7,6 +7,7 @@ US031 is part of Sprint 2 and establishes the backoffice user registration flow 
 It is a foundational requirement for user lifecycle stories:
 - US032 (disable/enable users),
 - US033 (list users with status),
+- US072 (fleet listing scopes ATCC users by company name stored at registration time),
 - and role-protected operation flows defined from US030.
 
 ### 1.1 List of issues
@@ -20,6 +21,7 @@ Design:
 - Keep controller thin and place business orchestration in an application service.
 - Use value objects (`UserEmail`, `PhoneNumber`, `SecurityClearance`, `SkillsAssessment`) to enforce invariants.
 - Persist domain aggregate through a dedicated repository provider pattern, aligned with US056/US032/US033 style.
+- Expose read access on `DomainUserRepository` where downstream use cases must resolve role-specific facts from persisted profile data (e.g. ATCC company name for fleet scope in US072).
 
 Implement:
 - Add registration UI, controller, service, repositories, and bootstrap integration.
@@ -48,6 +50,7 @@ Backoffice users are required to operate the platform (aircraft/airport/control-
 
 - `US030` (Authentication and authorization), mandatory for role guards and framework user creation.
 - `US032` and `US033`, which consume the users registered in US031.
+- `US072` (list company fleet), which reads ATCC company scope via `DomainUserRepository.airTransportCompanyNameForUserEmail` (same `companyName` captured at registration for `AirTransportCompanyCollaborator`).
 - NFR08 (Database by configuration), including bootstrap support.
 - Domain/invariants references in `docs/US/us_010`.
 
@@ -210,6 +213,7 @@ Implementation notes:
 - Uniqueness checks are performed before registration against framework and domain repositories.
 - Registration flow creates both `SystemUser` and domain `User`; if domain persistence fails after framework creation, service applies compensation (`deactivateUser`) as best effort.
 - H2 persistence for domain user data is loaded through `DomainUserRepositoryProvider` and keeps the implementation outside `core`.
+- `DomainUserRepository` persists role-specific fields (including ATCC `companyName` in `DOMAIN_USER.role_data`) and exposes `airTransportCompanyNameForUserEmail` so later use cases (e.g. US072) can resolve company scope from the logged-in user’s email without duplicating that data.
 - Email allowed domains come from `AppSettings.getAllowedEmailDomains()`.
 
 ## 6. Integration/Demonstration
@@ -236,4 +240,5 @@ Validation commands:
 
 - US031 intentionally separates framework identity (`SystemUser`) from domain aggregate (`User`) to preserve domain semantics and avoid tight framework coupling.
 - Repository/provider structure follows the same pattern as US056/US032/US033 (contract in core, implementation in persistence module).
+- `AirTransportCompanyCollaborator.companyName` registered here is the canonical business link to air transport company identity for that collaborator; US072 (and similar reads) resolve it through `DomainUserRepository`, not by re-entering company data at query time.
 - Domain/application JaCoCo gate (90%) remains enforced and validated with dedicated US031 tests.
