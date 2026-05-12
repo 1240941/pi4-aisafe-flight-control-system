@@ -1,0 +1,89 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+left to right direction
+
+title Domain Model - US070 Add Aircraft to Company Fleet
+
+package "Aircraft Aggregate" <<Aggregate>> {
+
+    enum SeatClass {
+        ECONOMY
+        BUSINESS
+        FIRST
+    }
+
+    enum OperationalStatus {
+        ACTIVE
+        MAINTENANCE
+        RETIRED
+    }
+
+    class Aircraft <<Aggregate Root>> {
+        + status: OperationalStatus
+    }
+
+    class AircraftRegistration <<Value Object>> {
+        + registration: String <<unique>>
+    }
+
+    class CabinConfiguration <<Value Object>> {
+        + seatsByClass: Map<SeatClass, Integer>
+    }
+
+    class CountryIsoCode <<Value Object>> {
+        + code: String
+    }
+
+    class AirTransportCompanyName <<Value Object>> {
+        + name: String
+    }
+
+    class AircraftModelName <<Value Object>> {
+        + name: String
+    }
+
+    class EngineModelName <<Value Object>> {
+        + name: String
+    }
+
+    Aircraft *-- "1" AircraftRegistration
+    Aircraft *-- "1" CabinConfiguration
+    Aircraft *-- "1" CountryIsoCode : countryOfRegistration
+    Aircraft *-- "1" AirTransportCompanyName : owningCompany
+    Aircraft *-- "1" AircraftModelName : model
+    Aircraft *-- "1" EngineModelName : engineAsConfigured
+}
+
+package "AircraftModel Aggregate" <<Aggregate>> {
+
+    class AircraftModel <<Aggregate Root>> {
+    }
+
+    class MaxPassengerSeats <<Value Object>> {
+        + capacity: Integer
+    }
+
+    class AircraftModelName <<Value Object>> {
+        + name: String
+    }
+
+    AircraftModel *-- "1" MaxPassengerSeats
+    AircraftModel *-- "1" AircraftModelName
+}
+
+Aircraft ..> AircraftModel : validates total seats\nagainst model capacity\n(read-only, other aggregate)
+
+note bottom of CabinConfiguration
+  **Invariant (US070):** sum of seats across classes
+  must not exceed **AircraftModel** max passenger capacity.
+end note
+
+note bottom of AircraftRegistration
+  **US070:** registration number is **globally unique**.
+  Country of registration may differ from the
+  company's home country.
+end note
+
+@enduml
