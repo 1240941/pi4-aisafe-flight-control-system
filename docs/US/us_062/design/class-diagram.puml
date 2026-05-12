@@ -1,0 +1,86 @@
+@startuml Class Diagram US062
+title US062 - List Customer Collaborators
+
+package "eapli.aicontrol.collaboratormanagement.domain" {
+
+    class CustomerCollaborator {
+        - email: UserEmail
+        - phoneNumber: PhoneNumber
+        - customerType: CustomerType
+        - customerRef: CustomerRef
+        - position: Position
+        + email(): String
+        + phoneNumber(): String
+        + customerType(): CustomerType
+        + customerRef(): String
+        + position(): String
+    }
+
+    enum CustomerType {
+        AIR_TRANSPORT_COMPANY
+        AIR_CONTROL_AREA
+    }
+
+    class UserEmail {
+        - address: String
+        + UserEmail(address)
+        + address(): String
+    }
+
+    class PhoneNumber {
+        - number: String
+        + PhoneNumber(number)
+        + number(): String
+    }
+
+    class CustomerRef {
+        - value: String
+        + CustomerRef(value)
+        + value(): String
+    }
+
+    class Position {
+        - name: String
+        + Position(name)
+        + name(): String
+    }
+
+    CustomerCollaborator *-- "1" UserEmail
+    CustomerCollaborator *-- "1" PhoneNumber
+    CustomerCollaborator *-- "1" CustomerRef
+    CustomerCollaborator *-- "1" Position
+}
+
+package "eapli.aicontrol.collaboratormanagement.application" {
+
+    class ListCustomerCollaboratorsController {
+        - service: ListCustomerCollaboratorsService
+        + listCollaborators(customerType, customerRef): List<CustomerCollaboratorDTO>
+    }
+
+    class ListCustomerCollaboratorsService {
+        - repository: CustomerCollaboratorRepository
+        - validationService: CustomerValidationService
+        + listCollaborators(customerType, customerRef): List<CustomerCollaboratorDTO>
+    }
+
+    class CustomerCollaboratorDTO {
+        + email: String
+        + phoneNumber: String
+        + customerRef: String
+        + position: String
+    }
+}
+
+package "eapli.aicontrol.collaboratormanagement.repositories" {
+
+    interface CustomerCollaboratorRepository {
+        + findByCustomer(customerType, customerRef): List<CustomerCollaborator>
+    }
+}
+
+ListCustomerCollaboratorsController --> ListCustomerCollaboratorsService : delegates to >
+ListCustomerCollaboratorsService --> CustomerCollaboratorRepository : queries >
+ListCustomerCollaboratorsService --> CustomerCollaboratorDTO : maps to >
+
+@enduml

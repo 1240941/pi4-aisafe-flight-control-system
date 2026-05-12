@@ -1,0 +1,39 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "Backoffice Operator" as Admin
+participant ":ListCustomerCollaboratorsController" as Ctrl
+participant ":ListCustomerCollaboratorsService" as Svc
+participant ":CustomerCollaboratorRepository" as Repo
+participant "collaborator:CustomerCollaborator" as Collab
+
+Admin -> Ctrl : listCollaborators(customerType,\ncustomerRef)
+activate Ctrl
+
+    Ctrl -> Svc : listCollaborators(customerType,\ncustomerRef)
+    activate Svc
+
+        Svc -> Svc : ensureCustomerExists(customerType,\ncustomerRef)
+
+        Svc -> Repo : findByCustomer(customerType,\ncustomerRef)
+        activate Repo
+        Repo --> Svc : List<CustomerCollaborator>
+        deactivate Repo
+
+        loop for each collaborator
+            Svc -> Collab : read data
+            activate Collab
+            Collab --> Svc : email, phone, position
+            deactivate Collab
+        end
+
+        Svc --> Ctrl : List<CustomerCollaboratorDTO>
+
+    deactivate Svc
+
+Ctrl --> Admin : display list of collaborators
+
+deactivate Ctrl
+
+@enduml
