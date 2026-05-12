@@ -55,7 +55,8 @@ class H2FleetAircraftRepositoryTest {
 
         final H2FleetAircraftRepository fleetRepo = new H2FleetAircraftRepository();
         fleetRepo.save(new FleetAircraft("CS-TFX", "ALSafe", "737-800", "Boeing", 189,
-                LocalDate.of(2010, 1, 1), OperationalStatus.ACTIVE));
+                LocalDate.of(2010, 1, 1), OperationalStatus.ACTIVE,
+                "PT", "CFM56-7B", "CFM International", 189, 0, 0));
 
         assertEquals(1, fleetRepo.listByCompany("ALSafe").size());
         assertEquals(189, fleetRepo.listByCompany("ALSafe").getFirst().maxPassengerSeats());
@@ -77,7 +78,8 @@ class H2FleetAircraftRepositoryTest {
 
         final H2FleetAircraftRepository fleetRepo = new H2FleetAircraftRepository();
         fleetRepo.save(new FleetAircraft("CS-NEW", "ALSafe", "737-800", "Boeing", 189,
-                LocalDate.now(), OperationalStatus.ACTIVE));
+                LocalDate.now(), OperationalStatus.ACTIVE,
+                "PT", "CFM56-7B", "CFM International", 189, 0, 0));
 
         assertEquals(1, fleetRepo.listByCompanyAndAgeYears("ALSafe", 0).size());
     }
@@ -87,7 +89,8 @@ class H2FleetAircraftRepositoryTest {
         seed737Alsafe();
         final H2FleetAircraftRepository fleetRepo = new H2FleetAircraftRepository();
         fleetRepo.save(new FleetAircraft("CS-FND", "ALSafe", "737-800", "Boeing", 189,
-                LocalDate.of(2012, 3, 3), OperationalStatus.ACTIVE));
+                LocalDate.of(2012, 3, 3), OperationalStatus.ACTIVE,
+                "PT", "CFM56-7B", "CFM International", 189, 0, 0));
 
         assertTrue(fleetRepo.findByRegistrationAndCompany("cs-fnd", "alsafe").isPresent());
         assertEquals(OperationalStatus.ACTIVE,
@@ -99,7 +102,8 @@ class H2FleetAircraftRepositoryTest {
         seed737Alsafe();
         final H2FleetAircraftRepository fleetRepo = new H2FleetAircraftRepository();
         fleetRepo.save(new FleetAircraft("CS-PND", "ALSafe", "737-800", "Boeing", 189,
-                LocalDate.of(2015, 5, 5), OperationalStatus.ACTIVE));
+                LocalDate.of(2015, 5, 5), OperationalStatus.ACTIVE,
+                "PT", "CFM56-7B", "CFM International", 189, 0, 0));
 
         assertFalse(fleetRepo.hasPendingFlightsFor("CS-PND", "ALSafe"));
 
@@ -113,6 +117,17 @@ class H2FleetAircraftRepositoryTest {
         }
 
         assertTrue(fleetRepo.hasPendingFlightsFor("CS-PND", "ALSafe"));
+    }
+
+    @Test
+    void existsByRegistrationIsCaseInsensitive() {
+        seed737Alsafe();
+        final H2FleetAircraftRepository fleetRepo = new H2FleetAircraftRepository();
+        assertFalse(fleetRepo.existsByRegistration("cs-uniq"));
+        fleetRepo.save(new FleetAircraft("CS-UNIQ", "ALSafe", "737-800", "Boeing", 189,
+                LocalDate.of(2011, 1, 1), OperationalStatus.ACTIVE,
+                "PT", "CFM56-7B", "CFM International", 189, 0, 0));
+        assertTrue(fleetRepo.existsByRegistration("cs-uniq"));
     }
 
     private void seed737Alsafe() {

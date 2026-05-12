@@ -25,7 +25,8 @@ class DecommissionFleetAircraftServiceTest {
         final FleetAircraftRepository fleet = mock(FleetAircraftRepository.class);
         final DomainUserRepository users = mock(DomainUserRepository.class);
         final FleetAircraft aircraft = new FleetAircraft("CS-TST", "ALSafe", "A320", "Airbus", 180,
-                LocalDate.of(2018, 1, 1), OperationalStatus.ACTIVE);
+                LocalDate.of(2018, 1, 1), OperationalStatus.ACTIVE,
+                "PT", "V2500", "International Aero Engines", 180, 0, 0);
 
         when(users.airTransportCompanyNameForUserEmail("atcc@alsafe.com")).thenReturn(Optional.of("ALSafe"));
         when(fleet.findByRegistrationAndCompany("CS-TST", "ALSafe")).thenReturn(Optional.of(aircraft));
@@ -64,7 +65,8 @@ class DecommissionFleetAircraftServiceTest {
         final FleetAircraftRepository fleet = mock(FleetAircraftRepository.class);
         final DomainUserRepository users = mock(DomainUserRepository.class);
         final FleetAircraft aircraft = new FleetAircraft("CS-TST", "ALSafe", "A320", "Airbus", 180,
-                LocalDate.of(2018, 1, 1), OperationalStatus.ACTIVE);
+                LocalDate.of(2018, 1, 1), OperationalStatus.ACTIVE,
+                "PT", "V2500", "International Aero Engines", 180, 0, 0);
 
         when(users.airTransportCompanyNameForUserEmail("atcc@alsafe.com")).thenReturn(Optional.of("ALSafe"));
         when(fleet.findByRegistrationAndCompany("CS-TST", "ALSafe")).thenReturn(Optional.of(aircraft));
@@ -80,7 +82,8 @@ class DecommissionFleetAircraftServiceTest {
         final FleetAircraftRepository fleet = mock(FleetAircraftRepository.class);
         final DomainUserRepository users = mock(DomainUserRepository.class);
         final FleetAircraft aircraft = new FleetAircraft("CS-TST", "ALSafe", "A320", "Airbus", 180,
-                LocalDate.of(2018, 1, 1), OperationalStatus.RETIRED);
+                LocalDate.of(2018, 1, 1), OperationalStatus.RETIRED,
+                "PT", "V2500", "International Aero Engines", 180, 0, 0);
 
         when(users.airTransportCompanyNameForUserEmail("atcc@alsafe.com")).thenReturn(Optional.of("ALSafe"));
         when(fleet.findByRegistrationAndCompany("CS-TST", "ALSafe")).thenReturn(Optional.of(aircraft));

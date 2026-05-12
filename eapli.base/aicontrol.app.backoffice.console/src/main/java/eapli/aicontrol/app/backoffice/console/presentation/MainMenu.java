@@ -6,6 +6,7 @@ import eapli.aicontrol.app.backoffice.console.presentation.airtransportcompany.R
 import eapli.aicontrol.app.backoffice.console.presentation.airport.RegisterAirportUI;
 import eapli.aicontrol.app.backoffice.console.presentation.aircraftmodelmanagement.RegisterAircraftModelUI;
 import eapli.aicontrol.app.backoffice.console.presentation.enginemodel.RegisterEngineModelUI;
+import eapli.aicontrol.app.backoffice.console.presentation.fleet.AddFleetAircraftUI;
 import eapli.aicontrol.app.backoffice.console.presentation.fleet.DecommissionFleetUI;
 import eapli.aicontrol.app.backoffice.console.presentation.fleet.ListFleetUI;
 import eapli.framework.actions.Actions;
@@ -55,8 +56,9 @@ public class MainMenu extends AbstractUI {
         menu.addSubMenu(AIR_TRANSPORT_COMPANIES_MENU_OPTION, companiesMenu);
 
         final Menu fleetMenu = new Menu("Fleet >");
-        fleetMenu.addItem(1, "List company fleet (US072 family)", new ListFleetUI()::show);
-        fleetMenu.addItem(2, "Decommission aircraft", new DecommissionFleetUI()::show);
+        fleetMenu.addItem(1, "Add aircraft to fleet (US070)", new AddFleetAircraftUI()::show);
+        fleetMenu.addItem(2, "List company fleet (US072 family)", new ListFleetUI()::show);
+        fleetMenu.addItem(3, "Decommission aircraft", new DecommissionFleetUI()::show);
         fleetMenu.addItem(0, "Return", Actions.SUCCESS);
         menu.addSubMenu(FLEET_MENU_OPTION, fleetMenu);
 

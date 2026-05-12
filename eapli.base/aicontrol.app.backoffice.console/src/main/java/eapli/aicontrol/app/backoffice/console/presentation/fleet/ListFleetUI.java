@@ -48,9 +48,12 @@ public class ListFleetUI extends AbstractUI {
             return;
         }
         for (final FleetAircraft a : rows) {
-            System.out.printf("%s | %s | %s | %s | seats=%d | built=%s | %s%n",
+            System.out.printf("%s | %s | %s | %s | modelMax=%d | configured E/B/F=%d/%d/%d | regCountry=%s | %s | engine=%s (%s)%n",
                     a.registration(), a.companyName(), a.modelName(), a.manufacturerName(),
-                    a.maxPassengerSeats(), a.manufactureDate(), a.operationalStatus());
+                    a.maxPassengerSeats(),
+                    a.economySeats(), a.businessSeats(), a.firstSeats(),
+                    a.countryIsoCode(), a.manufactureDate(), a.operationalStatus(),
+                    a.engineModelName(), a.engineManufacturerName());
         }
     }
 

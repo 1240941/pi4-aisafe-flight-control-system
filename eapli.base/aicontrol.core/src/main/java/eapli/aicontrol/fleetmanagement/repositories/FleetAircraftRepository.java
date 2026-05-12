@@ -8,6 +8,11 @@ import java.util.Optional;
 
 public interface FleetAircraftRepository {
 
+    /**
+     * Global uniqueness of aircraft registration (US070).
+     */
+    boolean existsByRegistration(String registration);
+
     FleetAircraft save(FleetAircraft aircraft);
 
     List<FleetAircraft> listByCompany(String companyName);

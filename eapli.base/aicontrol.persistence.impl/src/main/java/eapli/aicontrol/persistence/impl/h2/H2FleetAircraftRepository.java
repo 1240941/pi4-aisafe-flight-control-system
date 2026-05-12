@@ -29,6 +29,7 @@ public class H2FleetAircraftRepository implements FleetAircraftRepository {
 
     public H2FleetAircraftRepository() {
         ensureTable();
+        ensureFleetAircraftExtraColumns();
         ensureOperationalFlightTable();
     }
 
@@ -55,6 +56,24 @@ public class H2FleetAircraftRepository implements FleetAircraftRepository {
         }
     }
 
+    private void ensureFleetAircraftExtraColumns() {
+        final String[] alters = {
+                "alter table FLEET_AIRCRAFT add column if not exists country_iso_code varchar(2) default 'PT' not null",
+                "alter table FLEET_AIRCRAFT add column if not exists engine_model_name varchar(120) default 'N/A' not null",
+                "alter table FLEET_AIRCRAFT add column if not exists engine_manufacturer_name varchar(120) default 'N/A' not null",
+                "alter table FLEET_AIRCRAFT add column if not exists economy_seats int default 0 not null",
+                "alter table FLEET_AIRCRAFT add column if not exists business_seats int default 0 not null",
+                "alter table FLEET_AIRCRAFT add column if not exists first_seats int default 0 not null"
+        };
+        try (Connection conn = connection(); Statement stmt = conn.createStatement()) {
+            for (final String sql : alters) {
+                stmt.execute(sql);
+            }
+        } catch (final SQLException ex) {
+            throw new IllegalStateException("Unable to evolve FLEET_AIRCRAFT table in H2", ex);
+        }
+    }
+
     private void ensureOperationalFlightTable() {
         final String ddl = """
                 create table if not exists OPERATIONAL_FLIGHT (
@@ -72,11 +91,26 @@ public class H2FleetAircraftRepository implements FleetAircraftRepository {
     }
 
     @Override
+    public boolean existsByRegistration(final String registration) {
+        final String sql = "select count(*) from FLEET_AIRCRAFT where lower(registration) = lower(?)";
+        try (Connection conn = connection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, registration.trim());
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && rs.getLong(1) > 0;
+            }
+        } catch (final SQLException ex) {
+            throw new IllegalStateException("Unable to query FLEET_AIRCRAFT registration in H2", ex);
+        }
+    }
+
+    @Override
     public FleetAircraft save(final FleetAircraft aircraft) {
         final String sql = """
                 merge into FLEET_AIRCRAFT(registration, company_name, model_name, manufacturer_name,
-                    manufacture_date, operational_status)
-                values (?, ?, ?, ?, ?, ?)
+                    manufacture_date, operational_status, country_iso_code, engine_model_name,
+                    engine_manufacturer_name, economy_seats, business_seats, first_seats)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """;
         try (Connection conn = connection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -86,6 +120,12 @@ public class H2FleetAircraftRepository implements FleetAircraftRepository {
             ps.setString(4, aircraft.manufacturerName());
             ps.setDate(5, Date.valueOf(aircraft.manufactureDate()));
             ps.setString(6, aircraft.operationalStatus().name());
+            ps.setString(7, aircraft.countryIsoCode());
+            ps.setString(8, aircraft.engineModelName());
+            ps.setString(9, aircraft.engineManufacturerName());
+            ps.setInt(10, aircraft.economySeats());
+            ps.setInt(11, aircraft.businessSeats());
+            ps.setInt(12, aircraft.firstSeats());
             ps.executeUpdate();
             return aircraft;
         } catch (final SQLException ex) {
@@ -128,13 +168,7 @@ public class H2FleetAircraftRepository implements FleetAircraftRepository {
 
     @Override
     public Optional<FleetAircraft> findByRegistrationAndCompany(final String registration, final String companyName) {
-        final String sql = """
-                select f.registration, f.company_name, f.model_name, f.manufacturer_name,
-                       m.max_passenger_seats, f.manufacture_date, f.operational_status
-                from FLEET_AIRCRAFT f
-                join AIRCRAFT_MODEL m
-                  on lower(f.model_name) = lower(m.model_name)
-                 and lower(f.manufacturer_name) = lower(m.manufacturer_name)
+        final String sql = baseSelect() + """
                 where lower(f.registration) = lower(?)
                   and lower(f.company_name) = lower(?)
                 """;
@@ -175,17 +209,23 @@ public class H2FleetAircraftRepository implements FleetAircraftRepository {
         }
     }
 
-    private List<FleetAircraft> queryWithFilters(final String companyName, final String modelName,
-                                                 final String manufacturerName, final Integer capacity) {
-        final StringBuilder sql = new StringBuilder("""
+    private static String baseSelect() {
+        return """
                 select f.registration, f.company_name, f.model_name, f.manufacturer_name,
-                       m.max_passenger_seats, f.manufacture_date, f.operational_status
+                       m.max_passenger_seats, f.manufacture_date, f.operational_status,
+                       f.country_iso_code, f.engine_model_name, f.engine_manufacturer_name,
+                       f.economy_seats, f.business_seats, f.first_seats
                 from FLEET_AIRCRAFT f
                 join AIRCRAFT_MODEL m
                   on lower(f.model_name) = lower(m.model_name)
                  and lower(f.manufacturer_name) = lower(m.manufacturer_name)
-                where lower(f.company_name) = lower(?)
-                """);
+                """;
+    }
+
+    private List<FleetAircraft> queryWithFilters(final String companyName, final String modelName,
+                                                 final String manufacturerName, final Integer capacity) {
+        final StringBuilder sql = new StringBuilder(baseSelect());
+        sql.append("where lower(f.company_name) = lower(?)");
         if (modelName != null) {
             sql.append(" and lower(f.model_name) = lower(?)");
         }
@@ -231,6 +271,12 @@ public class H2FleetAircraftRepository implements FleetAircraftRepository {
                 rs.getString("manufacturer_name"),
                 rs.getInt("max_passenger_seats"),
                 manufactureDate,
-                OperationalStatus.valueOf(rs.getString("operational_status")));
+                OperationalStatus.valueOf(rs.getString("operational_status")),
+                rs.getString("country_iso_code"),
+                rs.getString("engine_model_name"),
+                rs.getString("engine_manufacturer_name"),
+                rs.getInt("economy_seats"),
+                rs.getInt("business_seats"),
+                rs.getInt("first_seats"));
     }
 }

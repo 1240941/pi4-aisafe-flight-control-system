@@ -24,7 +24,8 @@ class ListFleetServiceTest {
         final DomainUserRepository domain = mock(DomainUserRepository.class);
         when(domain.airTransportCompanyNameForUserEmail("u@ex.com")).thenReturn(Optional.of("ALSafe"));
         final FleetAircraft row = new FleetAircraft("CS-1", "ALSafe", "737-800", "Boeing", 189,
-                LocalDate.now(), OperationalStatus.ACTIVE);
+                LocalDate.now(), OperationalStatus.ACTIVE,
+                "PT", "CFM56-7B", "CFM International", 189, 0, 0);
         when(fleet.listByCompany("ALSafe")).thenReturn(List.of(row));
 
         final ListFleetService svc = new ListFleetService(fleet, domain);

@@ -29,7 +29,9 @@ public class FleetBootstrapper {
                            final int capacityFromModel, final LocalDate manufactureDate, final OperationalStatus status) {
         try {
             repository.save(new FleetAircraft(registration, company, model, maker,
-                    capacityFromModel, manufactureDate, status));
+                    capacityFromModel, manufactureDate, status,
+                    "PT", "CFM56-7B", "CFM International",
+                    capacityFromModel, 0, 0));
         } catch (final IllegalArgumentException ex) {
             // idempotent bootstrap
         }

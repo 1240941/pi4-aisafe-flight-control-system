@@ -1,11 +1,13 @@
 package eapli.aicontrol.persistence.impl.jpa;
 
 import eapli.aicontrol.Application;
+import eapli.aicontrol.aircraftmodelmanagement.repositories.AircraftModelRepository;
 import eapli.aicontrol.airtransportcompanymanagement.repositories.AirTransportCompanyRepository;
 import eapli.aicontrol.collaboratormanagement.repositories.CustomerCollaboratorRepository;
 import eapli.aicontrol.enginemodelmanagement.repositories.EngineModelRepository;
 import eapli.aicontrol.fleetmanagement.repositories.FleetAircraftRepository;
 import eapli.aicontrol.infrastructure.persistence.RepositoryFactory;
+import eapli.aicontrol.persistence.impl.h2.H2AircraftModelRepository;
 import eapli.aicontrol.persistence.impl.h2.H2AirTransportCompanyRepository;
 import eapli.aicontrol.persistence.impl.h2.H2CustomerCollaboratorRepository;
 import eapli.aicontrol.persistence.impl.h2.H2DomainUserRepository;
@@ -53,5 +55,9 @@ public class JpaRepositoryFactory implements RepositoryFactory {
 
     public FleetAircraftRepository fleetAircraft() {
         return new H2FleetAircraftRepository();
+    }
+
+    public AircraftModelRepository aircraftModels() {
+        return new H2AircraftModelRepository();
     }
 }
