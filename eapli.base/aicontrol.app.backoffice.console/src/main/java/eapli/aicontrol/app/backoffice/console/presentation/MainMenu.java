@@ -1,6 +1,8 @@
 package eapli.aicontrol.app.backoffice.console.presentation;
 
+import eapli.aicontrol.app.backoffice.console.presentation.aircontrolarea.RegisterAirControlAreaUI;
 import eapli.aicontrol.app.backoffice.console.presentation.authz.ListUsersUI;
+import eapli.aicontrol.app.backoffice.console.presentation.costumerscollaborator.ListCustomerCollaboratorsUI;
 import eapli.aicontrol.app.backoffice.console.presentation.usermanagement.RegisterUserUI;
 import eapli.aicontrol.app.backoffice.console.presentation.airtransportcompany.RegisterAirTransportCompanyUI;
 import eapli.aicontrol.app.backoffice.console.presentation.airport.RegisterAirportUI;
@@ -25,6 +27,8 @@ public class MainMenu extends AbstractUI {
     private static final int AIRPORTS_MENU_OPTION = 4;
     private static final int AIR_TRANSPORT_COMPANIES_MENU_OPTION = 5;
     private static final int FLEET_MENU_OPTION = 6;
+    private static final int AIR_CONTROL_AREAS_MENU_OPTION = 7;
+    private static final int COLLABORATORS_MENU_OPTION = 8;
 
     @Override
     protected boolean doShow() {
@@ -61,6 +65,16 @@ public class MainMenu extends AbstractUI {
         fleetMenu.addItem(3, "Decommission aircraft", new DecommissionFleetUI()::show);
         fleetMenu.addItem(0, "Return", Actions.SUCCESS);
         menu.addSubMenu(FLEET_MENU_OPTION, fleetMenu);
+
+        final Menu areaMenu = new Menu("Air Control Areas >");
+        areaMenu.addItem(1, "Register air control area", new RegisterAirControlAreaUI()::show);
+        areaMenu.addItem(0, "Return", Actions.SUCCESS);
+        menu.addSubMenu(AIR_CONTROL_AREAS_MENU_OPTION, areaMenu);
+
+        final Menu collaboratorsMenu = new Menu("Customer Collaborators >");
+        collaboratorsMenu.addItem(1, "List customer collaborators", new ListCustomerCollaboratorsUI()::show);
+        collaboratorsMenu.addItem(0, "Return", Actions.SUCCESS);
+        menu.addSubMenu(COLLABORATORS_MENU_OPTION, collaboratorsMenu);
 
         menu.addItem(EXIT_OPTION, "Exit", new ExitWithMessageAction("Bye"));
 

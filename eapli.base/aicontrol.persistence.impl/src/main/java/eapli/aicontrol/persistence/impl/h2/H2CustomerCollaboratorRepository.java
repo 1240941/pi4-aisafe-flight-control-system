@@ -10,6 +10,8 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
 
 public class H2CustomerCollaboratorRepository implements CustomerCollaboratorRepository {
     private static final String JDBC_URL = "jdbc:h2:~/eapliaicontrol";
@@ -99,6 +101,43 @@ public class H2CustomerCollaboratorRepository implements CustomerCollaboratorRep
             ps.executeUpdate();
         } catch (final SQLException ex) {
             throw new IllegalStateException("Unable to delete CUSTOMER_COLLABORATOR in H2", ex);
+        }
+    }
+
+    @Override
+    public List<CustomerCollaborator> findByCustomer(CustomerType customerType, String customerRef) {
+        final String sql = """
+            select user_email, customer_type, customer_ref, phone_number, position
+            from CUSTOMER_COLLABORATOR
+            where customer_type = ?
+            and lower(customer_ref) = lower(?)
+            order by user_email
+            """;
+
+        final List<CustomerCollaborator> result = new ArrayList<>();
+
+        try (Connection conn = connection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setString(1, customerType.name());
+            ps.setString(2, customerRef.trim());
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    result.add(new CustomerCollaborator(
+                            rs.getString("user_email"),
+                            rs.getString("phone_number"),
+                            CustomerType.valueOf(rs.getString("customer_type")),
+                            rs.getString("customer_ref"),
+                            rs.getString("position")
+                    ));
+                }
+            }
+
+            return result;
+
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Find failed", ex);
         }
     }
 }
