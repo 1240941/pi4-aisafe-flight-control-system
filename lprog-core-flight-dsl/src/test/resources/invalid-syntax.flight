@@ -1,0 +1,12 @@
+FLIGHT TP099 REGULAR {
+  LEG {
+    DEPARTURE OPO
+    ARRIVAL MAD
+    ROUTE { FROM OPO TO MAD }
+    SEGMENT {
+      FROM 41.2 -8.7 1000 FT
+      TO 40.4 -3.7 2000 FT
+      WIDTH 5 NM
+      WIND 270 10 KT
+    }
+    FUEL { 1000 KG }

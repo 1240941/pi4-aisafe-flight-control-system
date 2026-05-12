@@ -12,5 +12,6 @@
 
     <modules>
         <module>eapli.base</module>
+        <module>lprog-core-flight-dsl</module>
     </modules>
 </project>
