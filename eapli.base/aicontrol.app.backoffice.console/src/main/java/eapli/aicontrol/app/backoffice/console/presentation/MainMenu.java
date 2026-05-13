@@ -11,6 +11,7 @@ import eapli.aicontrol.app.backoffice.console.presentation.enginemodel.RegisterE
 import eapli.aicontrol.app.backoffice.console.presentation.fleet.AddFleetAircraftUI;
 import eapli.aicontrol.app.backoffice.console.presentation.fleet.DecommissionFleetUI;
 import eapli.aicontrol.app.backoffice.console.presentation.fleet.ListFleetUI;
+import eapli.aicontrol.app.backoffice.console.presentation.weatherdata.RegisterWeatherDataUI;
 import eapli.framework.actions.Actions;
 import eapli.framework.actions.menu.Menu;
 import eapli.framework.presentation.console.AbstractUI;
@@ -26,7 +27,8 @@ public class MainMenu extends AbstractUI {
     private static final int AIRCRAFT_MODELS_MENU_OPTION = 3;
     private static final int AIRPORTS_MENU_OPTION = 4;
     private static final int AIR_TRANSPORT_COMPANIES_MENU_OPTION = 5;
-    private static final int FLEET_MENU_OPTION = 6;
+    private static final int WEATHER_DATA_MENU_OPTION = 6;
+    private static final int FLEET_MENU_OPTION = 7;
     private static final int AIR_CONTROL_AREAS_MENU_OPTION = 7;
     private static final int COLLABORATORS_MENU_OPTION = 8;
 
@@ -58,6 +60,11 @@ public class MainMenu extends AbstractUI {
         companiesMenu.addItem(1, "Register air transport company", new RegisterAirTransportCompanyUI()::show);
         companiesMenu.addItem(0, "Return", Actions.SUCCESS);
         menu.addSubMenu(AIR_TRANSPORT_COMPANIES_MENU_OPTION, companiesMenu);
+
+        final Menu weatherMenu = new Menu("Weather Data >");
+        weatherMenu.addItem(1, "Register weather data (US041)", new RegisterWeatherDataUI()::show);
+        weatherMenu.addItem(0, "Return", Actions.SUCCESS);
+        menu.addSubMenu(WEATHER_DATA_MENU_OPTION, weatherMenu);
 
         final Menu fleetMenu = new Menu("Fleet >");
         fleetMenu.addItem(1, "Add aircraft to fleet (US070)", new AddFleetAircraftUI()::show);

@@ -17,7 +17,9 @@ import eapli.aicontrol.persistence.impl.h2.H2CustomerCollaboratorRepository;
 import eapli.aicontrol.persistence.impl.h2.H2DomainUserRepository;
 import eapli.aicontrol.persistence.impl.h2.H2EngineModelRepository;
 import eapli.aicontrol.persistence.impl.h2.H2FleetAircraftRepository;
+import eapli.aicontrol.persistence.impl.h2.H2WeatherDataRepository;
 import eapli.aicontrol.usermanagement.repositories.DomainUserRepository;
+import eapli.aicontrol.weatherdatamanagement.repositories.WeatherDataRepository;
 import eapli.framework.domain.repositories.TransactionalContext;
 import eapli.framework.infrastructure.authz.domain.repositories.UserRepository;
 import eapli.framework.infrastructure.authz.repositories.impl.jpa.JpaAutoTxUserRepository;
@@ -71,5 +73,12 @@ public class JpaRepositoryFactory implements RepositoryFactory {
 
     public FleetAircraftRepository fleetAircraft() {
         return new H2FleetAircraftRepository();
+    }
+
+    /**
+     * Weather observations for air control areas (US041). JDBC/H2 implementation, same DB URL as other H2 repos.
+     */
+    public WeatherDataRepository weatherData() {
+        return new H2WeatherDataRepository();
     }
 }

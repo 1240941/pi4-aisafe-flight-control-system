@@ -18,6 +18,7 @@ public class AiControlBootstrapper {
     private final UserBootstrapper userBootstrapper = new UserBootstrapper();
     private final FleetBootstrapper fleetBootstrapper = new FleetBootstrapper();
     private final AirControlAreaBootstrapper airControlAreaBootstrapper = new AirControlAreaBootstrapper();
+    private final WeatherDataBootstrapper weatherDataBootstrapper = new WeatherDataBootstrapper();
 
     public void execute() {
         registerUser("admin", "Password1", "Admin", "AiControl", "admin@aicontrol.local",
@@ -31,6 +32,7 @@ public class AiControlBootstrapper {
         userBootstrapper.execute();
         fleetBootstrapper.execute();
         airControlAreaBootstrapper.execute();
+        weatherDataBootstrapper.execute();
     }
 
     private void registerUser(final String username, final String password, final String firstName,

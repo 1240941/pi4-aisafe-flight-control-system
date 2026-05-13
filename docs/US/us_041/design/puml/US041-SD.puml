@@ -1,95 +1,90 @@
 @startuml
-skinparam style strictuml
+skinparam shadowing false
+skinparam monochrome true
 autonumber
 
-title Sequence Diagram (SD) - US041: Register Weather Data (Final Precision)
+title Sequence Diagram (SD) - Register Weather Data
 
 actor "Weather Person" as WP
-participant "RegisterWeatherDataUI" as UI <<presentation>>
-participant "authz:AuthorizationService" as AUTHZ <<service>>
-participant "RegisterWeatherDataController" as CTRL <<application>>
-participant "RegisterWeatherDataService" as SVC <<application>>
-participant "AirControlAreaRepository" as AREPO <<repository>>
-participant "WeatherDataRepository" as WREPO <<repository>>
+participant ":RegisterWeatherDataUI" as UI
+participant ":RegisterWeatherDataController" as Ctrl
+participant ":AuthorizationService" as Authz
+participant ":RegisterWeatherDataService" as Svc
+participant ":AirControlAreaRepository" as AreaRepo
+participant ":WeatherDataRepository" as WeatherRepo
+participant "weatherData:WeatherData" as WD
 
 activate WP
+WP -> UI : start flow register weather data
+activate UI
+UI --> WP : prompt for areaCode, observation date-time,\nwind direction (degrees), wind speed (m/s)
+WP -> UI : submit data
 
-    WP -> UI : starts weather data registration
-    activate UI
+UI -> Ctrl : registerWeatherData(areaCode, date, windDirection, windSpeed)
+activate Ctrl
 
-    UI --> WP : requests data (areaCode, date, windDirection, windSpeed)
-    WP -> UI : inputs requested data
+    Ctrl -> Authz : ensureAuthenticatedUserHasAnyOf(WEATHER_PERSON)
+    activate Authz
+    Authz --> Ctrl : ok / throws
+    deactivate Authz
 
-    UI -> CTRL : registerWeatherData(areaCode, date, windDirection, windSpeed)
-    activate CTRL
+    alt not authorized (NFR09)
+        Ctrl --> UI : displayError("forbidden")
+        UI --> WP : operation denied
+    else authorized
+        Ctrl -> Authz : session()
+        activate Authz
+        Authz --> Ctrl : session
+        deactivate Authz
+        Ctrl -> Ctrl : currentUserEmail = session.authenticatedUser().email()
 
-        note right of CTRL: NFR09: Authentication and Authorization
-        CTRL -> AUTHZ : ensureHasAnyOf(Role.WEATHER_PERSON)
-        activate AUTHZ
-            AUTHZ --> CTRL : ok
-        deactivate AUTHZ
+        Ctrl -> Svc : registerWeatherData(areaCode, date, windDirection, windSpeed, currentUserEmail)
+        activate Svc
 
-        CTRL -> AUTHZ : session = session()
-        activate AUTHZ
+        Svc -> AreaRepo : findByAreaCode(areaCode)
+        activate AreaRepo
+        AreaRepo --> Svc : Optional (air control area)
+        deactivate AreaRepo
 
-            AUTHZ --> CTRL : session
-        deactivate AUTHZ
+        alt area not found
+            Svc --> Ctrl : error (unknown area)
+            Ctrl --> UI : displayError("air control area not found")
+            UI --> WP : failure
+        else area exists
+            note over Svc
+                Service orchestration:
+                - ensure air control area exists (repository lookup).
+                Domain invariants (value objects / WeatherData):
+                - wind direction in [0, 360].
+                - wind speed strictly positive.
+                - observation date-time valid.
+            end note
 
-        CTRL -> CTRL : currentUserEmail = session.authenticatedUser().email()
+            Svc -> WD** : new(date, windDirection, windSpeed, areaCode, weatherPersonEmail)
+            activate WD
+                note over WD
+                    **Aggregate invariants (domain)**
+                    - AreaCode non-blank (normalized).
+                    - WeatherPersonEmail well-formed.
+                end note
+                WD -> WD : validate()
+                WD --> Svc : weatherDataInstance
+            deactivate WD
 
-        CTRL -> SVC : registerWeatherData(areaCode, date, windDirection, windSpeed, currentUserEmail)
-        activate SVC
+            Svc -> WeatherRepo : save(weatherDataInstance)
+            activate WeatherRepo
+            WeatherRepo --> Svc : savedWeatherData
+            deactivate WeatherRepo
 
-            note over SVC : Validation of Air Control Area (External Aggregate)
-            participant "areaCodeVO:AreaCode" as AC <<domain>>
-            SVC -> AC** : create(areaCode)
-            SVC -> AREPO : findByCode(areaCodeVO)
-            activate AREPO
+            Svc --> Ctrl : savedWeatherData
+            Ctrl --> UI : displaySuccess
+            UI --> WP : success
+        end
 
-                AREPO --> SVC : optionalArea
-            deactivate AREPO
+        deactivate Svc
+    end
 
-            alt area exists (optionalArea.isPresent())
-
-                note over SVC : Creation of Value Objects (DDD Invariants)[cite: 1, 3]
-                participant "obsDate:ObservationDate" as OD <<domain>>
-                participant "windDir:WindDirectionDegrees" as WDIR <<domain>>
-                participant "windSpd:WindSpeedMetersPerSecond" as WSPD <<domain>>
-                participant "wpEmail:WeatherPersonEmail" as WPE <<domain>>
-
-                SVC -> OD** : create(date)
-                SVC -> WDIR** : create(windDirection)
-                SVC -> WSPD** : create(windSpeed)
-                SVC -> WPE** : create(currentUserEmail)
-
-                participant "weatherData:WeatherData" as WD <<domain>>
-                SVC -> WD** : create(obsDate, windDir, windSpd, areaCodeVO, wpEmail)
-                activate WD
-                    WD -> WD : validate()
-                    note right: - Wind Direction: 0° to 360°\n- Wind Speed: must be positive\n- Date: valid calendar values[cite: 3]
-
-                    WD --> SVC : weatherInstance
-                deactivate WD
-
-                SVC -> WREPO : save(weatherInstance)
-                activate WREPO
-
-                    WREPO --> SVC : success
-                deactivate WREPO
-
-                SVC --> CTRL : weatherInstance
-                CTRL --> UI : success
-                UI --> WP : informs success of the operation
-
-            else area not found / invalid data
-                ' Encerramento explícito do fluxo em caso de erro
-                SVC --> CTRL : throw IllegalArgumentException
-                deactivate SVC
-                CTRL --> UI : display error message
-                deactivate CTRL
-                UI --> WP : informs failure
-            end
-
+deactivate Ctrl
 deactivate UI
 deactivate WP
 @enduml
