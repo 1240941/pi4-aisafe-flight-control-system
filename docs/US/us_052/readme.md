@@ -51,13 +51,14 @@ The implementation was split by responsibility:
 - Persistence contracts and H2 implementations in `airportmanagement.repositories` and `airportmanagement.application`.
 - Backoffice interaction and bootstrap integration in `aicontrol.app.backoffice.console`.
 
+![Domain Model](svg\DM.svg)
+
 ## 4. Design
 
 ### 4.1 Realization
 
-Main class diagram artifact:
-
-- `docs/US/us_052/design/puml/class-diagram.puml`
+![Class Diagram](svg\class-diagram.svg)
+![Sequence Diagram](svg\sequence-diagram.svg)
 
 ### 4.2 Acceptance Tests
 
