@@ -98,6 +98,6 @@ typedef struct {
 // Fim das estruturas relacionadas com o ficheiro SIMULADOR
 
 int load_flight_plan_json(const char *filename, FlightPlan *out); // ler o ficheiro json do flight plan e carregar na respetiva struct FlightPlan (const para evitar alterar)
-int run_simulation(const FlightPlan *plan, int total_steps_per_segment);
+int run_simulation(const FlightPlan *plan, int flight_count, int total_steps_per_segment);
 
 #endif

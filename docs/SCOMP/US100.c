@@ -12,6 +12,7 @@ int run_simulation(const FlightPlan *plan,int flight_count, int total_steps_per_
     int pipes[MAX_FLIGHTS][2];
     pid_t pids[MAX_FLIGHTS];
     FlightSimulation **simulation = NULL;
+    int *reg_esperados = NULL; // numero de registos esperados vindo da simulacao -> steps * n de segmentos
     int i;
 
     if (plans == NULL || flight_count <= 0 || flight_count > MAX_FLIGHTS || total_steps_per_segment <= 0) {
@@ -26,20 +27,47 @@ int run_simulation(const FlightPlan *plan,int flight_count, int total_steps_per_
         }
     }
 
-    simulation = (FlightSimulation **)malloc((size_t)flight_count * sizeof(FlightSimulation *));
+    simulation = (FlightSimulation **)malloc((size_t)flight_count * sizeof(FlightSimulation *)); // reservar espaco para o array de ponteiros
+    reg_esperados = (int *)malloc((size_t)flight_count * sizeof(int));
 
-    if (simulation == NULL) {
+    if (simulation == NULL || reg_esperados == NULL) {
         perror("erro no malloc");
         goto set_free_mem;
     }
+
     memset(simulation, 0, (size_t)flight_count * sizeof(FlightSimulation *));
+    memset(reg_esperados, 0, (size_t)flight_count * sizeof(int));
+
+
+    for (i = 0; i < flight_count; i++) { // reservar espaco para cada simulacao (cada voo) tendo em conta a quantidade de registos esperados.
+        reg_esperados[i] = plans[i].legs[0].segment_count * total_steps_per_segment; // STEPS_PER_SEGMENT * nºtotal de segmentos
+        simulation[i] = (FlightSimulation *)malloc((size_t)reg_esperados[i] * sizeof(FlightSimulation));
+
+        if (simulation[i] == NULL) {
+            perror("erro no malloc");
+            goto set_free_mem;
+        }
+
+        memset(simulation[i], 0, (size_t)reg_esperados[i] * sizeof(FlightSimulation));
+    }
+
+    for (i = 0; i < flight_count; i++) { // verificar se falha a criar o pipe
+        if (pipe(pipes[i]) == -1) {
+            perror("Pipe failed");
+            for (j = 0; j < i; j++) {
+                close(pipes[j][0]);
+                close(pipes[j][1]);
+            }
+        goto set_free_mem;
+        }
+    }
 
     for(i=0; i< flight_count; i++) {
         pid_t pid;
         pid = fork();
 
-        if (pid == -1) {
-            perror("Fork fail.");
+        if (pid == -1)
+            perror("Fork fail."); // verificar se falha a dar fork()
             for (j=0; j< flight_count; j++) {
                 close(pipes[j][0]);
                 close(pipes[j][1]);
@@ -74,7 +102,7 @@ set_free_mem: // label para liberar a memoria caso de erro em operacoes de memor
 }
 
 int main(int argc, char *argv[]) {
-    FlightPlan plan[MAX_FLIGHTS];
+    FlightPlan plans[MAX_FLIGHTS];
     int flight_count = 0;
 
     flight_count = argc - 1;
@@ -86,7 +114,7 @@ int main(int argc, char *argv[]) {
     memset(plans, 0, sizeof(plans));
 
     for (int i = 0; i < flight_count; i++) {
-        if (load_flight_plan_json(argv[i + 1], &plans[i]) != 0) {
+        if (load_flight_plan_json(argv[i + 1], &plans[i]) != 0) { // load_flight_plant_json preciso implementar
             fprintf(stderr,"Falha ao ler o json: %s\n", argv[i + 1]);
             return 1;
         }
