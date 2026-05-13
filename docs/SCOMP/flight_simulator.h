@@ -3,6 +3,7 @@
 
 #include <sys/types.h>
 
+#define MAX_FLIGHTS 8 // numero maximo de voos (filhos)
 #define MAX_POINTS 32 // numero maximo de pontos para o climb e descend do flight plan
 #define MAX_ROUTE_SEGMENTS 8 // numero maximo de segmentos para o route
 #define MAX_FLIGHT_LEGS 8 // ex: OPO -> MAD -> FCO tem 2 legs (opo->mad e mad->fco)
