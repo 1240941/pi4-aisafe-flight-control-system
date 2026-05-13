@@ -130,7 +130,7 @@ void physics_apply_step(FlightSimulation *simulation, const FlightLeg *leg,
 
         simulation->step = step_idx;
         simulation->pid = getpid();
-        (void)snprintf(simulation->phase, sizeof(simulation->phase), "%s", segment->mode);
+        snprintf(simulation->phase, sizeof(simulation->phase), "%s", segment->mode);
         simulation->position = pos;
         simulation->mass_kg = state->mass_kg;
         simulation->remaining_fuel_kg = state->fuel_kg;
