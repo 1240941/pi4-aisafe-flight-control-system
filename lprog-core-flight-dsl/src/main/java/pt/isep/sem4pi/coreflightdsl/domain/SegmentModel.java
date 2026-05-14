@@ -1,9 +1,5 @@
 package pt.isep.sem4pi.coreflightdsl.domain;
 
-public record SegmentModel(
-        Waypoint from,
-        Waypoint to,
-        DimensionalValue corridorWidth,
-        double windDirectionDegrees,
-        DimensionalValue windSpeed) {
+/** One JSON {@code Segments} entry: mode + start/end waypoints. */
+public record SegmentModel(String mode, Waypoint from, Waypoint to) {
 }

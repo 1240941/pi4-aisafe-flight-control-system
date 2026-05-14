@@ -1,11 +1,15 @@
 package pt.isep.sem4pi.coreflightdsl;
 
+import pt.isep.sem4pi.coreflightdsl.domain.DimensionalValue;
 import pt.isep.sem4pi.coreflightdsl.domain.FlightPlanModel;
 import pt.isep.sem4pi.coreflightdsl.domain.LegModel;
+import pt.isep.sem4pi.coreflightdsl.domain.ProfileRow;
 import pt.isep.sem4pi.coreflightdsl.domain.SegmentModel;
 import pt.isep.sem4pi.coreflightdsl.domain.Waypoint;
 
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -14,7 +18,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Semantic rules from Project Requirements V2a §3.4.5 (all issues collected in one run).
+ * Semantic rules (all issues collected in one run), aligned with JSON-shaped plans.
  */
 public final class SemanticValidator {
 
@@ -27,26 +31,42 @@ public final class SemanticValidator {
         final List<ImportIssue> issues = new ArrayList<>();
         final List<LegModel> legs = plan.legs();
 
+        planDepartureTimeFormat(plan, issues);
         legInvariants(legs, issues);
         routeAndLegCoherence(legs, issues);
         airportFormats(legs, issues);
-        numericPositivity(legs, issues);
-        segmentGeometry(legs, issues);
-        departureTimeFormat(legs, issues);
+        fuelAndProfiles(legs, issues);
+        segmentModesAndGeometry(legs, issues);
         legAirportChaining(legs, issues);
-        departureTimeOrdering(legs, issues);
         noAirportVisitedTwice(legs, issues);
 
         return issues;
     }
 
-    private static void departureTimeFormat(final List<LegModel> legs, final List<ImportIssue> issues) {
-        for (int i = 0; i < legs.size(); i++) {
-            final OptionalTime ot = parseTime(legs.get(i).departureTimeRaw());
-            if (ot.error != null) {
-                issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
-                        "Leg " + (i + 1) + " DEPARTURE_TIME: " + ot.error));
-            }
+    private static void planDepartureTimeFormat(final FlightPlanModel plan, final List<ImportIssue> issues) {
+        if (plan.departureTimeRaw().isEmpty()) {
+            return;
+        }
+        final String s = plan.departureTimeRaw().get().trim();
+        if (parsePlanTime(s) == null) {
+            issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
+                    "DEPARTURE_TIME: expected ISO-8601 local datetime (e.g. 2026-05-10T09:00:00) or time HH:mm (e.g. 09:00): "
+                            + s));
+        }
+    }
+
+    /** @return epoch millis for ordering, or null if unparsable */
+    private static Long parsePlanTime(final String s) {
+        try {
+            return LocalDateTime.parse(s).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli();
+        } catch (DateTimeParseException ignored) {
+            // try HH:mm only (JSON sample)
+        }
+        try {
+            final LocalTime t = LocalTime.parse(s, DateTimeFormatter.ISO_LOCAL_TIME);
+            return t.toSecondOfDay() * 1000L;
+        } catch (DateTimeParseException ignored) {
+            return null;
         }
     }
 
@@ -55,18 +75,6 @@ public final class SemanticValidator {
             if (!legs.get(i).arrivalAirport().equalsIgnoreCase(legs.get(i + 1).departureAirport())) {
                 issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
                         "Leg " + (i + 1) + " arrival airport must match leg " + (i + 2) + " departure airport."));
-            }
-        }
-    }
-
-    private static void departureTimeOrdering(final List<LegModel> legs, final List<ImportIssue> issues) {
-        for (int i = 0; i < legs.size() - 1; i++) {
-            final OptionalTime t1 = parseTime(legs.get(i).departureTimeRaw());
-            final OptionalTime t2 = parseTime(legs.get(i + 1).departureTimeRaw());
-            if (t1.datetime != null && t2.datetime != null && !t2.datetime.isAfter(t1.datetime)) {
-                issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
-                        "Leg " + (i + 2) + " departure time must be after leg " + (i + 1)
-                                + " departure time when both use ISO-8601 local datetimes."));
             }
         }
     }
@@ -99,6 +107,18 @@ public final class SemanticValidator {
             if (l.segments().isEmpty()) {
                 issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
                         "Leg " + (i + 1) + ": at least one segment is required."));
+            }
+            if (l.climbProfile().isEmpty()) {
+                issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
+                        "Leg " + (i + 1) + ": Flight Profile must contain at least one Climb row."));
+            }
+            if (l.descendProfile().isEmpty()) {
+                issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
+                        "Leg " + (i + 1) + ": Flight Profile must contain at least one Descend row."));
+            }
+            if (l.cruiseSpeed().isEmpty()) {
+                issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
+                        "Leg " + (i + 1) + ": Cruise speed is required."));
             }
         }
     }
@@ -137,43 +157,72 @@ public final class SemanticValidator {
         }
     }
 
-    private static void numericPositivity(final List<LegModel> legs, final List<ImportIssue> issues) {
+    private static void fuelAndProfiles(final List<LegModel> legs, final List<ImportIssue> issues) {
         int legIdx = 1;
         for (final LegModel l : legs) {
             if (l.fuel().quantity().value() <= 0) {
                 issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
                         "Leg " + legIdx + ": fuel quantity must be strictly positive."));
             }
-            int segIdx = 1;
-            for (final SegmentModel s : l.segments()) {
-                if (s.from().altitude().value() <= 0 || s.to().altitude().value() <= 0) {
+            int rowIx = 1;
+            for (final ProfileRow r : l.climbProfile()) {
+                profileNumeric(legIdx, "Climb row " + rowIx, r, true, issues);
+                rowIx++;
+            }
+            rowIx = 1;
+            for (final ProfileRow r : l.descendProfile()) {
+                profileNumeric(legIdx, "Descend row " + rowIx, r, false, issues);
+                rowIx++;
+            }
+            if (l.cruiseSpeed().isPresent()) {
+                final DimensionalValue cs = l.cruiseSpeed().get();
+                if (cs.value() <= 0) {
                     issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
-                            "Leg " + legIdx + " segment " + segIdx + ": altitudes must be positive (§3.4.5)."));
+                            "Leg " + legIdx + ": cruise speed must be strictly positive."));
                 }
-                if (s.corridorWidth().value() <= 0) {
-                    issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
-                            "Leg " + legIdx + " segment " + segIdx + ": width must be strictly positive."));
-                }
-                if (s.windSpeed().value() <= 0) {
-                    issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
-                            "Leg " + legIdx + " segment " + segIdx + ": wind speed must be strictly positive."));
-                }
-                if (s.windDirectionDegrees() < 0 || s.windDirectionDegrees() > 360) {
-                    issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
-                            "Leg " + legIdx + " segment " + segIdx
-                                    + ": wind direction must be between 0 and 360 degrees."));
-                }
-                segIdx++;
             }
             legIdx++;
         }
     }
 
-    private static void segmentGeometry(final List<LegModel> legs, final List<ImportIssue> issues) {
+    private static void profileNumeric(final int legIdx, final String label, final ProfileRow r,
+                                       final boolean climb, final List<ImportIssue> issues) {
+        if (r.altitude().value() < 0) {
+            issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
+                    "Leg " + legIdx + " " + label + ": altitude must be non-negative."));
+        }
+        if (r.speed().value() <= 0) {
+            issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
+                    "Leg " + legIdx + " " + label + ": speed must be strictly positive."));
+        }
+        if (climb) {
+            if (r.rate().value() <= 0) {
+                issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
+                        "Leg " + legIdx + " " + label + ": rate of climb must be strictly positive."));
+            }
+        } else {
+            if (r.rate().value() >= 0) {
+                issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
+                        "Leg " + legIdx + " " + label + ": rate of descent must be negative."));
+            }
+        }
+    }
+
+    private static void segmentModesAndGeometry(final List<LegModel> legs, final List<ImportIssue> issues) {
         int legIdx = 1;
         for (final LegModel l : legs) {
             int segIdx = 1;
             for (final SegmentModel s : l.segments()) {
+                final String m = s.mode().trim().toLowerCase(Locale.ROOT);
+                if (!m.equals("climb") && !m.equals("cruise") && !m.equals("descend")) {
+                    issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
+                            "Leg " + legIdx + " segment " + segIdx
+                                    + ": MODE must be climb, cruise, or descend (JSON Flight Profile)."));
+                }
+                if (s.from().altitude().value() < 0 || s.to().altitude().value() < 0) {
+                    issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
+                            "Leg " + legIdx + " segment " + segIdx + ": altitudes must be non-negative."));
+                }
                 if (samePoint(s.from(), s.to())) {
                     issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
                             "Leg " + legIdx + " segment " + segIdx
@@ -190,21 +239,4 @@ public final class SemanticValidator {
                 && Math.abs(a.longitude() - b.longitude()) < EPS
                 && Math.abs(a.altitude().value() - b.altitude().value()) < EPS;
     }
-
-    private record OptionalTime(LocalDateTime datetime, String error) {
-    }
-
-    private static OptionalTime parseTime(final java.util.Optional<String> raw) {
-        if (raw.isEmpty() || raw.get().isBlank()) {
-            return new OptionalTime(null, null);
-        }
-        final String s = raw.get().trim();
-        try {
-            return new OptionalTime(LocalDateTime.parse(s), null);
-        } catch (DateTimeParseException ex) {
-            return new OptionalTime(null, "invalid calendar value (expected ISO-8601 local datetime, e.g. "
-                    + "2026-05-10T09:00): " + ex.getMessage());
-        }
-    }
-
 }

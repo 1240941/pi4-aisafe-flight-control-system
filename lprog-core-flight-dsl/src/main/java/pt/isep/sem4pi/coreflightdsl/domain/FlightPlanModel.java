@@ -1,11 +1,17 @@
 package pt.isep.sem4pi.coreflightdsl.domain;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
- * In-memory representation built after successful ANTLR parse (§3.4.4.5).
+ * In-memory representation built after successful ANTLR parse (JSON-aligned plan header + legs).
  */
-public record FlightPlanModel(String flightId, FlightKind kind, List<LegModel> legs) {
+public record FlightPlanModel(
+        String flightId,
+        FlightKind kind,
+        Optional<String> routeDesignator,
+        Optional<String> departureTimeRaw,
+        List<LegModel> legs) {
 
     public FlightPlanModel {
         if (flightId == null || flightId.isBlank()) {

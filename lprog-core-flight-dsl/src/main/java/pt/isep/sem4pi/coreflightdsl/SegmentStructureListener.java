@@ -1,5 +1,7 @@
 package pt.isep.sem4pi.coreflightdsl;
 
+import gen.CoreFlightDSLBaseListener;
+import gen.CoreFlightDSLParser;
 import org.antlr.v4.runtime.tree.ParseTreeWalker;
 
 import java.util.ArrayList;
@@ -7,7 +9,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Listener pass (§3.4.4.3–4): counts segments per leg for cross-check with the visitor-built model.
+ * Listener pass: counts {@code segmentEntry} nodes per leg for cross-check with the visitor-built model.
  */
 public final class SegmentStructureListener extends CoreFlightDSLBaseListener {
 
@@ -25,7 +27,7 @@ public final class SegmentStructureListener extends CoreFlightDSLBaseListener {
     }
 
     @Override
-    public void enterSegment(final CoreFlightDSLParser.SegmentContext ctx) {
+    public void enterSegmentEntry(final CoreFlightDSLParser.SegmentEntryContext ctx) {
         segmentCountInCurrentLeg++;
     }
 
@@ -33,7 +35,6 @@ public final class SegmentStructureListener extends CoreFlightDSLBaseListener {
         return Collections.unmodifiableList(segmentsPerLeg);
     }
 
-    /** Walk the parse tree with this listener (required listener usage). */
     public static List<Integer> countSegmentsPerLeg(final CoreFlightDSLParser.FlightPlanContext tree) {
         final SegmentStructureListener listener = new SegmentStructureListener();
         ParseTreeWalker.DEFAULT.walk(listener, tree);

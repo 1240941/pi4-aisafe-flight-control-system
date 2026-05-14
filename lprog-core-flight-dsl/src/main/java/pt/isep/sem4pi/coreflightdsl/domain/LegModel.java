@@ -7,11 +7,15 @@ public record LegModel(
         String departureAirport,
         String arrivalAirport,
         RouteModel route,
+        List<ProfileRow> climbProfile,
+        List<ProfileRow> descendProfile,
+        Optional<DimensionalValue> cruiseSpeed,
         List<SegmentModel> segments,
-        FuelModel fuel,
-        Optional<String> departureTimeRaw) {
+        FuelModel fuel) {
 
     public LegModel {
+        climbProfile = List.copyOf(climbProfile);
+        descendProfile = List.copyOf(descendProfile);
         segments = List.copyOf(segments);
     }
 }
