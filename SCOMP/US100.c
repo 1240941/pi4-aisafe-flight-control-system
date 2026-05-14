@@ -122,6 +122,3 @@ int main(int argc, char *argv[]) {
 
     return run_simulation(plans, flight_count, STEPS_PER_SEGMENT);
 }
-
-
-

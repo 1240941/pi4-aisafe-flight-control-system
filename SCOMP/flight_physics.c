@@ -35,11 +35,11 @@ static double profile_avg_vertical_rate_mps(const Point *pts, int n) {
     return sum / (double)n;
 }
 
-/* Consumo de combustivel (kg/s) coerente com fase e TAS (modelo simples para simulacao). */
+// Consumo de combustivel (kg/s) coerente com a fase e TAS (modelo simples para simulacao)
 static double fuel_burn_kg_s(const char *mode, double tas_knots) {
     const double tas_ref = 460.0;
     double base = 0.10 + 0.20 * (tas_knots / tas_ref);
-    if (strcmp(mode, "climb") == 0) {
+    if (strcmp(mode, "climb") == 0) { // gasta mais durante a subida do que na descida
         return base * 1.65;
     }
     if (strcmp(mode, "descend") == 0) {
@@ -49,7 +49,7 @@ static double fuel_burn_kg_s(const char *mode, double tas_knots) {
 }
 
 static double approx_speed_of_sound_mps(double altitude_m) {
-    /* Aproximacao ISA simplificada para Mach indicativo */
+    // Aproximacao ISA simplificada para Mach indicativo
     return 331.3 + 0.6 * (altitude_m / 1000.0);
 }
 
