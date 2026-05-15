@@ -10,7 +10,7 @@
  */
 int sim_write_all(int fd, const void *buf, size_t n) {
     const char *p = (const char *)buf;
-    while (n > 0) {
+    while (n > 0) { // so para quando o write der write a todos os bytes
         ssize_t w = write(fd, p, n);
         if (w < 0) {
             return -1;
