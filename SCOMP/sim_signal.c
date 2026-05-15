@@ -8,7 +8,7 @@
 // flag especie de semaforo, mas sem usar semaforo porque nao podemos!
 static volatile sig_atomic_t g_interrupted;
 
-static void sim_handle_sigint(int signo) { // funcao chamada com o SIGINT ou SIGTERM
+void sim_handle_sigint(int signo) { // funcao chamada com o SIGINT ou SIGTERM
     (void)signo; // descartar o signo dado que so nos interessa o g_interrupted passar para 1 (pedir para parar)
     g_interrupted = 1;
 }

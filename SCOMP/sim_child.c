@@ -46,7 +46,7 @@ void sim_child_run(int flight_index, const FlightPlan *plan, int pipe_write_fd,
                     rec.plan_id = plan->id;
                     rec.leg_index = li;
                     rec.segment_index = si;
-                    physics_apply_step(&rec, leg, seg, &st, SIMULATION_STEP_DT_SECONDS);
+                    physics_apply_step(&rec, leg, seg, &st, SIMULATION_STEP_DT_SECONDS); // fallback dt
                     // mandar um struct completo pelo pipe; o pai faz read do mesmo sizeof
                     if (sim_write_all(pipe_write_fd, &rec, sizeof(rec)) != 0) {
                         perror("child write");

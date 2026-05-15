@@ -10,7 +10,8 @@ void sim_ui_print_reports(int flight_count, int steps_per_segment, double step_d
     int k;
 
     printf("\n=== Simulation report ===\n");
-    printf("Flights: %d   steps/segment: %d   dt: %.1f s\n\n", flight_count, steps_per_segment, step_dt_s);
+    (void)step_dt_s;
+    printf("Flights: %d   steps/segment: %d   step time: path_m / TAS (fallback %.1f s)\n\n", flight_count, steps_per_segment, step_dt_s);
 
     for (i = 0; i < flight_count; i++) {
         const FlightSimulation *rows = simulation[i];
