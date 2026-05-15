@@ -3,6 +3,7 @@
 #include "sim_child.h"
 #include "sim_config.h"
 #include "sim_pipe.h"
+#include "sim_safety.h"
 #include "sim_signal.h"
 #include "sim_ui.h"
 
@@ -110,6 +111,8 @@ int run_simulation(const FlightPlan *plans, int flight_count, int total_steps_pe
     }
     have_sigint_action = 1; // marcar que estamos no novo handler do sinal
 
+    sim_safety_reset();
+
     for (i = 0; i < flight_count; i++) {
         pid_t pid = fork(); // pid==0 filho, pid>0 pai, -1 erro
         if (pid == -1) {
@@ -157,6 +160,8 @@ int run_simulation(const FlightPlan *plans, int flight_count, int total_steps_pe
                 sucess = -1;
                 goto close_pipes_and_mem;
             }
+            // US101: historico + comparacao com voos ja lidos (sim_safety)
+            sim_safety_on_position_update(i, k, simulation, reg_esperados, flight_count);
         }
         if (pipes[i][0] >= 0 && close(pipes[i][0]) == -1) {
             perror("parent close read end");
@@ -178,7 +183,16 @@ int run_simulation(const FlightPlan *plans, int flight_count, int total_steps_pe
         }
     }
 
+    // US101: seguranca em stderr antes do relatorio em stdout
+    if (sim_safety_has_buffered()) {
+        sim_safety_flush_buffered(stderr);
+        fprintf(stderr, "\n");
+    }
+    sim_safety_print_summary(stderr);
+    fflush(stderr);
+
     sim_ui_print_reports(flight_count, total_steps_per_segment, SIMULATION_STEP_DT_SECONDS, plans, simulation, reg_esperados);
+    fflush(stdout);
 
     sucess = 0;
     goto set_free_mem;
