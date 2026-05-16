@@ -4,22 +4,20 @@
 #include "flight_simulator.h"
 #include <stdio.h>
 
-/* Comparacao multi-voo: distancias em metros (limiares em sim_config.h).
- * Detalhe fica em buffer durante a leitura dos pipes; impressao em stderr
- * antes do relatorio em stdout (sim_run). */
-
+// Faz reset aos contadores e limpa o buffer estatico de alertas
 void sim_safety_reset(void);
 
-// Apos cada FlightSimulation lido: compara com voos 0..flight_idx-1 ja em memoria.
+// Processa a nova posicao recebida do pipe e compara com os outros voos
 void sim_safety_on_position_update(int flight_idx, int rec_idx, FlightSimulation **all_sims,
                                    const int *counts, int flight_count);
 
+// Indica se o buffer estatico tem alguma mensagem guardada (retorna 1 se sim, 0 se nao)
 int sim_safety_has_buffered(void);
 
-// Imprime linhas em buffer (ex.: stderr) e esvazia o buffer.
+// Imprime todas as mensagens acumuladas no buffer (por omissao descarrega no stderr)
 void sim_safety_flush_buffered(FILE *out);
 
-// Contadores: perda de separacao vs conflito previsto (extrapolacao).
+// Mostra no ecra o resumo estatistico final (alertas reais vs previsoes de conflito)
 void sim_safety_print_summary(FILE *out);
 
 #endif

@@ -1,77 +1,47 @@
 #include "sim_safety.h"
 #include "sim_config.h"
-#include "flight_physics.h" /* haversine_m, physics_coordinate_extrapolate */
-
-#include <math.h>
-#include <stdarg.h>
+#include "flight_physics.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-// contadores globais (eventos, nao linhas de detalhe)
-static unsigned long g_loss_of_separation;
-static unsigned long g_predicted_conflict;
-static unsigned long g_suppressed; // detalhe descartado por SAFETY_MAX_DETAIL_LINES
-static unsigned g_los_detail_printed;
-static unsigned g_pred_detail_printed;
+// Limite maximo de linhas que guardamos no nosso buffer estatico
+#define MAX_BUFFER_LINES 100
+#define MAX_LINE_SIZE 256
 
-// linhas de detalhe em buffer ate sim_safety_flush_buffered (stderr antes do relatorio)
-static char **g_buf_lines;
-static size_t g_buf_n;
-static size_t g_buf_cap;
+// Contadores globais para o relatorio final de seguranca
+static unsigned long g_loss_of_separation = 0;
+static unsigned long g_predicted_conflict = 0;
+static unsigned long g_suppressed = 0;
 
-static void buffer_free_all(void) {
-    size_t i;
-    for (i = 0; i < g_buf_n; i++) {
-        free(g_buf_lines[i]);
-    }
-    free(g_buf_lines);
-    g_buf_lines = NULL;
+// Buffer estatico simples para guardar as mensagens antes de fazer o flush
+static char g_buffer_lines[MAX_BUFFER_LINES][MAX_LINE_SIZE];
+static int g_buf_n = 0;
+
+// Inicializa ou limpa as variaveis globais de controlo
+void sim_safety_reset(void) {
+    g_loss_of_separation = 0;
+    g_predicted_conflict = 0;
+    g_suppressed = 0;
     g_buf_n = 0;
-    g_buf_cap = 0;
 }
 
-static int buffer_append_fmt(const char *fmt, ...) {
-    char tmp[512];
-    va_list ap;
-    char *line;
-    int n;
-
-    va_start(ap, fmt);
-    n = vsnprintf(tmp, sizeof tmp, fmt, ap);
-    va_end(ap);
-    if (n < 0 || (size_t)n >= sizeof tmp) {
-        return -1; // formatacao invalida ou linha demasiado longa
-    }
-    if (g_buf_n >= g_buf_cap) {
-        const size_t ncap = g_buf_cap ? g_buf_cap * 2u : 64u;
-        char **p = (char **)realloc(g_buf_lines, ncap * sizeof *p);
-        if (p == NULL) {
-            return -1;
-        }
-        g_buf_lines = p;
-        g_buf_cap = ncap;
-    }
-    line = (char *)malloc((size_t)n + 1u);
-    if (line == NULL) {
-        return -1;
-    }
-    memcpy(line, tmp, (size_t)n + 1u);
-    g_buf_lines[g_buf_n++] = line; // impressao adiada para flush
-    return 0;
-}
-
-// Indice do registo do outro voo com flight_time_s mais proximo (s).
+// Procura o registo do outro voo que tem o tempo simulado mais proximo do alvo
 static int closest_index_by_time(const FlightSimulation *rows, int n, double target_t) {
-    int k;
     int best = 0;
-    double best_diff = fabs(rows[0].flight_time_s - target_t);
 
-    if (n <= 0) {
-        return 0;
+    // Fazemos o calculo da diferenca inicial a mao sem usar fabs()
+    double best_diff = rows[0].flight_time_s - target_t;
+    if (best_diff < 0) {
+        best_diff = -best_diff;
     }
-    for (k = 1; k < n; k++) {
-        const double d = fabs(rows[k].flight_time_s - target_t);
+
+    for (int k = 1; k < n; k++) {
+        double d = rows[k].flight_time_s - target_t;
+        if (d < 0) {
+            d = -d; // Se for negativo, passa a positivo
+        }
+
         if (d < best_diff) {
             best_diff = d;
             best = k;
@@ -80,133 +50,145 @@ static int closest_index_by_time(const FlightSimulation *rows, int n, double tar
     return best;
 }
 
-void sim_safety_reset(void) {
-    buffer_free_all();
-    g_loss_of_separation = 0;
-    g_predicted_conflict = 0;
-    g_suppressed = 0;
-    g_los_detail_printed = 0;
-    g_pred_detail_printed = 0;
+// Adiciona uma string formatada ao nosso buffer estatico de segurança
+static void buffer_append_string(const char *msg) {
+    if (g_buf_n < MAX_BUFFER_LINES) {
+        // Copia o texto de forma segura garantindo o terminador nulo no fim
+        strncpy(g_buffer_lines[g_buf_n], msg, MAX_LINE_SIZE - 1);
+        g_buffer_lines[g_buf_n][MAX_LINE_SIZE - 1] = '\0';
+        g_buf_n++;
+    } else {
+        // Se o buffer estatico estiver cheio, apenas contamos as linhas omitidas
+        g_suppressed++;
+    }
 }
 
+// Funcao principal chamada sempre que chega uma nova posicao vinda do pipe de um voo
 void sim_safety_on_position_update(int flight_idx, int rec_idx, FlightSimulation **all_sims,
                                    const int *counts, int flight_count) {
-    const FlightSimulation *self;
-    int j;
 
-    if (flight_idx < 0 || flight_idx >= flight_count || all_sims == NULL || counts == NULL) {
-        return;
-    }
-    if (rec_idx < 0 || rec_idx >= counts[flight_idx]) {
-        return;
-    }
-    self = &all_sims[flight_idx][rec_idx]; // posicao acabada de ler do pipe
+    // Validacao basica dos ponteiros e indices recebidos
+    if (flight_idx < 0 || flight_idx >= flight_count || all_sims == NULL || counts == NULL) return;
+    if (rec_idx < 0 || rec_idx >= counts[flight_idx]) return;
 
-    // so comparar com voos cujo pipe ja foi lido por completo (indices 0 .. flight_idx-1)
-    for (j = 0; j < flight_idx; j++) {
+    // Ponteiro para o aviao atual que acabou de atualizar a sua posicao
+    const FlightSimulation *self = &all_sims[flight_idx][rec_idx];
+
+    // Compara a nova posicao com todos os voos anteriores ja armazenados em memoria
+    for (int j = 0; j < flight_idx; j++) {
         const FlightSimulation *other_rows = all_sims[j];
-        const int n_other = counts[j];
-        int kj;
-        double horiz_m;
-        double vert_m;
-        const FlightSimulation *other;
+        int n_other = counts[j];
 
-        if (n_other <= 0 || other_rows == NULL) {
+        if (n_other <= 0 || other_rows == NULL) continue;
+
+        // Alinha os tempos simulados para conseguir comparar as posicoes no mesmo instante
+        int kj = closest_index_by_time(other_rows, n_other, self->flight_time_s);
+        const FlightSimulation *other = &other_rows[kj];
+
+        // Calcula a diferenca de tempo absoluta entre as amostras a mao
+        double time_diff = other->flight_time_s - self->flight_time_s;
+        if (time_diff < 0) {
+            time_diff = -time_diff;
+        }
+
+        // Se o desfasamento de tempo for muito grande, ignora este par de registos
+        if (time_diff > SAFETY_MAX_TIME_ALIGN_S) {
             continue;
         }
-        // alinhar no tempo simulado com o registo mais proximo do outro voo
-        kj = closest_index_by_time(other_rows, n_other, self->flight_time_s);
-        other = &other_rows[kj];
-        // amostras concurrentes: |delta t| <= SAFETY_MAX_TIME_ALIGN_S
-        if (fabs(other->flight_time_s - self->flight_time_s) > SAFETY_MAX_TIME_ALIGN_S) {
-            continue; // instantes demasiado desfasados, ignorar par
+
+        // Calcula a distancia real horizontal (Haversine) e vertical absoluta
+        double horiz_m = haversine_m(self->position.latitude, self->position.longitude,
+                                     other->position.latitude, other->position.longitude);
+
+        double vert_m = self->position.altitude - other->position.altitude;
+        if (vert_m < 0) {
+            vert_m = -vert_m; // Garante o valor absoluto da distancia vertical
         }
 
-        horiz_m = haversine_m(self->position.latitude, self->position.longitude,
-                              other->position.latitude, other->position.longitude);
-        vert_m = fabs(self->position.altitude - other->position.altitude); // |delta alt| em m
-
-        // perda de separacao: horiz < SAFETY_HORIZONTAL_SEP_M e vert < SAFETY_VERTICAL_SEP_M
+        // CASO 1: Perda de Separacao Real (Quebra imediata dos limites configurados)
         if (horiz_m < SAFETY_HORIZONTAL_SEP_M && vert_m < SAFETY_VERTICAL_SEP_M) {
-            if (g_los_detail_printed < SAFETY_MAX_DETAIL_LINES) {
-                (void)buffer_append_fmt(
-                        "Loss of separation: flight %d vs flight %d (plan ids %d, %d) at t=%.1fs "
-                        "(horiz=%.0fm < %.0fm, vert=%.0fm < %.0fm)",
-                        flight_idx + 1, j + 1, self->plan_id, other->plan_id, self->flight_time_s,
-                        horiz_m, SAFETY_HORIZONTAL_SEP_M, vert_m, SAFETY_VERTICAL_SEP_M);
-                g_los_detail_printed++;
-            } else {
-                g_suppressed++; // contador sobe, mensagem nao entra no buffer
-            }
-            g_loss_of_separation++; // conta todos os eventos, com ou sem linha de detalhe
+            g_loss_of_separation++;
+
+            char tmp[MAX_LINE_SIZE];
+            snprintf(tmp, sizeof(tmp),
+                     "Loss of separation: flight %d vs flight %d (plan ids %d, %d) at t=%.1fs (horiz=%.0fm, vert=%.0fm)",
+                     flight_idx + 1, j + 1, self->plan_id, other->plan_id, self->flight_time_s, horiz_m, vert_m);
+            buffer_append_string(tmp);
         }
 
-        // conflito previsto: extrapolacao SAFETY_PREDICT_HORIZON_S a frente, sem violacao atual
+        // CASO 2: Conflito Previsto (Antecipacao por extrapolacao com base no historico do pipe)
         if (rec_idx > 0 && kj > 0) {
             const FlightSimulation *self_prev = &all_sims[flight_idx][rec_idx - 1];
             const FlightSimulation *oth_prev = &other_rows[kj - 1];
-            const double dt_self = self->flight_time_s - self_prev->flight_time_s;
-            const double dt_oth = other->flight_time_s - oth_prev->flight_time_s;
+
+            double dt_self = self->flight_time_s - self_prev->flight_time_s;
+            double dt_oth = other->flight_time_s - oth_prev->flight_time_s;
+
+            // Protecao simples contra divisao por zero se o tempo nao tiver avancado no pipe
+            if (dt_self < 1e-3 || dt_oth < 1e-3) continue;
+
             Coordinate pred_self;
             Coordinate pred_oth;
-            double h2;
-            double v2;
 
-            if (dt_self < 1e-3 || dt_oth < 1e-3) {
-                continue; // intervalo demasiado curto para extrapolar
-            }
+            // Extrapola a posicao futura usando a velocidade/trajetoria do passo anterior
             physics_coordinate_extrapolate(&self_prev->position, &self->position,
                                            SAFETY_PREDICT_HORIZON_S / dt_self, &pred_self);
             physics_coordinate_extrapolate(&oth_prev->position, &other->position,
                                            SAFETY_PREDICT_HORIZON_S / dt_oth, &pred_oth);
-            h2 = haversine_m(pred_self.latitude, pred_self.longitude, pred_oth.latitude,
-                             pred_oth.longitude);
-            v2 = fabs(pred_self.altitude - pred_oth.altitude);
-            // violacao prevista mas posicoes atuais ainda separadas
-            if (h2 < SAFETY_HORIZONTAL_SEP_M && v2 < SAFETY_VERTICAL_SEP_M
-                && !(horiz_m < SAFETY_HORIZONTAL_SEP_M && vert_m < SAFETY_VERTICAL_SEP_M)) {
-                if (g_pred_detail_printed < SAFETY_MAX_DETAIL_LINES) {
-                    (void)buffer_append_fmt(
-                            "Potential loss of separation within %.0fs: flight %d vs flight %d "
-                            "(plans %d, %d; predicted horiz=%.0fm vert=%.0fm)",
-                            SAFETY_PREDICT_HORIZON_S, flight_idx + 1, j + 1, self->plan_id,
-                            other->plan_id, h2, v2);
-                    g_pred_detail_printed++;
-                } else {
-                    g_suppressed++;
-                }
+
+            double h2 = haversine_m(pred_self.latitude, pred_self.longitude,
+                                    pred_oth.latitude, pred_oth.longitude);
+
+            double v2 = pred_self.altitude - pred_oth.altitude;
+            if (v2 < 0) {
+                v2 = -v2; // Valor absoluto para a altitude futura prevista
+            }
+
+            // Se no futuro vai haver colisao, mas AGORA ainda estao separados, gera aviso
+            if (h2 < SAFETY_HORIZONTAL_SEP_M && v2 < SAFETY_VERTICAL_SEP_M &&
+                !(horiz_m < SAFETY_HORIZONTAL_SEP_M && vert_m < SAFETY_VERTICAL_SEP_M)) {
+
                 g_predicted_conflict++;
+
+                char tmp[MAX_LINE_SIZE];
+                snprintf(tmp, sizeof(tmp),
+                         "Potential loss of separation within %.0fs: flight %d vs flight %d (plans %d, %d; predicted horiz=%.0fm vert=%.0fm)",
+                         SAFETY_PREDICT_HORIZON_S, flight_idx + 1, j + 1, self->plan_id, other->plan_id, h2, v2);
+                buffer_append_string(tmp);
             }
         }
     }
 }
 
-int sim_safety_has_buffered(void) { return g_buf_n > 0 ? 1 : 0; }
-
-void sim_safety_flush_buffered(FILE *out) {
-    size_t i;
-
-    if (out == NULL) {
-        out = stderr; // destino por omissao
+// Retorna se o buffer estatico tem linhas guardadas prontas para imprimir
+int sim_safety_has_buffered(void) {
+    if (g_buf_n > 0) {
+        return 1;
     }
-    for (i = 0; i < g_buf_n; i++) {
-        fputs(g_buf_lines[i], out);
-        fputc('\n', out);
-        free(g_buf_lines[i]);
-    }
-    free(g_buf_lines);
-    g_buf_lines = NULL;
-    g_buf_n = 0;
-    g_buf_cap = 0; // buffer vazio apos flush
+    return 0;
 }
 
+// Imprime o conteudo do buffer estatico no canal especificado e esvazia o indice
+void sim_safety_flush_buffered(FILE *out) {
+    if (out == NULL) {
+        out = stderr; // Por omissao, o TP direciona alertas de seguranca para o stderr
+    }
+
+    for (int i = 0; i < g_buf_n; i++) {
+        fprintf(out, "%s\n", g_buffer_lines[i]);
+    }
+    g_buf_n = 0; // Reset ao contador para reutilizar o array estatico no proximo ciclo
+}
+
+// Imprime a linha de resumo com as estatisticas acumuladas dos voos
 void sim_safety_print_summary(FILE *out) {
     if (out == NULL) {
         out = stderr;
     }
-    fprintf(out,
-            "Safety tracking: loss-of-separation events=%lu, predicted conflicts=%lu",
+
+    fprintf(out, "Safety tracking: loss-of-separation events=%lu, predicted conflicts=%lu",
             g_loss_of_separation, g_predicted_conflict);
+
     if (g_suppressed > 0) {
         fprintf(out, ", suppressed detail lines=%lu", g_suppressed);
     }
