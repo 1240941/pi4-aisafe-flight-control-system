@@ -1,6 +1,7 @@
 #include "sim_child.h"
 
 #include "flight_physics.h"
+#include "sim_child_signal.h"
 #include "sim_config.h"
 #include "sim_pipe.h"
 
@@ -9,17 +10,18 @@
 #include <string.h>
 #include <unistd.h>
 
-// codigo que corre so no processo-filho depois do fork
 void sim_child_run(int flight_index, const FlightPlan *plan, int pipe_write_fd,
                    int all_pipes[MAX_FLIGHTS][2], int flight_count, int total_steps_per_segment) {
     int j;
+
+    // US102: SIGUSR1 (aviso) e SIGTERM (parar simulacao) no filho
+    sim_child_signals_install(flight_index);
+
     for (j = 0; j < flight_count; j++) {
         if (j != flight_index) {
-            // fechar pipes de outros indices; cada filho so precisa do seu par
             sim_close_pipe_pair(all_pipes[j]);
         }
     }
-    // no nosso pipe o pai le [0] e nos escrevemos [1], entao fechamos [0] aqui
     if (close(all_pipes[flight_index][0]) == -1) {
         perror("child close read end");
         _exit(1);
@@ -29,27 +31,34 @@ void sim_child_run(int flight_index, const FlightPlan *plan, int pipe_write_fd,
         PhysicsState st;
         int li;
         const FlightLeg *leg0 = &plan->legs[0];
-        physics_state_init(&st, leg0); // fuel inicial, posicao anterior, etc.
+        physics_state_init(&st, leg0);
 
-        for (li = 0; li < plan->leg_count; li++) {
+        for (li = 0; li < plan->leg_count && !sim_child_should_terminate(); li++) {
             const FlightLeg *leg = &plan->legs[li];
             int si;
-            for (si = 0; si < leg->segment_count; si++) {
+            for (si = 0; si < leg->segment_count && !sim_child_should_terminate(); si++) {
                 const FlightSegment *seg = &leg->segments[si];
                 int step;
                 st.step_in_segment = 0;
-                st.prev_position = seg->start; // recomecar segmento no start
-                st.first_point = 1; // nao contar distancia no primeiro ponto do segmento
-                for (step = 0; step < total_steps_per_segment; step++) {
+                st.prev_position = seg->start;
+                st.first_point = 1;
+                for (step = 0; step < total_steps_per_segment && !sim_child_should_terminate();
+                     step++) {
                     FlightSimulation rec;
+
+                    // Mensagem ao utilizador so no ciclo normal (handler so assinala flag)
+                    sim_child_signals_poll_notices(flight_index);
+
                     memset(&rec, 0, sizeof(rec));
                     rec.plan_id = plan->id;
                     rec.leg_index = li;
                     rec.segment_index = si;
-                    physics_apply_step(&rec, leg, seg, &st, SIMULATION_STEP_DT_SECONDS); // fallback dt
-                    // mandar um struct completo pelo pipe; o pai faz read do mesmo sizeof
+                    physics_apply_step(&rec, leg, seg, &st, SIMULATION_STEP_DT_SECONDS);
                     if (sim_write_all(pipe_write_fd, &rec, sizeof(rec)) != 0) {
                         perror("child write");
+                        if (close(pipe_write_fd) == -1) {
+                            perror("child close write on error");
+                        }
                         _exit(1);
                     }
                 }
@@ -57,8 +66,11 @@ void sim_child_run(int flight_index, const FlightPlan *plan, int pipe_write_fd,
         }
     }
 
-    if (close(pipe_write_fd) == -1) { // avisar o pai que nao ha mais dados
+    sim_child_signals_poll_notices(flight_index);
+
+    // Codigo 1 se o pai mandou SIGTERM por limiar de seguranca
+    if (close(pipe_write_fd) == -1) {
         perror("child close write");
     }
-    _exit(0); // filho nao deve chegar ao return do main
+    _exit(sim_child_should_terminate() ? 1 : 0);
 }

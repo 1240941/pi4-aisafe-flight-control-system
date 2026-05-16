@@ -50,7 +50,8 @@ static double fuel_burn_kg_s(const char *mode, double tas_knots) {
 }
 
 static double approx_speed_of_sound_mps(double altitude_m) {
-    // Aproximacao ISA simplificada para Mach indicativo
+    // Velocidade do som aproximada (m/s), ISA troposfera: a(h) ≈ a0 + L·h.
+    // * 331.3 m/s = a0 ao nivel do mar; 0.6 (m/s)/km = gradiente L (h em km).
     return 331.3 + 0.6 * (altitude_m / 1000.0);
 }
 
