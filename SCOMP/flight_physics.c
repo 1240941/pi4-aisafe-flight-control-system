@@ -81,15 +81,12 @@ static double deg2rad(double d) { return d * (PI / 180.0); }
 double haversine_m(double lat1, double lon1, double lat2, double lon2) {
     const double dlat = deg2rad(lat2 - lat1);
     const double dlon = deg2rad(lon2 - lon1);
-    const double a =
-        sin(dlat / 2) * sin(dlat / 2) +
-        cos(deg2rad(lat1)) * cos(deg2rad(lat2)) * sin(dlon / 2) * sin(dlon / 2);
+    const double a = sin(dlat / 2) * sin(dlat / 2) + cos(deg2rad(lat1)) * cos(deg2rad(lat2)) * sin(dlon / 2) * sin(dlon / 2);
     const double c = 2 * atan2(sqrt(a), sqrt(1.0 - a));
     return EARTH_RADIUS_M * c;
 }
 
-void physics_coordinate_extrapolate(const Coordinate *prev, const Coordinate *curr, double scale,
-                                    Coordinate *out) {
+void physics_coordinate_extrapolate(const Coordinate *prev, const Coordinate *curr, double scale, Coordinate *out) {
     if (prev == NULL || curr == NULL || out == NULL) {
         return;
     }
@@ -112,9 +109,7 @@ void physics_state_init(PhysicsState *state, const FlightLeg *leg) {
     }
 }
 
-void physics_apply_step(FlightSimulation *simulation, const FlightLeg *leg,
-                        const FlightSegment *segment, PhysicsState *state,
-                        double step_dt_fallback_s) {
+void physics_apply_step(FlightSimulation *simulation, const FlightLeg *leg, const FlightSegment *segment, PhysicsState *state, double step_dt_fallback_s) {
     double tas_knots;
     double tas_mps;
     double dh_dt;
@@ -138,9 +133,7 @@ void physics_apply_step(FlightSimulation *simulation, const FlightLeg *leg,
     pos.longitude = a->longitude + t * (b->longitude - a->longitude);
     pos.altitude = a->altitude + t * (b->altitude - a->altitude);
 
-    step_dist_horiz_m =
-        haversine_m(state->prev_position.latitude, state->prev_position.longitude, pos.latitude,
-                    pos.longitude);
+    step_dist_horiz_m = haversine_m(state->prev_position.latitude, state->prev_position.longitude, pos.latitude, pos.longitude);
     dalt_m = fabs(pos.altitude - state->prev_position.altitude);
     step_path_m = hypot(step_dist_horiz_m, dalt_m);
 
@@ -150,8 +143,7 @@ void physics_apply_step(FlightSimulation *simulation, const FlightLeg *leg,
         tas_knots = profile_avg_speed_knots(leg->profile.climb, leg->profile.climb_count, tas_knots);
         dh_dt = profile_avg_vertical_rate_mps(leg->profile.climb, leg->profile.climb_count);
     } else if (strcmp(segment->mode, "descend") == 0) {
-        tas_knots =
-            profile_avg_speed_knots(leg->profile.descend, leg->profile.descend_count, tas_knots);
+        tas_knots = profile_avg_speed_knots(leg->profile.descend, leg->profile.descend_count, tas_knots);
         dh_dt = profile_avg_vertical_rate_mps(leg->profile.descend, leg->profile.descend_count);
     }
     tas_mps = tas_knots * KNOT_TO_MPS;

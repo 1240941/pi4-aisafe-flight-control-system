@@ -65,8 +65,7 @@ static void log_now_stderr(const char *msg) {
 }
 
 // Chamada apos cada FlightSimulation lido no pai (poll); compara com todos os outros voos ja lidos
-int sim_safety_on_position_update(int flight_idx, int rec_idx, FlightSimulation **all_sims,
-                                  const int *counts_read, int flight_count, int *peer_flight_idx) {
+int sim_safety_on_position_update(int flight_idx, int rec_idx, FlightSimulation **all_sims, const int *counts_read, int flight_count, int *peer_flight_idx) {
     int events = SIM_SAFETY_EV_NONE;
     int last_peer = -1;
 
@@ -112,8 +111,7 @@ int sim_safety_on_position_update(int flight_idx, int rec_idx, FlightSimulation 
             continue;
         }
 
-        horiz_m = haversine_m(self->position.latitude, self->position.longitude,
-                              other->position.latitude, other->position.longitude);
+        horiz_m = haversine_m(self->position.latitude, self->position.longitude, other->position.latitude, other->position.longitude);
         vert_m = self->position.altitude - other->position.altitude;
         if (vert_m < 0) {
             vert_m = -vert_m;
@@ -122,10 +120,7 @@ int sim_safety_on_position_update(int flight_idx, int rec_idx, FlightSimulation 
         // CASO 1: perda de separacao real (quebra dos limites em sim_config.h)
         if (horiz_m < SAFETY_HORIZONTAL_SEP_M && vert_m < SAFETY_VERTICAL_SEP_M) {
             g_loss_of_separation++;
-            snprintf(tmp, sizeof(tmp),
-                     "Loss of separation: flight %d vs flight %d (plan ids %d, %d) at t=%.1fs (horiz=%.0fm, vert=%.0fm)",
-                     flight_idx + 1, j + 1, self->plan_id, other->plan_id, self->flight_time_s, horiz_m,
-                     vert_m);
+            snprintf(tmp, sizeof(tmp), "Loss of separation: flight %d vs flight %d (plan ids %d, %d) at t=%.1fs (horiz=%.0fm, vert=%.0fm)", flight_idx + 1, j + 1, self->plan_id, other->plan_id, self->flight_time_s, horiz_m, vert_m);
             log_now_stderr(tmp);
             buffer_append_string(tmp);
             events |= SIM_SAFETY_EV_LOS;
@@ -147,12 +142,9 @@ int sim_safety_on_position_update(int flight_idx, int rec_idx, FlightSimulation 
                 continue;
             }
 
-            physics_coordinate_extrapolate(&self_prev->position, &self->position,
-                                           SAFETY_PREDICT_HORIZON_S / dt_self, &pred_self);
-            physics_coordinate_extrapolate(&oth_prev->position, &other->position,
-                                           SAFETY_PREDICT_HORIZON_S / dt_oth, &pred_oth);
-            h2 = haversine_m(pred_self.latitude, pred_self.longitude, pred_oth.latitude,
-                             pred_oth.longitude);
+            physics_coordinate_extrapolate(&self_prev->position, &self->position, SAFETY_PREDICT_HORIZON_S / dt_self, &pred_self);
+            physics_coordinate_extrapolate(&oth_prev->position, &other->position, SAFETY_PREDICT_HORIZON_S / dt_oth, &pred_oth);
+            h2 = haversine_m(pred_self.latitude, pred_self.longitude, pred_oth.latitude, pred_oth.longitude);
             v2 = pred_self.altitude - pred_oth.altitude;
             if (v2 < 0) {
                 v2 = -v2;
@@ -161,10 +153,7 @@ int sim_safety_on_position_update(int flight_idx, int rec_idx, FlightSimulation 
             if (h2 < SAFETY_HORIZONTAL_SEP_M && v2 < SAFETY_VERTICAL_SEP_M
                 && !(horiz_m < SAFETY_HORIZONTAL_SEP_M && vert_m < SAFETY_VERTICAL_SEP_M)) {
                 g_predicted_conflict++;
-                snprintf(tmp, sizeof(tmp),
-                         "Potential loss of separation within %.0fs: flight %d vs flight %d (plans %d, %d; predicted horiz=%.0fm vert=%.0fm)",
-                         SAFETY_PREDICT_HORIZON_S, flight_idx + 1, j + 1, self->plan_id, other->plan_id,
-                         h2, v2);
+                snprintf(tmp, sizeof(tmp), "Potential loss of separation within %.0fs: flight %d vs flight %d (plans %d, %d; predicted horiz=%.0fm vert=%.0fm)", SAFETY_PREDICT_HORIZON_S, flight_idx + 1, j + 1, self->plan_id, other->plan_id, h2, v2);
                 log_now_stderr(tmp);
                 buffer_append_string(tmp);
                 events |= SIM_SAFETY_EV_PRED;
@@ -200,8 +189,7 @@ void sim_safety_print_summary(FILE *out) {
     if (out == NULL) {
         out = stderr;
     }
-    fprintf(out, "Safety tracking: loss-of-separation events=%lu, predicted conflicts=%lu",
-            g_loss_of_separation, g_predicted_conflict);
+    fprintf(out, "Safety tracking: loss-of-separation events=%lu, predicted conflicts=%lu", g_loss_of_separation, g_predicted_conflict);
     if (g_suppressed > 0) {
         fprintf(out, ", suppressed detail lines=%lu", g_suppressed);
     }

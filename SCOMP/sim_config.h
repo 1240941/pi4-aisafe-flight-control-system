@@ -1,6 +1,9 @@
 #ifndef SIM_CONFIG_H
 #define SIM_CONFIG_H
 
+// US103: byte que o pai envia no pipe de sincronizacao para autorizar o proximo passo de tempo
+#define SIM_SYNC_TICK_BYTE ((unsigned char)1)
+
 // Fallback dt (s) se TAS for invalido; passos normais usam distancia_percorrida / TAS
 #define SIMULATION_STEP_DT_SECONDS 2.0
 #define PHYSICS_MIN_STEP_DT_S 0.05

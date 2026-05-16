@@ -10,8 +10,8 @@
 #include <string.h>
 #include <unistd.h>
 
-void sim_child_run(int flight_index, const FlightPlan *plan, int pipe_write_fd,
-                   int all_pipes[MAX_FLIGHTS][2], int flight_count, int total_steps_per_segment) {
+void sim_child_run(int flight_index, const FlightPlan *plan, int pipe_write_fd, int sync_read_fd, int all_pipes[MAX_FLIGHTS][2], int flight_count, int total_steps_per_segment) {
+    unsigned char tick;
     int j;
 
     // US102: SIGUSR1 (aviso) e SIGTERM (parar simulacao) no filho
@@ -42,17 +42,26 @@ void sim_child_run(int flight_index, const FlightPlan *plan, int pipe_write_fd,
                 st.step_in_segment = 0;
                 st.prev_position = seg->start;
                 st.first_point = 1;
-                for (step = 0; step < total_steps_per_segment && !sim_child_should_terminate();
-                     step++) {
+                for (step = 0; step < total_steps_per_segment && !sim_child_should_terminate(); step++) {
                     FlightSimulation rec;
 
-                    // Mensagem ao utilizador so no ciclo normal (handler so assinala flag)
+                    // US103: bloquear ate o pai autorizar este passo (barreira global)
+                    if (sim_read_all(sync_read_fd, &tick, 1) != 0) {
+                        if (sim_child_should_terminate()) {
+                            _exit(1); // SIGTERM durante paragem por limiar
+                        }
+                        perror("child sync read");
+                        _exit(1);
+                    }
+
+                    // US102: imprimir aviso de SIGUSR1 fora do handler (padrao TP4)
                     sim_child_signals_poll_notices(flight_index);
 
                     memset(&rec, 0, sizeof(rec));
                     rec.plan_id = plan->id;
                     rec.leg_index = li;
                     rec.segment_index = si;
+                    rec.step = step; // indice do passo dentro do segmento (US103)
                     physics_apply_step(&rec, leg, seg, &st, SIMULATION_STEP_DT_SECONDS);
                     if (sim_write_all(pipe_write_fd, &rec, sizeof(rec)) != 0) {
                         perror("child write");
@@ -68,7 +77,9 @@ void sim_child_run(int flight_index, const FlightPlan *plan, int pipe_write_fd,
 
     sim_child_signals_poll_notices(flight_index);
 
-    // Codigo 1 se o pai mandou SIGTERM por limiar de seguranca
+    if (close(sync_read_fd) == -1) {
+        perror("child close sync read");
+    }
     if (close(pipe_write_fd) == -1) {
         perror("child close write");
     }

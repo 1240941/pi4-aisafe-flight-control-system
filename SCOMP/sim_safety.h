@@ -13,8 +13,7 @@
 void sim_safety_reset(void);
 
 // Apos cada registo lido: counts_read[j] = quantos ja temos do voo j; *peer_flight_idx = outro voo no alerta
-int sim_safety_on_position_update(int flight_idx, int rec_idx, FlightSimulation **all_sims,
-                                  const int *counts_read, int flight_count, int *peer_flight_idx);
+int sim_safety_on_position_update(int flight_idx, int rec_idx, FlightSimulation **all_sims, const int *counts_read, int flight_count, int *peer_flight_idx);
 
 // Soma perdas reais + conflitos previstos (comparar com SAFETY_VIOLATION_TERMINATE_THRESHOLD)
 unsigned long sim_safety_total_events(void);

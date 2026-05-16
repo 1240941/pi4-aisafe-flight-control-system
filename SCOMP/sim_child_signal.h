@@ -9,7 +9,7 @@ void sim_child_signals_install(int flight_index);
 // Imprime aviso se o handler recebeu SIGUSR1 (chamar no ciclo da simulacao, nao dentro do handler)
 void sim_child_signals_poll_notices(int flight_index);
 
-// 1 se o pai pediu paragem com SIGTERM
+// 1 se o pai pediu paragem com SIGTERM (limiar US102 ou shutdown do simulador)
 int sim_child_should_terminate(void);
 
 #endif
