@@ -9,7 +9,7 @@
     <version>1.0.0-SNAPSHOT</version>
     <packaging>jar</packaging>
     <name>LPROG - Core Flight DSL (ANTLR) - US081 / US083</name>
-    <description>Standalone lexical, syntactic (ANTLR) and semantic validation of Core Flight DSL files. Not part of EAPLI base.</description>
+    <description>US083: Core Flight DSL (ANTLR). US081: import/validate flight plan files. Not part of EAPLI base.</description>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -80,7 +80,7 @@
                 <artifactId>exec-maven-plugin</artifactId>
                 <version>3.5.0</version>
                 <configuration>
-                    <mainClass>Main</mainClass>
+                    <mainClass>pt.isep.sem4pi.coreflightdsl.CoreFlightDslCli</mainClass>
                 </configuration>
             </plugin>
         </plugins>

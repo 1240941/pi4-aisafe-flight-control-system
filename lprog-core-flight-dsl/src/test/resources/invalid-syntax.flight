@@ -1,19 +1,9 @@
-PLAN {
-  ID 1
-  TYPE REGULAR
-  ROUTE "X"
-  DEPARTURE_TIME "10:00"
-  LEG {
-    DEPARTURE OPO
-    ARRIVAL MAD
-    FUEL { QUANTITY 100 UNIT kg }
-    FLIGHT_PROFILE {
-      CLIMB {
-        { ALTITUDE { VALUE 0 UNIT m } SPEED { VALUE 200 UNIT KNOTS } RATE_CLIMB { VALUE 1 UNIT m/s } }
-      }
-      DESCEND {
-        { ALTITUDE { VALUE 0 UNIT m } SPEED { VALUE 140 UNIT KNOTS } RATE_DESCENT { VALUE -1 UNIT m/s } }
-      }
-      CRUISE { SPEED { VALUE 400 UNIT KNOTS } }
-    }
-    SEGMENTS {
+flight BROKEN regular {
+  leg {
+    departure OPO
+    arrival MAD
+    route { from OPO to MAD }
+    segment {
+      from 41.2 -8.6 100 FT
+      to 40.5 -3.5 1000 FT
+      width 5 NM wind 270 15 KT

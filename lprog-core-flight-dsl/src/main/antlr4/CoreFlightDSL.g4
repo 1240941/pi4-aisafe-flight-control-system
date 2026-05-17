@@ -1,7 +1,7 @@
 /**
- * Core Flight DSL — textual form aligned with the flight-plan JSON (ID, Type, Route,
- * DepartureTime, Leg with Departure/Arrival/Fuel/Flight Profile/Segments).
- * Structure only; semantics in Java (visitor, validator).
+ * US083 — Core Flight DSL (formal ANTLR grammar).
+ * US081 imports files that conform to this language only.
+ * Keywords case-insensitive; identifiers and airport codes preserve case.
  */
 grammar CoreFlightDSL;
 
@@ -11,15 +11,8 @@ package gen;
 
 options { caseInsensitive = true; }
 
-/** Root rule: one plan = one JSON-shaped document. */
 flightPlan
-    : PLAN LBRACE
-        ID id=NUMERIC
-        TYPE flightType
-        ROUTE route=STRING
-        DEPARTURE_TIME depTime=STRING
-        leg+
-      RBRACE EOF
+    : FLIGHT flightId=IDENTIFIER flightType LBRACE leg+ RBRACE EOF
     ;
 
 flightType
@@ -29,110 +22,78 @@ flightType
 
 leg
     : LEG LBRACE
-        DEPARTURE dep=IDENTIFIER
-        ARRIVAL arr=IDENTIFIER
-        FUEL LBRACE QUANTITY fuelQty=NUMERIC UNIT fuelUnit=IDENTIFIER RBRACE
-        FLIGHT_PROFILE LBRACE flightProfile RBRACE
-        SEGMENTS LBRACE segmentEntry+ RBRACE
+        DEPARTURE dep=airportCode
+        ARRIVAL arr=airportCode
+        ROUTE LBRACE FROM origin=airportCode TO destination=airportCode RBRACE
+        segment+
+        FUEL LBRACE fuelQty=NUMERIC unit=fuelUnit RBRACE
+        (DEPARTURE_TIME depTime=dateTime)?
       RBRACE
     ;
 
-flightProfile
-    : CLIMB LBRACE climbRow+ RBRACE
-      DESCEND LBRACE descendRow+ RBRACE
-      CRUISE LBRACE SPEED cruiseSpeedDim RBRACE
-    ;
-
-climbRow
-    : LBRACE
-        ALTITUDE altDim=dimBlock
-        SPEED spdDim=dimBlock
-        RATE_CLIMB rateDim=dimBlock
+segment
+    : SEGMENT LBRACE
+        FROM signedNumber signedNumber signedNumber segmentUnit
+        TO signedNumber signedNumber signedNumber segmentUnit
+        WIDTH NUMERIC segmentUnit WIND NUMERIC NUMERIC segmentUnit
       RBRACE
     ;
 
-descendRow
-    : LBRACE
-        ALTITUDE altDim=dimBlock
-        SPEED spdDim=dimBlock
-        RATE_DESCENT rateDim=dimBlock
-      RBRACE
+fuelUnit
+    : UNIT
     ;
 
-dimBlock
-    : LBRACE dimValue RBRACE
+segmentUnit
+    : IDENTIFIER
     ;
 
-dimValue
-    : VALUE v=NUMERIC UNIT u=IDENTIFIER
-    | QUANTITY v=NUMERIC UNIT u=IDENTIFIER
-    ;
-
-cruiseSpeedDim
-    : LBRACE dimValue RBRACE
-    ;
-
-segmentEntry
-    : LBRACE
-        MODE segmentMode=IDENTIFIER
-        START startWp=waypointBlock
-        END endWp=waypointBlock
-      RBRACE
-    ;
-
-waypointBlock
-    : LBRACE
-        LATITUDE lat=signedNumber
-        LONGITUDE lon=signedNumber
-        ALTITUDE LBRACE QUANTITY altQty=NUMERIC UNIT altUnit=IDENTIFIER RBRACE
-      RBRACE
+dateTime
+    : STRING
+    | DATETIME
     ;
 
 signedNumber
     : MINUS? n=NUMERIC
     ;
 
-// --- Lexer (longer / compound keywords before shorter ones) ---
-DEPARTURE_TIME : 'DEPARTURE_TIME' ;
-FLIGHT_PROFILE : 'FLIGHT_PROFILE' ;
-RATE_DESCENT   : 'RATE_DESCENT' ;
-RATE_CLIMB     : 'RATE_CLIMB' ;
-SEGMENTS       : 'SEGMENTS' ;
-LONGITUDE      : 'LONGITUDE' ;
-LATITUDE       : 'LATITUDE' ;
-ALTITUDE       : 'ALTITUDE' ;
-QUANTITY       : 'QUANTITY' ;
-DEPARTURE      : 'DEPARTURE' ;
-ARRIVAL        : 'ARRIVAL' ;
-DESCEND        : 'DESCEND' ;
-CHARTER        : 'CHARTER' ;
-REGULAR        : 'REGULAR' ;
-CRUISE         : 'CRUISE' ;
-SPEED          : 'SPEED' ;
-ROUTE          : 'ROUTE' ;
-START          : 'START' ;
-MODE           : 'MODE' ;
-TYPE           : 'TYPE' ;
-UNIT           : 'UNIT' ;
-VALUE          : 'VALUE' ;
-CLIMB          : 'CLIMB' ;
-LEG            : 'LEG' ;
-END            : 'END' ;
-FUEL           : 'FUEL' ;
-PLAN           : 'PLAN' ;
-ID             : 'ID' ;
+airportCode
+    : AIRPORT_CODE
+    ;
 
-LBRACE : '{' ;
-RBRACE : '}' ;
-MINUS  : '-' ;
+FLIGHT         : 'flight' ;
+LEG            : 'leg' ;
+DEPARTURE      : 'departure' ;
+ARRIVAL        : 'arrival' ;
+ROUTE          : 'route' ;
+FROM           : 'from' ;
+TO             : 'to' ;
+SEGMENT        : 'segment' ;
+FUEL           : 'fuel' ;
+WIDTH          : 'width' ;
+WIND           : 'wind' ;
+REGULAR        : 'regular' ;
+CHARTER        : 'charter' ;
+DEPARTURE_TIME : 'departure_time' ;
+
+LBRACE    : '{' ;
+RBRACE    : '}' ;
+MINUS     : '-' ;
 
 STRING : '"' (~["\r\n] | '\\"')* '"' ;
 
+DATETIME
+    : [0-9][0-9][0-9][0-9] '-' [0-9][0-9] '-' [0-9][0-9] 'T'
+      [0-9][0-9] ':' [0-9][0-9] (':' [0-9][0-9])?
+    ;
+
 NUMERIC : [0-9]+ ('.' [0-9]+)? ;
 
-IDENTIFIER
-    : [A-Z_][A-Z0-9_]*
-    ;
+UNIT : 'kg' | 'l' | 'm' | 'm/s' ;
+
+fragment LETTER : [A-Za-z] ;
+AIRPORT_CODE : LETTER LETTER LETTER (LETTER)? ;
+
+IDENTIFIER : [a-zA-Z_] [a-zA-Z0-9_]* ;
 
 LINE_COMMENT : '//' ~[\r\n]* -> skip ;
 WS           : [ \t\r\n]+ -> skip ;
