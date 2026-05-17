@@ -1,5 +1,7 @@
 package pt.isep.sem4pi.coreflightdsl;
 
+import pt.isep.sem4pi.coreflightdsl.domain.ImportPhase;
+
 import org.antlr.v4.runtime.BaseErrorListener;
 import org.antlr.v4.runtime.RecognitionException;
 import org.antlr.v4.runtime.Recognizer;

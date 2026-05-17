@@ -1,11 +1,6 @@
-package pt.isep.sem4pi.coreflightdsl;
+package pt.isep.sem4pi.coreflightdsl.domain;
 
-import pt.isep.sem4pi.coreflightdsl.domain.DimensionalValue;
-import pt.isep.sem4pi.coreflightdsl.domain.FlightPlanModel;
-import pt.isep.sem4pi.coreflightdsl.domain.LegModel;
-import pt.isep.sem4pi.coreflightdsl.domain.ProfileRow;
-import pt.isep.sem4pi.coreflightdsl.domain.SegmentModel;
-import pt.isep.sem4pi.coreflightdsl.domain.Waypoint;
+import pt.isep.sem4pi.coreflightdsl.ImportIssue;
 
 import java.time.LocalDateTime;
 import java.time.LocalTime;

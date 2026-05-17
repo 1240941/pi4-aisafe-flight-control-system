@@ -8,7 +8,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Outcome of US081 import: only {@link #plan()} when {@link #ok()} is true.
+ * Outcome of import/parsing (US081 or US083): only {@link #plan()} when {@link #ok()} is true.
  */
 public final class FlightPlanImportResult {
 

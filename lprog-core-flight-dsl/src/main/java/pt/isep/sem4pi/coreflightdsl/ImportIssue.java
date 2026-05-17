@@ -1,5 +1,7 @@
 package pt.isep.sem4pi.coreflightdsl;
 
+import pt.isep.sem4pi.coreflightdsl.domain.ImportPhase;
+
 import java.util.Objects;
 
 /**
