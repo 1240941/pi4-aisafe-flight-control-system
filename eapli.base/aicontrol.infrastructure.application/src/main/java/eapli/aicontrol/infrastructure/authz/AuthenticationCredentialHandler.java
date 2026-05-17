@@ -11,11 +11,21 @@ public class AuthenticationCredentialHandler implements CredentialHandler {
 
     @Override
     public boolean authenticated(final String email, final String password, final Role onlyWithThis) {
+        return authenticatedAnyOf(email, password, onlyWithThis);
+    }
+
+    @Override
+    public boolean authenticatedAnyOf(final String email, final String password, final Role... roles) {
         final String username = usernameFromEmail(email);
-        if (username == null) {
+        if (username == null || roles == null || roles.length == 0) {
             return false;
         }
-        return authenticationService.authenticate(username, password, onlyWithThis).isPresent();
+        for (final Role role : roles) {
+            if (authenticationService.authenticate(username, password, role).isPresent()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private String usernameFromEmail(final String email) {

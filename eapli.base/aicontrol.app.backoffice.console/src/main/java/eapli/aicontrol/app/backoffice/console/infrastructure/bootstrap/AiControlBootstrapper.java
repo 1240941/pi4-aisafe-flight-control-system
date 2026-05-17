@@ -19,6 +19,8 @@ public class AiControlBootstrapper {
     private final FleetBootstrapper fleetBootstrapper = new FleetBootstrapper();
     private final AirControlAreaBootstrapper airControlAreaBootstrapper = new AirControlAreaBootstrapper();
     private final WeatherDataBootstrapper weatherDataBootstrapper = new WeatherDataBootstrapper();
+    private final CustomerCollaboratorBootstrapper customerCollaboratorBootstrapper =
+            new CustomerCollaboratorBootstrapper();
 
     public void execute() {
         registerUser("admin", "Password1", "Admin", "AiControl", "admin@aicontrol.local",
@@ -30,6 +32,7 @@ public class AiControlBootstrapper {
         airportBootstrapper.execute();
         airTransportCompanyBootstrapper.execute();
         userBootstrapper.execute();
+        customerCollaboratorBootstrapper.execute();
         fleetBootstrapper.execute();
         airControlAreaBootstrapper.execute();
         weatherDataBootstrapper.execute();

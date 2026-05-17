@@ -2,7 +2,7 @@
 
 ## 1. Description of the Project
 
-AIControl is a flight management and simulation platform designed for AlSafe to modernize global air traffic control through a scalable architecture. 
+AIControl is a flight management and simulation platform designed for AISafe to modernize global air traffic control through a scalable architecture. 
 Built using Domain-Driven Design (DDD), the system integrates Java-based back-office management for aircraft and infrastructure with a custom ANTLR Domain-Specific Language (DSL) for formal flight plan validation and processing. 
 Its core features:
  - multi-process C simulation engine that utilizes classical mechanics to model aircraft physics and environmental influences

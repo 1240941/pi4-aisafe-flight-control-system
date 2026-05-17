@@ -85,7 +85,7 @@ class UserEntityCoverageTest {
                 email, "Pilot", phone, security, skills, UserStatus.ACTIVE, " ",
                 "Captain", List.of("A320"), PilotStatus.ACTIVE));
         assertThrows(IllegalArgumentException.class, () -> new Pilot(
-                email, "Pilot", phone, security, skills, UserStatus.ACTIVE, "ALSafe",
+                email, "Pilot", phone, security, skills, UserStatus.ACTIVE, "AISafe",
                 " ", List.of("A320"), PilotStatus.ACTIVE));
     }
 

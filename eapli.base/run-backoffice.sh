@@ -2,13 +2,16 @@
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
+
 VER=1.4.0-SNAPSHOT
-MOD=exemplo.app.backoffice.console
+MOD=aicontrol.app.backoffice.console
 JAR="$SCRIPT_DIR/$MOD/target/${MOD}-${VER}.jar"
-MAIN=eapli.exemplo.app.backoffice.console.ExemploBackoffice
+MAIN=eapli.aicontrol.app.backoffice.console.AiControlBackoffice
 
 if [[ ! -f "$JAR" ]]; then
-  echo "Missing $JAR — run ./build-all.sh from $(pwd) first." >&2
+  echo "Missing $JAR" >&2
+  echo "Build first:" >&2
+  echo "  mvn -B -pl aicontrol.app.backoffice.console -am package dependency:copy-dependencies -DskipTests" >&2
   exit 1
 fi
 

@@ -39,7 +39,7 @@ class ListFleetControllerTest {
         when(authz.session()).thenReturn(Optional.of(session));
         when(session.authenticatedUser()).thenReturn(user);
 
-        final FleetAircraft row = new FleetAircraft("CS-1", "ALSafe", "737-800", "Boeing", 189,
+        final FleetAircraft row = new FleetAircraft("CS-1", "AISafe", "737-800", "Boeing", 189,
                 LocalDate.now(), OperationalStatus.ACTIVE,
                 "PT", "CFM56-7B", "CFM International", 189, 0, 0);
         when(service.listMyFleet("atcc@alsafe.com")).thenReturn(List.of(row));

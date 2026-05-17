@@ -53,11 +53,11 @@ class UserDomainTest {
                 new SecurityClearance(LocalDate.now().plusYears(1)),
                 new SkillsAssessment(LocalDate.now().minusMonths(6)),
                 UserStatus.ACTIVE,
-                "  ALSafe Air  ",
+                "  AISafe Air  ",
                 " Captain ",
                 List.of("A320"),
                 PilotStatus.INACTIVE);
-        assertEquals("ALSafe Air", pilot.companyName());
+        assertEquals("AISafe Air", pilot.companyName());
         assertEquals("Captain", pilot.position());
         assertEquals(List.of("A320"), pilot.certifiedAircraftModelIds());
         assertEquals(PilotStatus.INACTIVE, pilot.pilotStatus());
@@ -87,7 +87,7 @@ class UserDomainTest {
                 new SecurityClearance(LocalDate.now().plusYears(1)),
                 new SkillsAssessment(LocalDate.now().minusMonths(6)),
                 UserStatus.ACTIVE,
-                "ALSafe Air",
+                "AISafe Air",
                 "Captain",
                 List.of(),
                 PilotStatus.ACTIVE
@@ -104,7 +104,7 @@ class UserDomainTest {
                 new SecurityClearance(LocalDate.now().plusYears(1)),
                 new SkillsAssessment(LocalDate.now().minusMonths(6)),
                 UserStatus.ACTIVE,
-                "ALSafe Air",
+                "AISafe Air",
                 "Captain",
                 List.of("A320"),
                 PilotStatus.ACTIVE
@@ -184,7 +184,7 @@ class UserDomainTest {
                 new SecurityClearance(LocalDate.now().plusYears(1)),
                 new SkillsAssessment(LocalDate.now().minusMonths(6)),
                 UserStatus.ACTIVE,
-                "ALSafe Air",
+                "AISafe Air",
                 "Captain",
                 List.of("A320"),
                 null);
@@ -340,9 +340,9 @@ class UserDomainTest {
                 new SecurityClearance(LocalDate.now().plusYears(1)),
                 new SkillsAssessment(LocalDate.now().minusMonths(1)),
                 UserStatus.ACTIVE,
-                "  ALSafe Air  ",
+                "  AISafe Air  ",
                 "  Dispatcher  ");
-        assertEquals("ALSafe Air", atcc.companyName());
+        assertEquals("AISafe Air", atcc.companyName());
         assertEquals("Dispatcher", atcc.position());
 
         final AirControlAreaCollaborator acac = new AirControlAreaCollaborator(

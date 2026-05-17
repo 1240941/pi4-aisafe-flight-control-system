@@ -10,13 +10,23 @@ public class AirTransportCompanyBootstrapper {
 
     public boolean execute() {
         try {
-            service.registerAirTransportCompany("TAP Air Portugal", "PT");
-            service.registerAirTransportCompany("Lufthansa", "DE");
-            return true;
-        } catch (final IllegalArgumentException ex) {
+            safeRegister("TAP Air Portugal", "PT");
+            safeRegister("Lufthansa", "DE");
+            safeRegister("AISafe", "PT");
             return true;
         } catch (final Exception ex) {
             return false;
+        }
+    }
+
+    private void safeRegister(final String companyName, final String countryIsoCode) {
+        if (repository.existsByCompanyName(companyName)) {
+            return;
+        }
+        try {
+            service.registerAirTransportCompany(companyName, countryIsoCode);
+        } catch (final IllegalArgumentException ex) {
+            // idempotent bootstrap
         }
     }
 }

@@ -38,7 +38,7 @@ class AddAircraftToFleetControllerTest {
         doNothing().when(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR);
 
         final LocalDate manufactureDate = LocalDate.of(2018, 6, 15);
-        final FleetAircraft saved = new FleetAircraft("CS-X", "ALSafe", "737-800", "Boeing", 189,
+        final FleetAircraft saved = new FleetAircraft("CS-X", "AISafe", "737-800", "Boeing", 189,
                 manufactureDate, OperationalStatus.ACTIVE,
                 "PT", "CFM56-7B", "CFM International", 100, 0, 0);
         when(service.addAircraftToMyCompanyFleet(

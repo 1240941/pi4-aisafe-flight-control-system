@@ -22,17 +22,17 @@ class ListFleetServiceTest {
     void listFleetResolvesCompanyAndLoadsFleet() {
         final FleetAircraftRepository fleet = mock(FleetAircraftRepository.class);
         final DomainUserRepository domain = mock(DomainUserRepository.class);
-        when(domain.airTransportCompanyNameForUserEmail("u@ex.com")).thenReturn(Optional.of("ALSafe"));
-        final FleetAircraft row = new FleetAircraft("CS-1", "ALSafe", "737-800", "Boeing", 189,
+        when(domain.airTransportCompanyNameForUserEmail("u@ex.com")).thenReturn(Optional.of("AISafe"));
+        final FleetAircraft row = new FleetAircraft("CS-1", "AISafe", "737-800", "Boeing", 189,
                 LocalDate.now(), OperationalStatus.ACTIVE,
                 "PT", "CFM56-7B", "CFM International", 189, 0, 0);
-        when(fleet.listByCompany("ALSafe")).thenReturn(List.of(row));
+        when(fleet.listByCompany("AISafe")).thenReturn(List.of(row));
 
         final ListFleetService svc = new ListFleetService(fleet, domain);
         final List<FleetAircraft> result = svc.listMyFleet("u@ex.com");
 
         assertEquals(1, result.size());
-        verify(fleet).listByCompany("ALSafe");
+        verify(fleet).listByCompany("AISafe");
     }
 
     @Test

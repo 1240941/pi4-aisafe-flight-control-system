@@ -54,15 +54,15 @@ class H2FleetAircraftRepositoryTest {
                 List.of(new CertifiedEngineReference("CFM56-7B", "CFM International"))));
 
         final H2FleetAircraftRepository fleetRepo = new H2FleetAircraftRepository();
-        fleetRepo.save(new FleetAircraft("CS-TFX", "ALSafe", "737-800", "Boeing", 189,
+        fleetRepo.save(new FleetAircraft("CS-TFX", "AISafe", "737-800", "Boeing", 189,
                 LocalDate.of(2010, 1, 1), OperationalStatus.ACTIVE,
                 "PT", "CFM56-7B", "CFM International", 189, 0, 0));
 
-        assertEquals(1, fleetRepo.listByCompany("ALSafe").size());
-        assertEquals(189, fleetRepo.listByCompany("ALSafe").getFirst().maxPassengerSeats());
-        assertEquals(1, fleetRepo.listByCompanyAndCapacity("ALSafe", 189).size());
-        assertEquals(1, fleetRepo.listByCompanyAndModel("ALSafe", "737-800").size());
-        assertEquals(1, fleetRepo.listByCompanyAndMaker("ALSafe", "Boeing").size());
+        assertEquals(1, fleetRepo.listByCompany("AISafe").size());
+        assertEquals(189, fleetRepo.listByCompany("AISafe").getFirst().maxPassengerSeats());
+        assertEquals(1, fleetRepo.listByCompanyAndCapacity("AISafe", 189).size());
+        assertEquals(1, fleetRepo.listByCompanyAndModel("AISafe", "737-800").size());
+        assertEquals(1, fleetRepo.listByCompanyAndMaker("AISafe", "Boeing").size());
     }
 
     @Test
@@ -77,60 +77,60 @@ class H2FleetAircraftRepositoryTest {
                 List.of(new CertifiedEngineReference("CFM56-7B", "CFM International"))));
 
         final H2FleetAircraftRepository fleetRepo = new H2FleetAircraftRepository();
-        fleetRepo.save(new FleetAircraft("CS-NEW", "ALSafe", "737-800", "Boeing", 189,
+        fleetRepo.save(new FleetAircraft("CS-NEW", "AISafe", "737-800", "Boeing", 189,
                 LocalDate.now(), OperationalStatus.ACTIVE,
                 "PT", "CFM56-7B", "CFM International", 189, 0, 0));
 
-        assertEquals(1, fleetRepo.listByCompanyAndAgeYears("ALSafe", 0).size());
+        assertEquals(1, fleetRepo.listByCompanyAndAgeYears("AISafe", 0).size());
     }
 
     @Test
     void findByRegistrationAndCompanyReturnsRowWhenPresent() {
-        seed737Alsafe();
+        seed737AISafe();
         final H2FleetAircraftRepository fleetRepo = new H2FleetAircraftRepository();
-        fleetRepo.save(new FleetAircraft("CS-FND", "ALSafe", "737-800", "Boeing", 189,
+        fleetRepo.save(new FleetAircraft("CS-FND", "AISafe", "737-800", "Boeing", 189,
                 LocalDate.of(2012, 3, 3), OperationalStatus.ACTIVE,
                 "PT", "CFM56-7B", "CFM International", 189, 0, 0));
 
-        assertTrue(fleetRepo.findByRegistrationAndCompany("cs-fnd", "alsafe").isPresent());
+        assertTrue(fleetRepo.findByRegistrationAndCompany("cs-fnd", "AISafe").isPresent());
         assertEquals(OperationalStatus.ACTIVE,
-                fleetRepo.findByRegistrationAndCompany("CS-FND", "ALSafe").orElseThrow().operationalStatus());
+                fleetRepo.findByRegistrationAndCompany("CS-FND", "AISafe").orElseThrow().operationalStatus());
     }
 
     @Test
     void hasPendingFlightsForReflectsOperationalFlightTable() throws Exception {
-        seed737Alsafe();
+        seed737AISafe();
         final H2FleetAircraftRepository fleetRepo = new H2FleetAircraftRepository();
-        fleetRepo.save(new FleetAircraft("CS-PND", "ALSafe", "737-800", "Boeing", 189,
+        fleetRepo.save(new FleetAircraft("CS-PND", "AISafe", "737-800", "Boeing", 189,
                 LocalDate.of(2015, 5, 5), OperationalStatus.ACTIVE,
                 "PT", "CFM56-7B", "CFM International", 189, 0, 0));
 
-        assertFalse(fleetRepo.hasPendingFlightsFor("CS-PND", "ALSafe"));
+        assertFalse(fleetRepo.hasPendingFlightsFor("CS-PND", "AISafe"));
 
         try (Connection conn = DriverManager.getConnection(JDBC_URL, JDBC_USER, JDBC_PASSWORD);
              PreparedStatement ps = conn.prepareStatement(
                      "insert into OPERATIONAL_FLIGHT(registration, company_name, status) values (?,?,?)")) {
             ps.setString(1, "CS-PND");
-            ps.setString(2, "ALSafe");
+            ps.setString(2, "AISafe");
             ps.setString(3, H2FleetAircraftRepository.FLIGHT_STATUS_PENDING);
             ps.executeUpdate();
         }
 
-        assertTrue(fleetRepo.hasPendingFlightsFor("CS-PND", "ALSafe"));
+        assertTrue(fleetRepo.hasPendingFlightsFor("CS-PND", "AISafe"));
     }
 
     @Test
     void existsByRegistrationIsCaseInsensitive() {
-        seed737Alsafe();
+        seed737AISafe();
         final H2FleetAircraftRepository fleetRepo = new H2FleetAircraftRepository();
         assertFalse(fleetRepo.existsByRegistration("cs-uniq"));
-        fleetRepo.save(new FleetAircraft("CS-UNIQ", "ALSafe", "737-800", "Boeing", 189,
+        fleetRepo.save(new FleetAircraft("CS-UNIQ", "AISafe", "737-800", "Boeing", 189,
                 LocalDate.of(2011, 1, 1), OperationalStatus.ACTIVE,
                 "PT", "CFM56-7B", "CFM International", 189, 0, 0));
         assertTrue(fleetRepo.existsByRegistration("cs-uniq"));
     }
 
-    private void seed737Alsafe() {
+    private void seed737AISafe() {
         final H2EngineModelRepository engineRepository = new H2EngineModelRepository();
         final H2AircraftModelRepository aircraftRepository = new H2AircraftModelRepository();
         engineRepository.save(new EngineModel("CFM56-7B", "CFM International", EngineType.TURBOFAN,

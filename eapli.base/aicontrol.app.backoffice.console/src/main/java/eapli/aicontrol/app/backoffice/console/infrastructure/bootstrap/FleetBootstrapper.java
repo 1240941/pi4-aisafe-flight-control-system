@@ -8,16 +8,16 @@ import eapli.aicontrol.fleetmanagement.repositories.FleetAircraftRepository;
 import java.time.LocalDate;
 
 /**
- * Sample fleet rows for demonstration (US072). Requires {@link AircraftModelBootstrapper} and company ALSafe.
+ * Sample fleet rows for demonstration (US072). Requires {@link AircraftModelBootstrapper} and company AISafe.
  */
 public class FleetBootstrapper {
     private final FleetAircraftRepository repository = FleetAircraftRepositoryProvider.get();
 
     public boolean execute() {
         try {
-            seedPlane("CS-ALS01", "ALSafe", "737-800", "Boeing", 189,
+            seedPlane("CS-ALS01", "AISafe", "737-800", "Boeing", 189,
                     LocalDate.of(2015, 3, 10), OperationalStatus.ACTIVE);
-            seedPlane("CS-ALS02", "ALSafe", "737-800", "Boeing", 189,
+            seedPlane("CS-ALS02", "AISafe", "737-800", "Boeing", 189,
                     LocalDate.of(2005, 8, 20), OperationalStatus.MAINTENANCE);
             return true;
         } catch (final Exception ex) {

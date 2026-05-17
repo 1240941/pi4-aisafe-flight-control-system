@@ -2,6 +2,7 @@ package eapli.aicontrol.app.backoffice.console.presentation;
 
 import eapli.aicontrol.app.backoffice.console.presentation.aircontrolarea.RegisterAirControlAreaUI;
 import eapli.aicontrol.app.backoffice.console.presentation.authz.ListUsersUI;
+import eapli.aicontrol.app.backoffice.console.presentation.authz.LogoutAction;
 import eapli.aicontrol.app.backoffice.console.presentation.costumerscollaborator.ListCustomerCollaboratorsUI;
 import eapli.aicontrol.app.backoffice.console.presentation.usermanagement.RegisterUserUI;
 import eapli.aicontrol.app.backoffice.console.presentation.airtransportcompany.RegisterAirTransportCompanyUI;
@@ -12,8 +13,12 @@ import eapli.aicontrol.app.backoffice.console.presentation.fleet.AddFleetAircraf
 import eapli.aicontrol.app.backoffice.console.presentation.fleet.DecommissionFleetUI;
 import eapli.aicontrol.app.backoffice.console.presentation.fleet.ListFleetUI;
 import eapli.aicontrol.app.backoffice.console.presentation.weatherdata.RegisterWeatherDataUI;
+import eapli.aicontrol.usermanagement.domain.AiControlRoles;
 import eapli.framework.actions.Actions;
 import eapli.framework.actions.menu.Menu;
+import eapli.framework.infrastructure.authz.application.AuthorizationService;
+import eapli.framework.infrastructure.authz.application.AuthzRegistry;
+import eapli.framework.infrastructure.authz.domain.model.Role;
 import eapli.framework.presentation.console.AbstractUI;
 import eapli.framework.presentation.console.ExitWithMessageAction;
 import eapli.framework.presentation.console.menu.MenuItemRenderer;
@@ -21,76 +26,120 @@ import eapli.framework.presentation.console.menu.MenuRenderer;
 import eapli.framework.presentation.console.menu.VerticalMenuRenderer;
 
 public class MainMenu extends AbstractUI {
+
     private static final int EXIT_OPTION = 0;
-    private static final int USERS_MENU_OPTION = 1;
-    private static final int ENGINE_MODELS_MENU_OPTION = 2;
-    private static final int AIRCRAFT_MODELS_MENU_OPTION = 3;
-    private static final int AIRPORTS_MENU_OPTION = 4;
-    private static final int AIR_TRANSPORT_COMPANIES_MENU_OPTION = 5;
-    private static final int WEATHER_DATA_MENU_OPTION = 6;
-    private static final int FLEET_MENU_OPTION = 7;
-    private static final int AIR_CONTROL_AREAS_MENU_OPTION = 7;
-    private static final int COLLABORATORS_MENU_OPTION = 8;
+
+    private final AuthorizationService authz = AuthzRegistry.authorizationService();
 
     @Override
     protected boolean doShow() {
         final Menu menu = new Menu();
-        final Menu usersMenu = new Menu("Users >");
-        usersMenu.addItem(1, "List users", new ListUsersUI()::show);
-        usersMenu.addItem(2, "Register user", new RegisterUserUI()::show);
-        usersMenu.addItem(0, "Return", Actions.SUCCESS);
-        menu.addSubMenu(USERS_MENU_OPTION, usersMenu);
+        int option = 1;
 
-        final Menu engineModelsMenu = new Menu("Engine Models >");
-        engineModelsMenu.addItem(1, "Register engine model", new RegisterEngineModelUI()::show);
-        engineModelsMenu.addItem(0, "Return", Actions.SUCCESS);
-        menu.addSubMenu(ENGINE_MODELS_MENU_OPTION, engineModelsMenu);
+        if (sessionHasRole(AiControlRoles.ADMIN)) {
+            menu.addSubMenu(option++, buildUsersMenu());
+        }
+        if (sessionHasBackofficeCatalogAccess()) {
+            menu.addSubMenu(option++, buildEngineModelsMenu());
+            menu.addSubMenu(option++, buildAircraftModelsMenu());
+            menu.addSubMenu(option++, buildAirportsMenu());
+            menu.addSubMenu(option++, buildCompaniesMenu());
+            menu.addSubMenu(option++, buildAirControlAreasMenu());
+            menu.addSubMenu(option++, buildCollaboratorsMenu());
+        }
+        if (sessionHasRole(AiControlRoles.WEATHER_PERSON)) {
+            menu.addSubMenu(option++, buildWeatherMenu());
+        }
+        if (sessionHasRole(AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR)) {
+            menu.addSubMenu(option++, buildFleetMenu());
+        }
 
-        final Menu aircraftModelsMenu = new Menu("Aircraft Models >");
-        aircraftModelsMenu.addItem(1, "Register aircraft model", new RegisterAircraftModelUI()::show);
-        aircraftModelsMenu.addItem(0, "Return", Actions.SUCCESS);
-        menu.addSubMenu(AIRCRAFT_MODELS_MENU_OPTION, aircraftModelsMenu);
-
-        final Menu airportsMenu = new Menu("Airports >");
-        airportsMenu.addItem(1, "Register airport", new RegisterAirportUI()::show);
-        airportsMenu.addItem(0, "Return", Actions.SUCCESS);
-        menu.addSubMenu(AIRPORTS_MENU_OPTION, airportsMenu);
-
-        final Menu companiesMenu = new Menu("Air Transport Companies >");
-        companiesMenu.addItem(1, "Register air transport company", new RegisterAirTransportCompanyUI()::show);
-        companiesMenu.addItem(0, "Return", Actions.SUCCESS);
-        menu.addSubMenu(AIR_TRANSPORT_COMPANIES_MENU_OPTION, companiesMenu);
-
-        final Menu weatherMenu = new Menu("Weather Data >");
-        weatherMenu.addItem(1, "Register weather data (US041)", new RegisterWeatherDataUI()::show);
-        weatherMenu.addItem(0, "Return", Actions.SUCCESS);
-        menu.addSubMenu(WEATHER_DATA_MENU_OPTION, weatherMenu);
-
-        final Menu fleetMenu = new Menu("Fleet >");
-        fleetMenu.addItem(1, "Add aircraft to fleet (US070)", new AddFleetAircraftUI()::show);
-        fleetMenu.addItem(2, "List company fleet (US072 family)", new ListFleetUI()::show);
-        fleetMenu.addItem(3, "Decommission aircraft", new DecommissionFleetUI()::show);
-        fleetMenu.addItem(0, "Return", Actions.SUCCESS);
-        menu.addSubMenu(FLEET_MENU_OPTION, fleetMenu);
-
-        final Menu areaMenu = new Menu("Air Control Areas >");
-        areaMenu.addItem(1, "Register air control area", new RegisterAirControlAreaUI()::show);
-        areaMenu.addItem(0, "Return", Actions.SUCCESS);
-        menu.addSubMenu(AIR_CONTROL_AREAS_MENU_OPTION, areaMenu);
-
-        final Menu collaboratorsMenu = new Menu("Customer Collaborators >");
-        collaboratorsMenu.addItem(1, "List customer collaborators", new ListCustomerCollaboratorsUI()::show);
-        collaboratorsMenu.addItem(0, "Return", Actions.SUCCESS);
-        menu.addSubMenu(COLLABORATORS_MENU_OPTION, collaboratorsMenu);
-
+        menu.addItem(option++, "Logout", new LogoutAction());
         menu.addItem(EXIT_OPTION, "Exit", new ExitWithMessageAction("Bye"));
 
         final MenuRenderer renderer = new VerticalMenuRenderer(menu, MenuItemRenderer.DEFAULT);
         return renderer.render();
     }
 
+    private boolean sessionHasBackofficeCatalogAccess() {
+        return sessionHasRole(AiControlRoles.BACKOFFICE_OPERATOR)
+                || sessionHasRole(AiControlRoles.ADMIN);
+    }
+
+    private boolean sessionHasRole(final Role role) {
+        return authz.isAuthenticatedUserAuthorizedTo(role);
+    }
+
+    private static Menu buildUsersMenu() {
+        final Menu usersMenu = new Menu("Users >");
+        usersMenu.addItem(1, "List users", new ListUsersUI()::show);
+        usersMenu.addItem(2, "Register user", new RegisterUserUI()::show);
+        usersMenu.addItem(0, "Return", Actions.SUCCESS);
+        return usersMenu;
+    }
+
+    private static Menu buildEngineModelsMenu() {
+        final Menu menu = new Menu("Engine Models >");
+        menu.addItem(1, "Register engine model", new RegisterEngineModelUI()::show);
+        menu.addItem(0, "Return", Actions.SUCCESS);
+        return menu;
+    }
+
+    private static Menu buildAircraftModelsMenu() {
+        final Menu menu = new Menu("Aircraft Models >");
+        menu.addItem(1, "Register aircraft model", new RegisterAircraftModelUI()::show);
+        menu.addItem(0, "Return", Actions.SUCCESS);
+        return menu;
+    }
+
+    private static Menu buildAirportsMenu() {
+        final Menu menu = new Menu("Airports >");
+        menu.addItem(1, "Register airport", new RegisterAirportUI()::show);
+        menu.addItem(0, "Return", Actions.SUCCESS);
+        return menu;
+    }
+
+    private static Menu buildCompaniesMenu() {
+        final Menu menu = new Menu("Air Transport Companies >");
+        menu.addItem(1, "Register air transport company", new RegisterAirTransportCompanyUI()::show);
+        menu.addItem(0, "Return", Actions.SUCCESS);
+        return menu;
+    }
+
+    private static Menu buildAirControlAreasMenu() {
+        final Menu menu = new Menu("Air Control Areas >");
+        menu.addItem(1, "Register air control area", new RegisterAirControlAreaUI()::show);
+        menu.addItem(0, "Return", Actions.SUCCESS);
+        return menu;
+    }
+
+    private static Menu buildWeatherMenu() {
+        final Menu menu = new Menu("Weather Data >");
+        menu.addItem(1, "Register weather data (US041)", new RegisterWeatherDataUI()::show);
+        menu.addItem(0, "Return", Actions.SUCCESS);
+        return menu;
+    }
+
+    private static Menu buildFleetMenu() {
+        final Menu menu = new Menu("Fleet >");
+        menu.addItem(1, "Add aircraft to fleet (US070)", new AddFleetAircraftUI()::show);
+        menu.addItem(2, "List company fleet (US072 family)", new ListFleetUI()::show);
+        menu.addItem(3, "Decommission aircraft", new DecommissionFleetUI()::show);
+        menu.addItem(0, "Return", Actions.SUCCESS);
+        return menu;
+    }
+
+    private static Menu buildCollaboratorsMenu() {
+        final Menu menu = new Menu("Customer Collaborators >");
+        menu.addItem(1, "List customer collaborators", new ListCustomerCollaboratorsUI()::show);
+        menu.addItem(0, "Return", Actions.SUCCESS);
+        return menu;
+    }
+
     @Override
     public String headline() {
-        return "AIControl Backoffice";
+        return authz.session()
+                .map(s -> "AIControl Backoffice [ " + s.authenticatedUser().identity() + " ]")
+                .orElse("AIControl Backoffice");
     }
 }

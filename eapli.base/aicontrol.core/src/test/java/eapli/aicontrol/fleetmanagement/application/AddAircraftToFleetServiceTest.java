@@ -36,7 +36,7 @@ class AddAircraftToFleetServiceTest {
         final AircraftModelRepository models = mock(AircraftModelRepository.class);
         final DomainUserRepository users = mock(DomainUserRepository.class);
 
-        when(users.airTransportCompanyNameForUserEmail("atcc@alsafe.com")).thenReturn(Optional.of("ALSafe"));
+        when(users.airTransportCompanyNameForUserEmail("atcc@alsafe.com")).thenReturn(Optional.of("AISafe"));
         when(fleet.existsByRegistration("CS-NEW")).thenReturn(false);
         when(models.findByNameAndManufacturer("737-800", "Boeing")).thenReturn(Optional.of(model737()));
         when(fleet.save(any(FleetAircraft.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -57,7 +57,7 @@ class AddAircraftToFleetServiceTest {
                 0);
 
         assertEquals("CS-NEW", result.registration());
-        assertEquals("ALSafe", result.companyName());
+        assertEquals("AISafe", result.companyName());
         assertEquals(189, result.totalPassengerSeatsConfigured());
         verify(fleet).save(any(FleetAircraft.class));
     }

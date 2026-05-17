@@ -30,7 +30,7 @@ class RegisterWeatherDataServiceTest {
                 .thenReturn(Optional.of(new AirControlArea("PT_NORTH", 1, 1, 2, 2, 0)));
         when(weatherRepo.save(any(WeatherData.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        final WeatherData result = service.registerWeatherData("PT_NORTH", when, 120, 10.2, "wx@aisafe.com");
+        final WeatherData result = service.registerWeatherData("PT_NORTH", when, 120, 10.2, "wx@alsafe.com");
 
         assertSame(when, result.date());
         verify(weatherRepo).save(any(WeatherData.class));
@@ -46,7 +46,7 @@ class RegisterWeatherDataServiceTest {
                 .thenReturn(Optional.of(new AirControlArea("PT_NORTH", 1, 1, 2, 2, 0)));
 
         assertThrows(IllegalArgumentException.class, () -> service.registerWeatherData(
-                "PT_NORTH", LocalDateTime.now(), 400, 5, "wx@aisafe.com"));
+                "PT_NORTH", LocalDateTime.now(), 400, 5, "wx@alsafe.com"));
         verify(weatherRepo, never()).save(any());
     }
 
@@ -60,7 +60,7 @@ class RegisterWeatherDataServiceTest {
                 .thenReturn(Optional.of(new AirControlArea("PT_NORTH", 1, 1, 2, 2, 0)));
 
         assertThrows(IllegalArgumentException.class, () -> service.registerWeatherData(
-                "PT_NORTH", LocalDateTime.now(), 90, 0, "wx@aisafe.com"));
+                "PT_NORTH", LocalDateTime.now(), 90, 0, "wx@alsafe.com"));
         verify(weatherRepo, never()).save(any());
     }
 
@@ -73,7 +73,7 @@ class RegisterWeatherDataServiceTest {
         when(areaRepo.findByAreaCode("UNKNOWN")).thenReturn(Optional.empty());
 
         assertThrows(IllegalArgumentException.class, () -> service.registerWeatherData(
-                "UNKNOWN", LocalDateTime.now(), 90, 5, "wx@aisafe.com"));
+                "UNKNOWN", LocalDateTime.now(), 90, 5, "wx@alsafe.com"));
         verify(weatherRepo, never()).save(any());
     }
 

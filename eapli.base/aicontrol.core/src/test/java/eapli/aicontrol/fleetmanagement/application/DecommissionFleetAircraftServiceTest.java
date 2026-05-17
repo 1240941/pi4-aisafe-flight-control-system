@@ -24,13 +24,13 @@ class DecommissionFleetAircraftServiceTest {
     void decommissionUpdatesStatusAndSavesWhenNoPendingFlights() {
         final FleetAircraftRepository fleet = mock(FleetAircraftRepository.class);
         final DomainUserRepository users = mock(DomainUserRepository.class);
-        final FleetAircraft aircraft = new FleetAircraft("CS-TST", "ALSafe", "A320", "Airbus", 180,
+        final FleetAircraft aircraft = new FleetAircraft("CS-TST", "AISafe", "A320", "Airbus", 180,
                 LocalDate.of(2018, 1, 1), OperationalStatus.ACTIVE,
                 "PT", "V2500", "International Aero Engines", 180, 0, 0);
 
-        when(users.airTransportCompanyNameForUserEmail("atcc@alsafe.com")).thenReturn(Optional.of("ALSafe"));
-        when(fleet.findByRegistrationAndCompany("CS-TST", "ALSafe")).thenReturn(Optional.of(aircraft));
-        when(fleet.hasPendingFlightsFor("CS-TST", "ALSafe")).thenReturn(false);
+        when(users.airTransportCompanyNameForUserEmail("atcc@alsafe.com")).thenReturn(Optional.of("AISafe"));
+        when(fleet.findByRegistrationAndCompany("CS-TST", "AISafe")).thenReturn(Optional.of(aircraft));
+        when(fleet.hasPendingFlightsFor("CS-TST", "AISafe")).thenReturn(false);
 
         final DecommissionFleetAircraftService svc = new DecommissionFleetAircraftService(fleet, users);
         final FleetAircraft result = svc.decommissionMyCompanyAircraft("atcc@alsafe.com", "CS-TST");
@@ -53,8 +53,8 @@ class DecommissionFleetAircraftServiceTest {
     void decommissionRejectsWhenAircraftNotInCollaboratorCompany() {
         final FleetAircraftRepository fleet = mock(FleetAircraftRepository.class);
         final DomainUserRepository users = mock(DomainUserRepository.class);
-        when(users.airTransportCompanyNameForUserEmail("atcc@alsafe.com")).thenReturn(Optional.of("ALSafe"));
-        when(fleet.findByRegistrationAndCompany("CS-TST", "ALSafe")).thenReturn(Optional.empty());
+        when(users.airTransportCompanyNameForUserEmail("atcc@alsafe.com")).thenReturn(Optional.of("AISafe"));
+        when(fleet.findByRegistrationAndCompany("CS-TST", "AISafe")).thenReturn(Optional.empty());
 
         final DecommissionFleetAircraftService svc = new DecommissionFleetAircraftService(fleet, users);
         assertThrows(IllegalArgumentException.class, () -> svc.decommissionMyCompanyAircraft("atcc@alsafe.com", "CS-TST"));
@@ -64,13 +64,13 @@ class DecommissionFleetAircraftServiceTest {
     void decommissionRejectsWhenPendingFlightsExist() {
         final FleetAircraftRepository fleet = mock(FleetAircraftRepository.class);
         final DomainUserRepository users = mock(DomainUserRepository.class);
-        final FleetAircraft aircraft = new FleetAircraft("CS-TST", "ALSafe", "A320", "Airbus", 180,
+        final FleetAircraft aircraft = new FleetAircraft("CS-TST", "AISafe", "A320", "Airbus", 180,
                 LocalDate.of(2018, 1, 1), OperationalStatus.ACTIVE,
                 "PT", "V2500", "International Aero Engines", 180, 0, 0);
 
-        when(users.airTransportCompanyNameForUserEmail("atcc@alsafe.com")).thenReturn(Optional.of("ALSafe"));
-        when(fleet.findByRegistrationAndCompany("CS-TST", "ALSafe")).thenReturn(Optional.of(aircraft));
-        when(fleet.hasPendingFlightsFor("CS-TST", "ALSafe")).thenReturn(true);
+        when(users.airTransportCompanyNameForUserEmail("atcc@alsafe.com")).thenReturn(Optional.of("AISafe"));
+        when(fleet.findByRegistrationAndCompany("CS-TST", "AISafe")).thenReturn(Optional.of(aircraft));
+        when(fleet.hasPendingFlightsFor("CS-TST", "AISafe")).thenReturn(true);
 
         final DecommissionFleetAircraftService svc = new DecommissionFleetAircraftService(fleet, users);
         assertThrows(IllegalStateException.class, () -> svc.decommissionMyCompanyAircraft("atcc@alsafe.com", "CS-TST"));
@@ -81,12 +81,12 @@ class DecommissionFleetAircraftServiceTest {
     void decommissionRejectsWhenAlreadyRetired() {
         final FleetAircraftRepository fleet = mock(FleetAircraftRepository.class);
         final DomainUserRepository users = mock(DomainUserRepository.class);
-        final FleetAircraft aircraft = new FleetAircraft("CS-TST", "ALSafe", "A320", "Airbus", 180,
+        final FleetAircraft aircraft = new FleetAircraft("CS-TST", "AISafe", "A320", "Airbus", 180,
                 LocalDate.of(2018, 1, 1), OperationalStatus.RETIRED,
                 "PT", "V2500", "International Aero Engines", 180, 0, 0);
 
-        when(users.airTransportCompanyNameForUserEmail("atcc@alsafe.com")).thenReturn(Optional.of("ALSafe"));
-        when(fleet.findByRegistrationAndCompany("CS-TST", "ALSafe")).thenReturn(Optional.of(aircraft));
+        when(users.airTransportCompanyNameForUserEmail("atcc@alsafe.com")).thenReturn(Optional.of("AISafe"));
+        when(fleet.findByRegistrationAndCompany("CS-TST", "AISafe")).thenReturn(Optional.of(aircraft));
 
         final DecommissionFleetAircraftService svc = new DecommissionFleetAircraftService(fleet, users);
         assertThrows(IllegalStateException.class, () -> svc.decommissionMyCompanyAircraft("atcc@alsafe.com", "CS-TST"));

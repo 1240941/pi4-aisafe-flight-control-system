@@ -6,11 +6,11 @@ import eapli.framework.io.util.Console;
 import eapli.framework.presentation.console.AbstractUI;
 
 public class LoginUI extends AbstractUI {
-    private final Role onlyWithThis;
+    private final Role[] allowedRoles;
     private final CredentialHandler credentialHandler;
 
-    public LoginUI(final CredentialHandler credentialHandler, final Role onlyWithThis) {
-        this.onlyWithThis = onlyWithThis;
+    public LoginUI(final CredentialHandler credentialHandler, final Role... allowedRoles) {
+        this.allowedRoles = allowedRoles;
         this.credentialHandler = credentialHandler;
     }
 
@@ -18,7 +18,7 @@ public class LoginUI extends AbstractUI {
     protected boolean doShow() {
         final String email = Console.readNonEmptyLine("Email:", "Please provide an email");
         final String password = Console.readLine("Password:");
-        if (credentialHandler.authenticated(email, password, onlyWithThis)) {
+        if (credentialHandler.authenticatedAnyOf(email, password, allowedRoles)) {
             return true;
         }
         System.out.println("Wrong email or password.");

@@ -2,11 +2,12 @@ package eapli.aicontrol.app.backoffice.console;
 
 import eapli.aicontrol.app.backoffice.console.infrastructure.bootstrap.AiControlBootstrapper;
 import eapli.aicontrol.app.backoffice.console.presentation.MainMenu;
+import eapli.aicontrol.app.backoffice.console.presentation.authz.BackofficeLoginRoles;
 import eapli.aicontrol.app.backoffice.console.presentation.authz.LoginUI;
 import eapli.aicontrol.infrastructure.authz.AuthenticationCredentialHandler;
 import eapli.aicontrol.infrastructure.persistence.PersistenceContext;
 import eapli.aicontrol.usermanagement.domain.AiControlPasswordPolicy;
-import eapli.aicontrol.usermanagement.domain.AiControlRoles;
+import eapli.framework.infrastructure.authz.application.AuthorizationService;
 import eapli.framework.infrastructure.authz.application.AuthzRegistry;
 import eapli.framework.infrastructure.authz.domain.model.PlainTextEncoder;
 import eapli.framework.infrastructure.pubsub.EventDispatcher;
@@ -24,8 +25,15 @@ public final class AiControlBackoffice extends BaseApp {
 
     @Override
     protected void doMain(final String[] args) {
-        if (new LoginUI(new AuthenticationCredentialHandler(), AiControlRoles.BACKOFFICE_OPERATOR).show()) {
+        final AuthorizationService authz = AuthzRegistry.authorizationService();
+        while (true) {
+            if (!new LoginUI(new AuthenticationCredentialHandler(), BackofficeLoginRoles.ALL).show()) {
+                break;
+            }
             new MainMenu().mainLoop();
+            if (authz.hasSession()) {
+                break;
+            }
         }
     }
 
