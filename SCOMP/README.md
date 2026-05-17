@@ -33,7 +33,7 @@
 |----------------------|---------------------------------------------------------|
 | `flight_simulator.h` | Tipos e protótipo `load_flight_plan_json`.              |
 | `flight_plan.json`   | Exemplo válido do formato de plano                      |
-| `US100.c`            | Ponto de entrada; **ainda por completar** (`// to do`). |
+| `sim_main.c`         | Ponto de entrada; argumentos = JSONs de planos de voo.  |
 
 ---
 
@@ -45,13 +45,15 @@
 
 ## Limitações conhecidas
 
-- **`US100.c`:** não compõe ainda o fluxo real (sem simulação, sem pipe, sem filho).
-- **`load_flight_plan_json`:** só declarado no header;
+- Ver estado actual do código e relatório `simulation_report.txt` após cada corrida.
 
 ---
 
 ## O que foi / não foi implementado com sucesso *(nesta pasta)*
 
-| Implementado                                            | Não implementado                                                                |
-|---------------------------------------------------------|---------------------------------------------------------------------------------|
-| Modelo de dados alinhado ao JSON (`flight_simulator.h`) | Corpo de `load_flight_plan_json`                                                |
+| Implementado                                            | Em evolução                                                                       |
+|---------------------------------------------------------|-----------------------------------------------------------------------------------|
+| Modelo de dados alinhado ao JSON (`flight_simulator.h`) | Documentação por US no README                                                       |
+| Simulação multi-voo (`sim_run.c`, `sim_child.c`, …)     |                                                                                   |
+
+**Testes manuais:** ver `tests/plans/README.md`.

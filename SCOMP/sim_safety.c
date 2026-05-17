@@ -145,7 +145,7 @@ static void log_now_stderr(const char *msg) {
     fprintf(stderr, "%s\n", msg);
 }
 
-// Chamada apos cada FlightSimulation lido no pai (poll); compara com todos os outros voos ja lidos
+// Chamada apos cada FlightSimulation lido no pai; compara com todos os outros voos ja lidos
 int sim_safety_on_position_update(int flight_idx, int rec_idx, FlightSimulation **all_sims, const int *counts_read, int flight_count, int *peer_flight_idx) {
     int events = SIM_SAFETY_EV_NONE;
     int last_peer = -1;
@@ -204,7 +204,7 @@ int sim_safety_on_position_update(int flight_idx, int rec_idx, FlightSimulation 
             const FlightSimulation *oth_prev = NULL;
 
             g_loss_of_separation++;
-            snprintf(tmp, sizeof(tmp), "Loss of separation: flight %d vs flight %d (plan ids %d, %d) at t=%.1fs (horiz=%.0fm, vert=%.0fm)", flight_idx + 1, j + 1, self->plan_id, other->plan_id, self->flight_time_s, horiz_m, vert_m);
+            snprintf(tmp, sizeof(tmp), "Too-close-now: flight %d vs flight %d (plan ids %d, %d) at t=%.1fs (horiz=%.0fm, vert=%.0fm)", flight_idx + 1, j + 1, self->plan_id, other->plan_id, self->flight_time_s, horiz_m, vert_m);
             log_now_stderr(tmp);
             buffer_append_string(tmp);
             if (rec_idx > 0) {
@@ -281,7 +281,7 @@ void sim_safety_print_summary(FILE *out) {
     if (out == NULL) {
         out = stderr;
     }
-    fprintf(out, "Safety tracking: loss-of-separation events=%lu, predicted conflicts=%lu", g_loss_of_separation, g_predicted_conflict);
+    fprintf(out, "Safety tracking: too-close-now events=%lu, predicted conflicts=%lu", g_loss_of_separation, g_predicted_conflict);
     if (g_suppressed > 0) {
         fprintf(out, ", suppressed detail lines=%lu", g_suppressed);
     }

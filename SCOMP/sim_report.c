@@ -11,7 +11,7 @@ static const char *exec_status_label(SimFlightExecStatus st) {
     case SIM_EXEC_INCOMPLETE:
         return "INCOMPLETE (simulation stopped early)";
     case SIM_EXEC_EXIT_ERROR:
-        return "EXIT ERROR (non-zero status)";
+        return "EXIT ERROR";
     case SIM_EXEC_SIGNALED:
         return "TERMINATED BY SIGNAL";
     case SIM_EXEC_WAIT_FAILED:
@@ -24,7 +24,7 @@ static const char *exec_status_label(SimFlightExecStatus st) {
 
 static const char *safety_kind_label(int kind) {
     if (kind == SIM_SAFETY_EV_LOS) {
-        return "Loss of separation";
+        return "Too-close-now";
     }
     if (kind == SIM_SAFETY_EV_PRED) {
         return "Predicted conflict";
@@ -118,7 +118,7 @@ int sim_report_write_file(const char *path, int flight_count, int steps_per_segm
     fprintf(out, "Step time model: path_m / TAS (fallback %.1f s)\n", step_dt_s);
     fprintf(out, "Synchronized run completed without abort: %s\n", simulation_run_ok ? "yes" : "no");
     fprintf(out, "Safety violation threshold termination: %s\n", threshold_terminated ? "yes" : "no");
-    fprintf(out, "Safety events - loss of separation: %lu, predicted conflicts: %lu", loss_ev, pred_ev);
+    fprintf(out, "Safety events - too-close-now: %lu, predicted conflicts: %lu", loss_ev, pred_ev);
     if (suppressed > 0) {
         fprintf(out, ", suppressed detail: %lu", suppressed);
     }
@@ -169,9 +169,9 @@ int sim_report_write_file(const char *path, int flight_count, int steps_per_segm
     }
 
     fprintf(out, "============================================================\n");
-    fprintf(out, "Validation criterion: PASS only if the run finished without abort,\n");
+    fprintf(out, "Validation criteria: PASS if the run finished without abort,\n");
     fprintf(out, "all flights completed with exit status 0 and full record count,\n");
-    fprintf(out, "and there are zero loss-of-separation and zero predicted conflicts.\n");
+    fprintf(out, "and there are zero too-close-now events and zero predicted conflicts.\n");
     fprintf(out, "FINAL VALIDATION RESULT: %s\n", pass ? "PASS" : "FAIL");
     fprintf(out, "============================================================\n");
 

@@ -13,7 +13,7 @@ typedef enum {
     SIM_EXEC_WAIT_FAILED
 } SimFlightExecStatus;
 
-// US109: agrega dados no fim da simulacao e grava relatorio completo em ficheiro
+// US109: importar os dados no fim da simulacao e gravar relatorio completo no ficheiro
 int sim_report_write_file(const char *path, int flight_count, int steps_per_segment, double step_dt_s, const FlightPlan *plans, FlightSimulation **simulation, const int *reg_esperados, const int *records_read, const SimFlightExecStatus *exec_status, int simulation_run_ok, int threshold_terminated);
 
 #endif

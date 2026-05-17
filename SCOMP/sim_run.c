@@ -8,7 +8,6 @@
 #include "sim_ui.h"
 #include "sim_report.h"
 
-#include <poll.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -77,105 +76,6 @@ static void sim_run_notify_sigusr1(int flight_a, int flight_b, const pid_t *pids
     if (flight_b >= 0 && flight_b < flight_count && pids[flight_b] > 0) {
         (void)kill(pids[flight_b], SIGUSR1);
     }
-}
-
-// US102: leitura com poll — mantido no codigo; o caminho ativo e read_flights_timestep_sync
-static int read_flights_with_realtime_safety(int flight_count, int pipes[MAX_FLIGHTS][2], FlightSimulation **simulation, const int *reg_esperados, const pid_t *pids) {
-    int *counts_read;   // quantos FlightSimulation ja recebemos por voo (parcial, durante a corrida)
-    struct pollfd *pfds;
-    int active;         // pipes de leitura ainda abertos
-    int i;
-    int rc = 0;
-
-    counts_read = (int *)calloc((size_t)flight_count, sizeof(int));
-    pfds = (struct pollfd *)calloc((size_t)flight_count, sizeof(struct pollfd));
-    if (counts_read == NULL || pfds == NULL) {
-        free(counts_read);
-        free(pfds);
-        perror("calloc poll");
-        return -1;
-    }
-
-    active = flight_count;
-    for (i = 0; i < flight_count; i++) {
-        pfds[i].fd = pipes[i][0]; // lado de leitura no pai
-        pfds[i].events = POLLIN;
-        pfds[i].revents = 0;
-    }
-
-    while (active > 0) {
-        int pr;
-        int threshold_hit = 0; // 1 se atingimos SAFETY_VIOLATION_TERMINATE_THRESHOLD
-
-        if (sim_should_stop()) {
-            rc = -1;
-            break;
-        }
-        // Bloqueia ate haver dados em algum pipe (timeout -1 = esperar sem limite)
-        pr = poll(pfds, (nfds_t)flight_count, -1);
-        if (pr < 0) {
-            if (sim_should_stop()) {
-                rc = -1;
-                break;
-            }
-            perror("poll");
-            rc = -1;
-            break;
-        }
-
-        for (i = 0; i < flight_count; i++) {
-            int peer;
-            int ev;
-
-            if (counts_read[i] >= reg_esperados[i]) {
-                continue; // este voo ja terminou de enviar
-            }
-            if (pfds[i].fd < 0 || !(pfds[i].revents & (POLLIN | POLLHUP | POLLERR))) {
-                continue; // poll nao sinalizou este fd nesta volta
-            }
-
-            // Um struct completo por iteracao (igual ao que o filho escreveu)
-            if (sim_read_all(pipes[i][0], &simulation[i][counts_read[i]], sizeof(FlightSimulation)) != 0) {
-                fprintf(stderr, "Failed to read simulation from flight %d (record %d).\n", i, counts_read[i]);
-                rc = -1;
-                goto done_poll;
-            }
-            counts_read[i]++;
-
-            if (flight_count > 1) {
-                peer = -1;
-                // counts_read passa a sim_safety: comparar com todos os outros voos ja lidos
-                ev = sim_safety_on_position_update(i, counts_read[i] - 1, simulation, counts_read, flight_count, &peer);
-                if (ev != SIM_SAFETY_EV_NONE && peer >= 0) {
-                    sim_run_notify_sigusr1(i, peer, pids, flight_count);
-                    if (sim_safety_total_events() >= SAFETY_VIOLATION_TERMINATE_THRESHOLD) {
-                        fprintf(stderr, "Safety: violation threshold (%u) reached - terminating all aircraft.\n", SAFETY_VIOLATION_TERMINATE_THRESHOLD);
-                        sim_terminate_children(pids, flight_count);
-                        threshold_hit = 1;
-                    }
-                }
-            }
-
-            if (counts_read[i] >= reg_esperados[i]) {
-                if (pipes[i][0] >= 0 && close(pipes[i][0]) == -1) {
-                    perror("parent close read end");
-                }
-                pipes[i][0] = -1;
-                pfds[i].fd = -1; // retirar do poll
-                active--;
-            }
-
-            if (threshold_hit) {
-                rc = -1;
-                goto done_poll; // sair sem esperar pelos restantes registos
-            }
-        }
-    }
-
-done_poll:
-    free(counts_read);
-    free(pfds);
-    return rc;
 }
 
 // Barreira por passo — tick a todos, ler todos, seguranca (US102), so depois s+1
@@ -448,7 +348,7 @@ int run_simulation(const FlightPlan *plans, int flight_count, int total_steps_pe
                 sim_close_pipe_pair(sync_pipes[j]);
             }
             for (j = 0; j < i; j++) {
-                (void)waitpid(pids[j], NULL, 0);
+                (void)waitpid(pids[j], NULL, 0); // dado que a simulacao vai falhar e vai, nao é necessario tratar ver a questao do WIFEXITED(status)
             }
             sucess = -1;
             goto set_free_mem;
