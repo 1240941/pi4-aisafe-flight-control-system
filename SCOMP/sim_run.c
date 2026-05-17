@@ -6,6 +6,7 @@
 #include "sim_safety.h"
 #include "sim_signal.h"
 #include "sim_ui.h"
+#include "sim_report.h"
 
 #include <poll.h>
 #include <signal.h>
@@ -40,14 +41,12 @@ static int max_expected_records(const int *reg_esperados, int flight_count) {
     return max_rec;
 }
 
-// Paragem forcada apos limiar US102, Ctrl+C ou erro: evita pai preso em waitpid/sync
+// Paragem forcada apos limiar US102, Ctrl+C ou erro; waitpid fica em sim_run_reap_children
 static void sim_run_force_stop_children(int flight_count, int pipes[MAX_FLIGHTS][2], int sync_pipes[MAX_FLIGHTS][2], pid_t *pids) {
     int i;
-    int status;
 
     sim_terminate_children(pids, flight_count);
 
-    // Fechar sync e dados no pai: filhos saem de read(sync) ou write(dados) bloqueados
     for (i = 0; i < flight_count; i++) {
         if (sync_pipes[i][1] >= 0) {
             (void)close(sync_pipes[i][1]);
@@ -60,20 +59,10 @@ static void sim_run_force_stop_children(int flight_count, int pipes[MAX_FLIGHTS]
     }
 
     for (i = 0; i < flight_count; i++) {
-        pid_t w;
-
         if (pids[i] <= 0) {
             continue;
         }
-        // WNOHANG: se o filho ainda correr, SIGKILL e waitpid bloqueia (evita pai preso)
-        w = waitpid(pids[i], &status, WNOHANG);
-        if (w == 0) {
-            (void)kill(pids[i], SIGKILL);
-            (void)waitpid(pids[i], &status, 0);
-        } else if (w < 0) {
-            (void)waitpid(pids[i], &status, 0);
-        }
-        pids[i] = 0;
+        (void)kill(pids[i], SIGKILL);
     }
 }
 
@@ -190,12 +179,13 @@ done_poll:
 }
 
 // Barreira por passo — tick a todos, ler todos, seguranca (US102), so depois s+1
-static int read_flights_timestep_sync(int flight_count, const FlightPlan *plans, int pipes[MAX_FLIGHTS][2], int sync_pipes[MAX_FLIGHTS][2], FlightSimulation **simulation, const int *reg_esperados, const pid_t *pids) {
+static int read_flights_timestep_sync(int flight_count, const FlightPlan *plans, int pipes[MAX_FLIGHTS][2], int sync_pipes[MAX_FLIGHTS][2], FlightSimulation **simulation, const int *reg_esperados, const pid_t *pids, int *records_read_out, int *threshold_terminated_out) {
     int counts_read[MAX_FLIGHTS]; // registos ja recebidos por voo (indice = proximo passo)
     int max_step;
     int s;
     int i;
     int rc = 0;
+    int threshold_terminated = 0;
     const unsigned char tick = SIM_SYNC_TICK_BYTE;
 
     memset(counts_read, 0, sizeof(counts_read));
@@ -258,6 +248,7 @@ static int read_flights_timestep_sync(int flight_count, const FlightPlan *plans,
                     if (sim_safety_total_events() >= SAFETY_VIOLATION_TERMINATE_THRESHOLD) {
                         fprintf(stderr, "Safety: violation threshold (%u) reached - terminating all aircraft.\n", SAFETY_VIOLATION_TERMINATE_THRESHOLD);
                         threshold_hit = 1;
+                        threshold_terminated = 1;
                         break;
                     }
                 }
@@ -271,6 +262,14 @@ static int read_flights_timestep_sync(int flight_count, const FlightPlan *plans,
     }
 
 done_sync:
+    if (records_read_out != NULL) {
+        for (i = 0; i < flight_count; i++) {
+            records_read_out[i] = counts_read[i];
+        }
+    }
+    if (threshold_terminated_out != NULL) {
+        *threshold_terminated_out = threshold_terminated;
+    }
     if (rc != 0) {
         sim_run_force_stop_children(flight_count, pipes, sync_pipes, (pid_t *)pids);
     } else {
@@ -285,6 +284,54 @@ done_sync:
     return rc;
 }
 
+// US109: waitpid e classificacao de estado por voo
+static void sim_run_reap_children(int flight_count, pid_t *pids, const int *reg_esperados, const int *records_read, SimFlightExecStatus *exec_status) {
+    int i;
+
+    for (i = 0; i < flight_count; i++) {
+        int status = 0;
+
+        exec_status[i] = SIM_EXEC_UNKNOWN;
+        if (pids[i] <= 0) {
+            continue;
+        }
+        if (waitpid(pids[i], &status, 0) == -1) {
+            perror("waitpid");
+            exec_status[i] = SIM_EXEC_WAIT_FAILED;
+            pids[i] = 0;
+            continue;
+        }
+        pids[i] = 0;
+        if (WIFEXITED(status)) {
+            if (WEXITSTATUS(status) != 0) {
+                fprintf(stderr, "Child %d exited with status %d.\n", i, WEXITSTATUS(status));
+                exec_status[i] = SIM_EXEC_EXIT_ERROR;
+            } else if (records_read[i] >= reg_esperados[i]) {
+                exec_status[i] = SIM_EXEC_COMPLETED_OK;
+            } else {
+                exec_status[i] = SIM_EXEC_INCOMPLETE;
+            }
+        } else if (WIFSIGNALED(status)) {
+            fprintf(stderr, "Child %d terminated by signal %d.\n", i, WTERMSIG(status));
+            exec_status[i] = SIM_EXEC_SIGNALED;
+        }
+    }
+}
+
+// US109: agrega seguranca + trajetorias e grava relatorio (apos waitpid)
+static void sim_run_emit_final_reports(int flight_count, int total_steps_per_segment, const FlightPlan *plans, FlightSimulation **simulation, const int *reg_esperados, const int *records_read, const SimFlightExecStatus *exec_status, int simulation_run_ok, int threshold_terminated) {
+    if (sim_safety_has_buffered()) {
+        sim_safety_flush_buffered(stderr);
+        fprintf(stderr, "\n");
+    }
+    sim_safety_print_summary(stderr);
+
+    if (simulation != NULL && plans != NULL && reg_esperados != NULL && records_read != NULL) {
+        sim_ui_print_reports(flight_count, total_steps_per_segment, SIMULATION_STEP_DT_SECONDS, plans, simulation, records_read);
+        (void)sim_report_write_file(SIM_REPORT_FILENAME, flight_count, total_steps_per_segment, SIMULATION_STEP_DT_SECONDS, plans, simulation, reg_esperados, records_read, exec_status, simulation_run_ok, threshold_terminated);
+    }
+}
+
 // pipes, fork, leitura no pai e impressao no fim
 int run_simulation(const FlightPlan *plans, int flight_count, int total_steps_per_segment) {
     int pipes[MAX_FLIGHTS][2];      // dados: filho escreve posicoes, pai le
@@ -292,6 +339,11 @@ int run_simulation(const FlightPlan *plans, int flight_count, int total_steps_pe
     pid_t pids[MAX_FLIGHTS];
     FlightSimulation **simulation = NULL;
     int *reg_esperados = NULL; // por voo: quantos FlightSimulation vamos ler (conta feita antes)
+    int records_read[MAX_FLIGHTS];
+    SimFlightExecStatus exec_status[MAX_FLIGHTS];
+    int simulation_run_ok = 0;
+    int threshold_terminated = 0;
+    int read_rc = 0;
     int i, j;
     int sucess = 0;
     struct sigaction sa, old_sigint;
@@ -310,6 +362,8 @@ int run_simulation(const FlightPlan *plans, int flight_count, int total_steps_pe
     }
 
     memset(pids, 0, sizeof(pids));
+    memset(records_read, 0, sizeof(records_read));
+    memset(exec_status, 0, sizeof(exec_status));
 
     for (i = 0; i < flight_count; i++) {
         if (plans[i].leg_count <= 0) {
@@ -421,52 +475,26 @@ int run_simulation(const FlightPlan *plans, int flight_count, int total_steps_pe
     }
 
     // US103 ativo: barreira por passo; US102 corre na fase 3 de cada passo
-    if (read_flights_timestep_sync(flight_count, plans, pipes, sync_pipes, simulation, reg_esperados,
-                                   pids) != 0) {
-        if (!sim_should_stop()) {
-            sucess = -1; // erro de leitura ou limiar de seguranca (nao foi so Ctrl+C)
-        }
-        goto close_pipes_and_mem; // pode faltar waitpid/report se parou cedo
+    read_rc = read_flights_timestep_sync(flight_count, plans, pipes, sync_pipes, simulation, reg_esperados, pids, records_read, &threshold_terminated);
+    simulation_run_ok = (read_rc == 0);
+    if (!simulation_run_ok && !sim_should_stop()) {
+        sucess = -1;
     }
-
-    for (i = 0; i < flight_count; i++) {
-        int status = 0;
-        // filhos ja deviam ter fechado o pipe e feito _exit; isto apanha o codigo de saida
-        if (waitpid(pids[i], &status, 0) == -1) {
-            perror("waitpid");
-        } else if (WIFEXITED(status)) {
-            if (WEXITSTATUS(status) != 0) {
-                fprintf(stderr, "Child %d exited with status %d.\n", i, WEXITSTATUS(status));
-            }
-        } else if (WIFSIGNALED(status)) {
-            fprintf(stderr, "Child %d terminated by signal %d.\n", i, WTERMSIG(status));
-        }
-    }
-
-    // US101: seguranca em stderr antes do relatorio em stdout
-    if (sim_safety_has_buffered()) {
-        sim_safety_flush_buffered(stderr);
-        fprintf(stderr, "\n");
-    }
-    sim_safety_print_summary(stderr);
-    fflush(stderr);
-
-    sim_ui_print_reports(flight_count, total_steps_per_segment, SIMULATION_STEP_DT_SECONDS, plans, simulation, reg_esperados);
-    fflush(stdout);
-
-    sucess = 0;
-    goto set_free_mem;
 
 close_pipes_and_mem:
-    // Se ainda ha filhos vivos (paragem cedo), forcar shutdown antes de libertar memoria
-    for (i = 0; i < flight_count; i++) {
-        if (pids[i] > 0) {
-            sim_run_force_stop_children(flight_count, pipes, sync_pipes, pids);
-        }
+  // So forcar paragem se a simulacao nao terminou bem; senao force_stop faz waitpid cedo e exec_status fica UNKNOWN
+    if (!simulation_run_ok) {
+        sim_run_force_stop_children(flight_count, pipes, sync_pipes, pids);
     }
     for (i = 0; i < flight_count; i++) {
         sim_close_pipe_pair(pipes[i]);
         sim_close_pipe_pair(sync_pipes[i]);
+    }
+
+    sim_run_reap_children(flight_count, pids, reg_esperados, records_read, exec_status);
+    sim_run_emit_final_reports(flight_count, total_steps_per_segment, plans, simulation, reg_esperados, records_read, exec_status, simulation_run_ok, threshold_terminated);
+    if (simulation_run_ok) {
+        sucess = 0;
     }
 
 set_free_mem:

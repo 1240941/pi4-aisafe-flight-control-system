@@ -9,6 +9,26 @@
 #define SIM_SAFETY_EV_LOS  1
 #define SIM_SAFETY_EV_PRED 2
 
+// Evento estruturado para o relatorio final US109
+typedef struct {
+    int kind;
+    int flight_a;
+    int flight_b;
+    int plan_a;
+    int plan_b;
+    double time_s;
+    double horiz_m;
+    double vert_m;
+    Coordinate pos_a;
+    Coordinate pos_b;
+    double vx_a;
+    double vy_a;
+    double vz_a;
+    double vx_b;
+    double vy_b;
+    double vz_b;
+} SimSafetyEventRecord;
+
 // Faz reset aos contadores e limpa o buffer estatico de alertas
 void sim_safety_reset(void);
 
@@ -17,6 +37,12 @@ int sim_safety_on_position_update(int flight_idx, int rec_idx, FlightSimulation 
 
 // Soma perdas reais + conflitos previstos (comparar com SAFETY_VIOLATION_TERMINATE_THRESHOLD)
 unsigned long sim_safety_total_events(void);
+
+void sim_safety_get_counts(unsigned long *loss_out, unsigned long *predicted_out, unsigned long *suppressed_out);
+
+int sim_safety_stored_event_count(void);
+
+const SimSafetyEventRecord *sim_safety_stored_event(int index);
 
 int sim_safety_has_buffered(void);
 

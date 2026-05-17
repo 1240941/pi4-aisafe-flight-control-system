@@ -23,5 +23,9 @@
 // Buffer estatico de mensagens de detalhe (linhas x caracteres por linha)
 #define SAFETY_MAX_DETAIL_LINES 40
 #define SAFETY_DETAIL_LINE_CHARS 256
+// Registos estruturados para o relatorio final US109
+#define SAFETY_MAX_STORED_EVENTS 256
+// Ficheiro de relatorio gerado apos a simulacao
+#define SIM_REPORT_FILENAME "simulation_report.txt"
 
 #endif

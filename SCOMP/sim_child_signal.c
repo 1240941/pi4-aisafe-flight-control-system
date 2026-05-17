@@ -54,7 +54,6 @@ void sim_child_signals_poll_notices(int flight_index) {
     }
     g_violation_pending = 0; // consumir o aviso antes de imprimir
     fprintf(stderr, "[flight %d] Safety violation notified by controller (SIGUSR1).\n", flight_index + 1);
-    fflush(stderr);
 }
 
 int sim_child_should_terminate(void) { return (int)g_terminate; }

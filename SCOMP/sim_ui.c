@@ -3,15 +3,6 @@
 
 #include <stdio.h>
 
-static void sim_ui_live_stderr_setup(void) {
-    static int done = 0;
-
-    if (!done) {
-        (void)setvbuf(stderr, NULL, _IONBF, 0);
-        done = 1;
-    }
-}
-
 static void sim_ui_live_pause(void) {
     volatile unsigned long i;
     unsigned long n;
@@ -22,19 +13,16 @@ static void sim_ui_live_pause(void) {
 }
 
 void sim_ui_log_live_start(int flight_count, int step_max) {
-    sim_ui_live_stderr_setup();
     fprintf(stderr, "[live] synchronized run (%d flight(s), up to %d time step(s))\n", flight_count, step_max);
     sim_ui_live_pause();
 }
 
 void sim_ui_log_live_step_begin(int step_index, int step_max) {
-    sim_ui_live_stderr_setup();
     fprintf(stderr, "[live] --- time step %d/%d ---\n", step_index + 1, step_max);
     sim_ui_live_pause();
 }
 
 void sim_ui_log_live_tick_sent(int flight_index, const FlightPlan *plan) {
-    sim_ui_live_stderr_setup();
     if (plan != NULL) {
         fprintf(stderr, "  [tick] flight %d (plan %d route %s) released\n", flight_index + 1, plan->id, plan->route);
     } else {
@@ -44,7 +32,6 @@ void sim_ui_log_live_tick_sent(int flight_index, const FlightPlan *plan) {
 }
 
 void sim_ui_log_live_flight_record(int flight_index, int step_index, const FlightPlan *plan, const FlightSimulation *rec) {
-    sim_ui_live_stderr_setup();
     if (rec == NULL) {
         return;
     }
@@ -58,7 +45,7 @@ void sim_ui_log_live_flight_record(int flight_index, int step_index, const Fligh
 }
 
 // impressao simples para stdout, nada de logica de simulacao aqui
-void sim_ui_print_reports(int flight_count, int steps_per_segment, double step_dt_s, const FlightPlan *plans, FlightSimulation **simulation, const int *reg_esperados) {
+void sim_ui_print_reports(int flight_count, int steps_per_segment, double step_dt_s, const FlightPlan *plans, FlightSimulation **simulation, const int *records_read) {
     int i;
     int k;
 
@@ -68,7 +55,7 @@ void sim_ui_print_reports(int flight_count, int steps_per_segment, double step_d
 
     for (i = 0; i < flight_count; i++) {
         const FlightSimulation *rows = simulation[i];
-        const int n = reg_esperados[i];
+        const int n = records_read[i];
         const FlightPlan *p = &plans[i];
         const int fuel_planned = (p->leg_count > 0) ? p->legs[0].fuel_quantity_kg : 0;
 

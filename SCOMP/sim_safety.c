@@ -13,11 +13,92 @@ static unsigned long g_suppressed = 0;
 static char g_buffer_lines[SAFETY_MAX_DETAIL_LINES][SAFETY_DETAIL_LINE_CHARS];
 static int g_buf_n = 0;
 
+// Registos estruturados US109 (timestamp, posicoes, velocidades)
+static SimSafetyEventRecord g_events[SAFETY_MAX_STORED_EVENTS];
+static int g_event_n = 0;
+static int g_events_suppressed = 0;
+
 void sim_safety_reset(void) {
     g_loss_of_separation = 0;
     g_predicted_conflict = 0;
     g_suppressed = 0;
     g_buf_n = 0;
+    g_event_n = 0;
+    g_events_suppressed = 0;
+}
+
+void sim_safety_get_counts(unsigned long *loss_out, unsigned long *predicted_out, unsigned long *suppressed_out) {
+    if (loss_out != NULL) {
+        *loss_out = g_loss_of_separation;
+    }
+    if (predicted_out != NULL) {
+        *predicted_out = g_predicted_conflict;
+    }
+    if (suppressed_out != NULL) {
+        *suppressed_out = g_suppressed + (unsigned long)g_events_suppressed;
+    }
+}
+
+int sim_safety_stored_event_count(void) {
+    return g_event_n;
+}
+
+const SimSafetyEventRecord *sim_safety_stored_event(int index) {
+    if (index < 0 || index >= g_event_n) {
+        return NULL;
+    }
+    return &g_events[index];
+}
+
+// Velocidade aproximada (m/s): norte/leste por delta lat/lon; vertical por dh/dt
+static void velocity_mps(const FlightSimulation *cur, const FlightSimulation *prev, double *vx, double *vy, double *vz) {
+    double dt;
+    double dlat;
+    double dlon;
+    double m_per_deg_lat;
+    double m_per_deg_lon;
+
+    *vx = 0.0;
+    *vy = 0.0;
+    *vz = cur->dh_dt_mps;
+    if (prev == NULL) {
+        return;
+    }
+    dt = cur->flight_time_s - prev->flight_time_s;
+    if (dt < 1e-6) {
+        return;
+    }
+    // ~111.32 km por grau de latitude
+    m_per_deg_lat = 111320.0;
+    // ~111320 * cos(40 graus) m por grau de longitude
+    m_per_deg_lon = 85400.0;
+    dlat = cur->position.latitude - prev->position.latitude;
+    dlon = cur->position.longitude - prev->position.longitude;
+    *vy = dlat * m_per_deg_lat / dt;
+    *vx = dlon * m_per_deg_lon / dt;
+}
+
+static void record_structured_event(int kind, int flight_a, int flight_b, const FlightSimulation *self, const FlightSimulation *self_prev, const FlightSimulation *other, const FlightSimulation *other_prev, double horiz_m, double vert_m) {
+    SimSafetyEventRecord *ev;
+
+    if (g_event_n >= SAFETY_MAX_STORED_EVENTS) {
+        g_events_suppressed++;
+        return;
+    }
+    ev = &g_events[g_event_n];
+    ev->kind = kind;
+    ev->flight_a = flight_a;
+    ev->flight_b = flight_b;
+    ev->plan_a = self->plan_id;
+    ev->plan_b = other->plan_id;
+    ev->time_s = self->flight_time_s;
+    ev->horiz_m = horiz_m;
+    ev->vert_m = vert_m;
+    ev->pos_a = self->position;
+    ev->pos_b = other->position;
+    velocity_mps(self, self_prev, &ev->vx_a, &ev->vy_a, &ev->vz_a);
+    velocity_mps(other, other_prev, &ev->vx_b, &ev->vy_b, &ev->vz_b);
+    g_event_n++;
 }
 
 // Total de eventos (reais + previstos); o pai compara com SAFETY_VIOLATION_TERMINATE_THRESHOLD (US102)
@@ -119,10 +200,20 @@ int sim_safety_on_position_update(int flight_idx, int rec_idx, FlightSimulation 
 
         // CASO 1: perda de separacao real (quebra dos limites em sim_config.h)
         if (horiz_m < SAFETY_HORIZONTAL_SEP_M && vert_m < SAFETY_VERTICAL_SEP_M) {
+            const FlightSimulation *self_prev = NULL;
+            const FlightSimulation *oth_prev = NULL;
+
             g_loss_of_separation++;
             snprintf(tmp, sizeof(tmp), "Loss of separation: flight %d vs flight %d (plan ids %d, %d) at t=%.1fs (horiz=%.0fm, vert=%.0fm)", flight_idx + 1, j + 1, self->plan_id, other->plan_id, self->flight_time_s, horiz_m, vert_m);
             log_now_stderr(tmp);
             buffer_append_string(tmp);
+            if (rec_idx > 0) {
+                self_prev = &all_sims[flight_idx][rec_idx - 1];
+            }
+            if (kj > 0) {
+                oth_prev = &other_rows[kj - 1];
+            }
+            record_structured_event(SIM_SAFETY_EV_LOS, flight_idx, j, self, self_prev, other, oth_prev, horiz_m, vert_m);
             events |= SIM_SAFETY_EV_LOS;
             last_peer = j;
         }
@@ -156,6 +247,7 @@ int sim_safety_on_position_update(int flight_idx, int rec_idx, FlightSimulation 
                 snprintf(tmp, sizeof(tmp), "Potential loss of separation within %.0fs: flight %d vs flight %d (plans %d, %d; predicted horiz=%.0fm vert=%.0fm)", SAFETY_PREDICT_HORIZON_S, flight_idx + 1, j + 1, self->plan_id, other->plan_id, h2, v2);
                 log_now_stderr(tmp);
                 buffer_append_string(tmp);
+                record_structured_event(SIM_SAFETY_EV_PRED, flight_idx, j, self, self_prev, other, oth_prev, h2, v2);
                 events |= SIM_SAFETY_EV_PRED;
                 last_peer = j;
             }
