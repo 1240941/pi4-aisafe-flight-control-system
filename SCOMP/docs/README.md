@@ -168,13 +168,3 @@ Detalhe por US: [docs/us_100/readme.md](docs/us_100/readme.md) … [docs/us_109/
 | Gonçalo Azevedo | 1240936 | *24.5* |
 | Paulo Ferreira | 1240941 | *17* |
 | **Total** | | **100** |
-
----
-
-## Documentação e projeto Java
-
-| Recurso | Localização |
-|---------|-------------|
-| Índice US (SCOMP) | [docs/readme.md](docs/readme.md) |
-| Testes manuais | [tests/plans/README.md](tests/plans/README.md) |
-| User stories EAPLI | [../docs/US/readme.md](../docs/US/readme.md) |
