@@ -1,0 +1,135 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+
+title Class Diagram (CD) - US042: Import bulk weather data
+
+package "eapli.aicontrol.app.backoffice.console.presentation.weatherdata" {
+    class BulkImportWeatherDataUI <<ui>> {
+        + doShow()
+    }
+}
+
+package "eapli.aicontrol.weatherdatamanagement.application" {
+    class BulkImportWeatherDataController <<controller>> {
+        - authz: AuthorizationService
+        - service: BulkImportWeatherDataService
+        + BulkImportWeatherDataController(weatherRepository, areaRepository, parser)
+        + importBulkWeatherData(dataSourceId, filePath): BulkWeatherImportResult
+    }
+
+    class BulkImportWeatherDataService <<service>> {
+        - weatherRepository: WeatherDataRepository
+        - areaRepository: AirControlAreaRepository
+        - parser: WeatherImportParser
+        + importBulk(dataSourceId, filePath, weatherPersonEmail): BulkWeatherImportResult
+    }
+
+    class BulkWeatherImportResult <<Read Model>> {
+        + ok: boolean
+        + importedCount: int
+    }
+
+    class ImportIssue <<Value Object>> {
+        + row: int
+        + column: int
+        + message: String
+    }
+}
+
+package "eapli.framework.infrastructure.authz.application" {
+    interface AuthorizationService <<framework>> {
+        + ensureAuthenticatedUserHasAnyOf(roles): void
+        + session(): Optional
+    }
+}
+
+package "eapli.aicontrol.weatherdatamanagement.imports" {
+    interface WeatherImportParser <<parser>> {
+        + parse(filePath: Path): WeatherParseOutcome
+    }
+
+    class CsvWeatherImportParser <<parser>> {
+        + parse(filePath: Path): WeatherParseOutcome
+    }
+
+    class WeatherParseOutcome <<Read Model>> {
+    }
+
+    class ParsedWeatherRow <<Read Model>> {
+        + areaCode: String
+        + observationDate: LocalDateTime
+        + windDirection: double
+        + windSpeed: double
+    }
+}
+
+package "eapli.aicontrol.weatherdatamanagement.repositories" {
+    interface WeatherDataRepository <<repository>> {
+        + save(data: WeatherData): WeatherData
+        + findAll(): Iterable
+    }
+}
+
+package "eapli.aicontrol.weatherdatamanagement.domain" {
+    package "WeatherData Aggregate" <<Aggregate>> {
+        class WeatherData <<Aggregate Root>> {
+        }
+
+        class ObservationDate <<Value Object>> {
+            - date: LocalDateTime
+        }
+
+        class WindDirectionDegrees <<Value Object>> {
+            - value: Double
+        }
+
+        class WindSpeedMetersPerSecond <<Value Object>> {
+            - value: Double
+        }
+
+        class AreaCode <<Value Object>> {
+            - code: String
+        }
+
+        class WeatherPersonEmail <<Value Object>> {
+            - email: String
+        }
+
+        class DataSourceId <<Value Object>> {
+            - value: String
+        }
+    }
+}
+
+package "eapli.aicontrol.aircontrolareamanagement.repositories" {
+    interface AirControlAreaRepository <<repository>> {
+        + findByAreaCode(areaCode: String): Optional
+    }
+}
+
+BulkImportWeatherDataUI .> BulkImportWeatherDataController
+
+BulkImportWeatherDataController --> AuthorizationService : enforces WEATHER_PERSON >
+BulkImportWeatherDataController --> BulkImportWeatherDataService : delegates to >
+BulkImportWeatherDataService --> WeatherImportParser : parses file >
+BulkImportWeatherDataService --> WeatherDataRepository : persists in >
+BulkImportWeatherDataService --> AirControlAreaRepository : validates area >
+BulkImportWeatherDataService ..> WeatherData : creates >
+BulkImportWeatherDataService ..> BulkWeatherImportResult : returns >
+
+CsvWeatherImportParser ..|> WeatherImportParser
+CsvWeatherImportParser ..> WeatherParseOutcome : produces >
+WeatherParseOutcome *-- "0..*" ParsedWeatherRow
+WeatherParseOutcome *-- "0..*" ImportIssue
+BulkWeatherImportResult *-- "0..*" ImportIssue
+
+WeatherData "1" *-- "1" ObservationDate : has >
+WeatherData "1" *-- "1" WindDirectionDegrees : has >
+WeatherData "1" *-- "1" WindSpeedMetersPerSecond : has >
+WeatherData "1" *-- "1" WeatherPersonEmail : has >
+WeatherData "1" *-- "1" AreaCode : for >
+WeatherData "1" *-- "0..1" DataSourceId : provenance (AC3) >
+
+@enduml
