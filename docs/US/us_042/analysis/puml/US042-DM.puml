@@ -1,0 +1,100 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+left to right direction
+title Domain Model - US042 Bulk import weather data (analysis)
+
+package "Authorization Context" {
+    class AiControlRoles {
+        + WEATHER_PERSON: Role
+    }
+}
+
+package "Air Control Area Aggregate" <<Aggregate>> {
+    class AirControlArea <<Aggregate Root>> {
+        + areaCode: String
+    }
+    class RectangularExtent <<Value Object>> {
+    }
+    AirControlArea *-- "1" RectangularExtent
+}
+
+package "WeatherData Aggregate" <<Aggregate>> {
+    class WeatherData <<Aggregate Root>> {
+    }
+    class ObservationDate <<Value Object>> {
+    }
+    class WindDirectionDegrees <<Value Object>> {
+    }
+    class WindSpeedMetersPerSecond <<Value Object>> {
+    }
+    class AreaCode <<Value Object>> {
+    }
+    class WeatherPersonEmail <<Value Object>> {
+    }
+    class DataSourceId <<Value Object>> {
+        + value: String
+    }
+
+    ' P2 (Excel parity) — optional extensions, not in US041 yet
+    class AltitudeBand <<Value Object>> {
+        + lowerFt: int
+        + upperFt: int
+    }
+    class ObservationTimeWindow <<Value Object>> {
+        + start: LocalDateTime
+        + end: LocalDateTime
+    }
+    class GeoCell <<Value Object>> {
+        ' sub-region corners within ACA
+    }
+
+    WeatherData *-- "1" ObservationDate
+    WeatherData *-- "1" WindDirectionDegrees
+    WeatherData *-- "1" WindSpeedMetersPerSecond
+    WeatherData *-- "1" AreaCode
+    WeatherData *-- "1" WeatherPersonEmail
+    WeatherData *-- "0..1" DataSourceId
+    WeatherData *-- "0..1" AltitudeBand
+    WeatherData *-- "0..1" ObservationTimeWindow
+    WeatherData *-- "0..1" GeoCell
+}
+
+package "User Identity (framework)" {
+    class WeatherPerson <<Entity>> {
+        + email: String
+    }
+}
+
+package "Bulk import (application process)" <<Application>> {
+    class BulkWeatherImportResult <<Read Model>> {
+        + ok: boolean
+        + importedCount: int
+        + issues: List<ImportIssue>
+    }
+    class ImportIssue <<Value Object>> {
+        + row: int
+        + column: int
+        + message: String
+    }
+    note bottom of BulkWeatherImportResult
+        Not a domain aggregate.
+        Outcome of one import operation (AC6).
+    end note
+}
+
+' Cross-aggregate references (US010 G2) — by identity only
+WeatherData ..> AirControlArea : areaCode
+WeatherData ..> WeatherPerson : weatherPersonEmail\n(from session, AC4)
+
+note as N1
+    **US042 analysis**
+    ----
+    * ACA must exist (US050) — import does not create ACA.
+    * Sheet 1 (Excel) validates ACA extent; optional P2.
+    * CSV (AC2) is primary transport; Excel informs columns.
+    * dataSourceId = provider provenance (e.g. HAPPY_WEATHER, CRAZY_WEATHER).
+end note
+
+@enduml
