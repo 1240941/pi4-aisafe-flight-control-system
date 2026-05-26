@@ -149,6 +149,70 @@ class DisableEnableUserControllerTest {
     }
 
     @Test
+    @DisplayName("activeUsers enforces admin role and delegates to service")
+    void activeUsersDelegatesToService() throws Exception {
+        final AuthorizationService authz = mock(AuthorizationService.class);
+        final UserManagementService userSvc = mock(UserManagementService.class);
+        final DisableEnableUserController controller = new DisableEnableUserController();
+        final SystemUser active = sampleUser();
+
+        setField(controller, "authz", authz);
+        setField(controller, "userSvc", userSvc);
+
+        doNothing().when(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.ADMIN);
+        when(userSvc.activeUsers()).thenReturn(List.of(active));
+
+        final Iterable<SystemUser> result = controller.activeUsers();
+
+        assertTrue(StreamSupport.stream(result.spliterator(), false).anyMatch(u -> u == active));
+        verify(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.ADMIN);
+        verify(userSvc).activeUsers();
+    }
+
+    @Test
+    @DisplayName("inactiveUsers returns only users with isActive false")
+    void inactiveUsersFiltersInactiveOnly() throws Exception {
+        final AuthorizationService authz = mock(AuthorizationService.class);
+        final UserManagementService userSvc = mock(UserManagementService.class);
+        final DisableEnableUserController controller = new DisableEnableUserController();
+        final SystemUser activeUser = sampleUser();
+        final SystemUser inactiveUser = mock(SystemUser.class);
+
+        setField(controller, "authz", authz);
+        setField(controller, "userSvc", userSvc);
+
+        doNothing().when(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.ADMIN);
+        when(inactiveUser.isActive()).thenReturn(false);
+        when(userSvc.allUsers()).thenReturn(List.of(activeUser, inactiveUser));
+
+        final Iterable<SystemUser> result = controller.inactiveUsers();
+
+        final List<SystemUser> collected = StreamSupport.stream(result.spliterator(), false).toList();
+        assertTrue(collected.contains(inactiveUser));
+        assertTrue(collected.stream().noneMatch(u -> u == activeUser));
+        verify(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.ADMIN);
+        verify(userSvc).allUsers();
+    }
+
+    @Test
+    @DisplayName("activeUsers requires admin authorization")
+    void activeUsersRequiresAdminAuthorization() throws Exception {
+        final AuthorizationService authz = mock(AuthorizationService.class);
+        final UserManagementService userSvc = mock(UserManagementService.class);
+        final DisableEnableUserController controller = new DisableEnableUserController();
+
+        setField(controller, "authz", authz);
+        setField(controller, "userSvc", userSvc);
+
+        doThrow(new IllegalStateException("forbidden"))
+                .when(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.ADMIN);
+
+        assertThrows(IllegalStateException.class, controller::activeUsers);
+        assertThrows(IllegalStateException.class, controller::inactiveUsers);
+        verify(authz, times(2)).ensureAuthenticatedUserHasAnyOf(AiControlRoles.ADMIN);
+    }
+
+    @Test
     @DisplayName("user list reflects updated status after disable")
     void listUsersReflectsUpdatedStateAfterDisable() throws Exception {
         final AuthorizationService authz = mock(AuthorizationService.class);

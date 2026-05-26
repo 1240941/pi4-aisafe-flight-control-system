@@ -1,6 +1,7 @@
 package eapli.aicontrol.app.backoffice.console.presentation;
 
 import eapli.aicontrol.app.backoffice.console.presentation.aircontrolarea.RegisterAirControlAreaUI;
+import eapli.aicontrol.app.backoffice.console.presentation.authz.DisableEnableUserUI;
 import eapli.aicontrol.app.backoffice.console.presentation.authz.ListUsersUI;
 import eapli.aicontrol.app.backoffice.console.presentation.authz.LogoutAction;
 import eapli.aicontrol.app.backoffice.console.presentation.costumerscollaborator.ListCustomerCollaboratorsUI;
@@ -74,6 +75,7 @@ public class MainMenu extends AbstractUI {
         final Menu usersMenu = new Menu("Users >");
         usersMenu.addItem(1, "List users", new ListUsersUI()::show);
         usersMenu.addItem(2, "Register user", new RegisterUserUI()::show);
+        usersMenu.addItem(3, "Disable / Enable user", new DisableEnableUserUI()::show);
         usersMenu.addItem(0, "Return", Actions.SUCCESS);
         return usersMenu;
     }
