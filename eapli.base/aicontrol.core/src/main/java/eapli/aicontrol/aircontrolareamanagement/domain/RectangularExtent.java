@@ -2,56 +2,81 @@ package eapli.aicontrol.aircontrolareamanagement.domain;
 
 import java.util.Objects;
 
+/**
+ * Geographic bounding box defined by the south-west and north-east corners.
+ *
+ * <p>The two corners carry explicit semantic meaning:
+ * the north-east corner must be strictly north (higher latitude) and east
+ * (higher longitude) of the south-west corner. Inverted or coincident
+ * corners are rejected at construction time so that operator mistakes
+ * (e.g. typing latitude in the longitude field, or swapping corner order)
+ * are surfaced immediately instead of producing a silently re-normalised
+ * but semantically wrong area.
+ */
 public class RectangularExtent {
-    private final GeoCoordinates cornerOne;
-    private final GeoCoordinates cornerTwo;
 
-    public RectangularExtent(GeoCoordinates cornerOne, GeoCoordinates cornerTwo) {
-        if (cornerOne == null || cornerTwo == null) {
+    private final GeoCoordinates southWest;
+    private final GeoCoordinates northEast;
+
+    public RectangularExtent(final GeoCoordinates southWest, final GeoCoordinates northEast) {
+        if (southWest == null || northEast == null) {
             throw new IllegalArgumentException("Corners must not be null");
         }
-        if (cornerOne.latitude() == cornerTwo.latitude()) {
-            throw new IllegalArgumentException("Latitude range must not be zero");
+        if (northEast.latitude() <= southWest.latitude()) {
+            throw new IllegalArgumentException(
+                    "north-east corner must be strictly north of south-west corner "
+                            + "(northEast.latitude > southWest.latitude); got SW="
+                            + southWest + ", NE=" + northEast);
         }
-        if (cornerOne.longitude() == cornerTwo.longitude()) {
-            throw new IllegalArgumentException("Longitude range must not be zero");
+        if (northEast.longitude() <= southWest.longitude()) {
+            throw new IllegalArgumentException(
+                    "north-east corner must be strictly east of south-west corner "
+                            + "(northEast.longitude > southWest.longitude); got SW="
+                            + southWest + ", NE=" + northEast);
         }
 
-        this.cornerOne = cornerOne;
-        this.cornerTwo = cornerTwo;
+        this.southWest = southWest;
+        this.northEast = northEast;
+    }
+
+    public GeoCoordinates southWest() {
+        return southWest;
+    }
+
+    public GeoCoordinates northEast() {
+        return northEast;
     }
 
     public double minLatitude() {
-        return Math.min(cornerOne.latitude(), cornerTwo.latitude());
+        return southWest.latitude();
     }
 
     public double maxLatitude() {
-        return Math.max(cornerOne.latitude(), cornerTwo.latitude());
+        return northEast.latitude();
     }
 
     public double minLongitude() {
-        return Math.min(cornerOne.longitude(), cornerTwo.longitude());
+        return southWest.longitude();
     }
 
     public double maxLongitude() {
-        return Math.max(cornerOne.longitude(), cornerTwo.longitude());
+        return northEast.longitude();
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(final Object o) {
         if (this == o) return true;
-        if (!(o instanceof RectangularExtent)) return false;
-        RectangularExtent that = (RectangularExtent) o;
-        return cornerOne.equals(that.cornerOne) && cornerTwo.equals(that.cornerTwo);
+        if (!(o instanceof RectangularExtent that)) return false;
+        return southWest.equals(that.southWest) && northEast.equals(that.northEast);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(cornerOne, cornerTwo);
+        return Objects.hash(southWest, northEast);
     }
 
     @Override
     public String toString() {
-        return "RectangularExtent{" + cornerOne + " - " + cornerTwo + "}";
+        return "RectangularExtent{SW=" + southWest + ", NE=" + northEast + "}";
     }
 }

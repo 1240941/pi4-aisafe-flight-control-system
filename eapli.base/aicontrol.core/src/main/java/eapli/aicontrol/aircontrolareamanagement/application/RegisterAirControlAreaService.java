@@ -11,11 +11,18 @@ public class RegisterAirControlAreaService {
         this.repository = repository;
     }
 
+    /**
+     * Registers a new air control area defined by its south-west and north-east corners.
+     *
+     * <p>The two corners carry explicit semantic meaning: the north-east corner must be
+     * strictly north and east of the south-west corner. This is validated in
+     * {@link eapli.aicontrol.aircontrolareamanagement.domain.RectangularExtent}.
+     */
     public AirControlArea registerAirControlArea(
-            String areaCode,
-            double minFuel,
-            double minLat, double maxLat,
-            double minLon, double maxLon) {
+            final String areaCode,
+            final double minFuel,
+            final double southWestLatitude, final double southWestLongitude,
+            final double northEastLatitude, final double northEastLongitude) {
 
         if (areaCode == null || areaCode.trim().isEmpty()) {
             throw new IllegalArgumentException("Area code cannot be blank");
@@ -25,7 +32,11 @@ public class RegisterAirControlAreaService {
             throw new IllegalArgumentException("AirControlArea already exists: " + areaCode);
         }
 
-        AirControlArea area = new AirControlArea(areaCode, minLat, minLon, maxLat, maxLon, minFuel);
+        final AirControlArea area = new AirControlArea(
+                areaCode,
+                southWestLatitude, southWestLongitude,
+                northEastLatitude, northEastLongitude,
+                minFuel);
         return repository.save(area);
     }
 }

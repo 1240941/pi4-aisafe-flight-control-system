@@ -148,6 +148,6 @@ public class RegisterUserUI extends AbstractUI {
 
     @Override
     public String headline() {
-        return "Register user (US031)";
+        return "Register user";
     }
 }

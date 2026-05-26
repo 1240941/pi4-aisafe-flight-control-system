@@ -86,11 +86,13 @@ class AirControlAreaTest {
     // ------------------- New Tests -------------------
 
     @Test
-    void minLatitudeIsAlwaysSmallerThanMaxLatitude() {
-        final AirControlArea area = new AirControlArea("PT_TEST", 42.0, -9.0, 40.0, -7.0);
-        // constructor should internally normalize coordinates
-        assertTrue(area.minLatitude() <= area.maxLatitude());
-        assertTrue(area.minLongitude() <= area.maxLongitude());
+    void rejectsInvertedCornerOrder() {
+        // North-East latitude must be strictly greater than South-West latitude.
+        assertThrows(IllegalArgumentException.class, () ->
+                new AirControlArea("PT_TEST", 42.0, -9.0, 40.0, -7.0));
+        // North-East longitude must be strictly greater than South-West longitude.
+        assertThrows(IllegalArgumentException.class, () ->
+                new AirControlArea("PT_TEST", 40.0, -7.0, 42.0, -9.0));
     }
 
     @Test
@@ -116,13 +118,12 @@ class AirControlAreaTest {
         assertTrue(area.containsStrictly(centerPoint));
     }
     @Test
-    void constructorNormalizesCoordinatesRegardlessOfOrder() {
-        // Provide coordinates in reverse order
-        final AirControlArea area = new AirControlArea("PT_SWAP", 42.0, -7.0, 40.0, -9.0, 100.0);
-        assertEquals(40.0, area.minLatitude());
-        assertEquals(42.0, area.maxLatitude());
-        assertEquals(-9.0, area.minLongitude());
-        assertEquals(-7.0, area.maxLongitude());
+    void rejectsReversedCornersInBothAxes() {
+        // The previous behaviour silently normalised any corner order via Math.min/max,
+        // which masked operator mistakes (e.g. swapping NE with SW or typing the
+        // latitude in the longitude field). The constructor now refuses such input.
+        assertThrows(IllegalArgumentException.class, () ->
+                new AirControlArea("PT_SWAP", 42.0, -7.0, 40.0, -9.0, 100.0));
     }
 
     @Test

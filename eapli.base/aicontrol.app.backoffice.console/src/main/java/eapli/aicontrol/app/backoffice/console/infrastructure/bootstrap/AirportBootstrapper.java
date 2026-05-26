@@ -3,11 +3,18 @@ package eapli.aicontrol.app.backoffice.console.infrastructure.bootstrap;
 import eapli.aicontrol.aircontrolareamanagement.application.AirControlAreaRepositoryProvider;
 import eapli.aicontrol.airportmanagement.application.AirportRepositoryProvider;
 import eapli.aicontrol.airportmanagement.application.RegisterAirportService;
-import eapli.aicontrol.aircontrolareamanagement.domain.AirControlArea;
 import eapli.aicontrol.airportmanagement.domain.AirportCoordinates;
 import eapli.aicontrol.aircontrolareamanagement.repositories.AirControlAreaRepository;
 import eapli.aicontrol.airportmanagement.repositories.AirportRepository;
 
+/**
+ * Seeds demo airports.
+ *
+ * Air Control Areas must already exist (handled by {@link AirControlAreaBootstrapper}
+ * which runs earlier in {@link AiControlBootstrapper#execute()}). This bootstrapper
+ * intentionally does NOT create areas; doing so previously meant the same area was
+ * inserted twice with conflicting geographic extents.
+ */
 public class AirportBootstrapper {
 
     private final AirportRepository airportRepository =
@@ -21,24 +28,6 @@ public class AirportBootstrapper {
 
     public boolean execute() {
         try {
-
-            airControlAreaRepository.save(
-                    new AirControlArea(
-                            "PT_NORTH",
-                            40.0, -9.0,
-                            42.0, -7.0,
-                            100.0
-                    )
-            );
-
-            airControlAreaRepository.save(
-                    new AirControlArea(
-                            "PT_CENTER",
-                            38.5, -9.5,
-                            40.2, -7.2,
-                            100.0
-                    )
-            );
 
             service.registerAirport(
                     "Porto Airport",

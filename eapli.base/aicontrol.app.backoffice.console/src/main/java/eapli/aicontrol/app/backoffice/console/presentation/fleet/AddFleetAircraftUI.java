@@ -67,6 +67,6 @@ public class AddFleetAircraftUI extends AbstractUI {
 
     @Override
     public String headline() {
-        return "Add aircraft to company fleet (US070)";
+        return "Add aircraft to company fleet";
     }
 }

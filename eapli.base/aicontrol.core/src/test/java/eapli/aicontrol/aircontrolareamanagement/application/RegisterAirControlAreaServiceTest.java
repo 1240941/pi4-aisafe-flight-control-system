@@ -141,20 +141,20 @@ class RegisterAirControlAreaServiceTest {
 
         when(repository.existsByAreaCode("TST04")).thenReturn(false);
 
-        // Zero latitude range
+        // Zero latitude range: SW.lat == NE.lat
         assertThrows(IllegalArgumentException.class,
                 () -> service.registerAirControlArea(
                         "TST04",
                         100.0,
-                        10.0, 10.0, 20.0, 30.0
+                        10.0, 20.0, 10.0, 30.0
                 ));
 
-        // Zero longitude range
+        // Zero longitude range: SW.lon == NE.lon
         assertThrows(IllegalArgumentException.class,
                 () -> service.registerAirControlArea(
                         "TST04",
                         100.0,
-                        10.0, 20.0, 30.0, 30.0
+                        10.0, 20.0, 30.0, 20.0
                 ));
 
         verify(repository, times(2)).existsByAreaCode("TST04");
@@ -162,24 +162,24 @@ class RegisterAirControlAreaServiceTest {
     }
 
     @Test
-    void handleInvertedCoordinatesCorrectly() {
+    void rejectInvertedCorners() {
+        // Inverted corner order used to be silently normalised. Now it must fail
+        // so that operator mistakes (e.g. swapping SW with NE, or typing latitude
+        // in the longitude field) are surfaced immediately.
         final AirControlAreaRepository repository = mock(AirControlAreaRepository.class);
         final RegisterAirControlAreaService service =
                 new RegisterAirControlAreaService(repository);
 
         when(repository.existsByAreaCode("TST05")).thenReturn(false);
-        final AirControlArea savedArea = mock(AirControlArea.class);
-        when(repository.save(any(AirControlArea.class))).thenReturn(savedArea);
 
-        // min > max in latitude and longitude
-        final AirControlArea area = service.registerAirControlArea(
-                "TST05",
-                100.0,
-                40.0, 30.0, 20.0, 10.0
-        );
+        assertThrows(IllegalArgumentException.class,
+                () -> service.registerAirControlArea(
+                        "TST05",
+                        100.0,
+                        40.0, 30.0, 20.0, 10.0
+                ));
 
-        verify(repository).save(any(AirControlArea.class));
-        assertNotNull(area);
+        verify(repository, never()).save(any());
     }
 
     @Test

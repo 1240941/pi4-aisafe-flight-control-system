@@ -22,7 +22,7 @@ public class RegisterWeatherDataUI extends AbstractUI {
             controller.registerWeatherData(areaCode, date, windDirection, windSpeed);
             System.out.println("Weather data registered successfully.");
         } catch (final UnauthorizedException ex) {
-            System.out.println("Not authorized for US041 (WEATHER_PERSON role required).");
+            System.out.println("Not authorized (WEATHER_PERSON role required).");
         } catch (final IllegalArgumentException | IllegalStateException ex) {
             System.out.println("Unable to register weather data: " + ex.getMessage());
         }

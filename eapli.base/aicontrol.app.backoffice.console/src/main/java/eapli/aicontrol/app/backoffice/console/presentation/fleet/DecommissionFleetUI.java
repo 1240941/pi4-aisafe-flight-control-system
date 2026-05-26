@@ -22,6 +22,6 @@ public class DecommissionFleetUI extends AbstractUI {
 
     @Override
     public String headline() {
-        return "Decommission aircraft (US071)";
+        return "Decommission aircraft";
     }
 }

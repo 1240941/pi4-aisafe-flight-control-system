@@ -29,16 +29,19 @@ public class AirControlArea {
         validate();
     }
 
-    public AirControlArea(final String areaCode, final double cornerOneLatitude, final double cornerOneLongitude,
-                          final double cornerTwoLatitude, final double cornerTwoLongitude, final double minFuelAtArrival) {
+    public AirControlArea(final String areaCode,
+                          final double southWestLatitude, final double southWestLongitude,
+                          final double northEastLatitude, final double northEastLongitude,
+                          final double minFuelAtArrival) {
         this(areaCode, new RectangularExtent(
-                new GeoCoordinates(cornerOneLatitude, cornerOneLongitude),
-                new GeoCoordinates(cornerTwoLatitude, cornerTwoLongitude)), minFuelAtArrival);
+                new GeoCoordinates(southWestLatitude, southWestLongitude),
+                new GeoCoordinates(northEastLatitude, northEastLongitude)), minFuelAtArrival);
     }
 
-    public AirControlArea(final String areaCode, final double cornerOneLatitude, final double cornerOneLongitude,
-                          final double cornerTwoLatitude, final double cornerTwoLongitude) {
-        this(areaCode, cornerOneLatitude, cornerOneLongitude, cornerTwoLatitude, cornerTwoLongitude, 0);
+    public AirControlArea(final String areaCode,
+                          final double southWestLatitude, final double southWestLongitude,
+                          final double northEastLatitude, final double northEastLongitude) {
+        this(areaCode, southWestLatitude, southWestLongitude, northEastLatitude, northEastLongitude, 0);
     }
 
     private static String normalizeRequired(final String value, final String field) {

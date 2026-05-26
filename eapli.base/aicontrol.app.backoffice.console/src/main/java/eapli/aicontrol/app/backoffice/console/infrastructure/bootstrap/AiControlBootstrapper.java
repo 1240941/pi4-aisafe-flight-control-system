@@ -29,12 +29,12 @@ public class AiControlBootstrapper {
                 AiControlRoles.BACKOFFICE_OPERATOR);
         engineModelBootstrapper.execute();
         aircraftModelBootstrapper.execute();
+        airControlAreaBootstrapper.execute();
         airportBootstrapper.execute();
         airTransportCompanyBootstrapper.execute();
         userBootstrapper.execute();
         customerCollaboratorBootstrapper.execute();
         fleetBootstrapper.execute();
-        airControlAreaBootstrapper.execute();
         weatherDataBootstrapper.execute();
     }
 

@@ -49,16 +49,29 @@ class RectangularExtentTest {
     }
 
     @Test
-    void worksWithInvertedCoordinates() {
-        RectangularExtent extent = new RectangularExtent(
+    void rejectsInvertedCornerOrder() {
+        // North-East corner placed at lower latitude than South-West must be rejected,
+        // not silently normalised. Same for longitude.
+        assertThrows(IllegalArgumentException.class, () -> new RectangularExtent(
                 new GeoCoordinates(30, 40),
                 new GeoCoordinates(10, 20)
-        );
+        ));
+    }
 
-        assertEquals(10, extent.minLatitude());
-        assertEquals(30, extent.maxLatitude());
-        assertEquals(20, extent.minLongitude());
-        assertEquals(40, extent.maxLongitude());
+    @Test
+    void rejectsInvertedLatitudeOnly() {
+        assertThrows(IllegalArgumentException.class, () -> new RectangularExtent(
+                new GeoCoordinates(30, 20),
+                new GeoCoordinates(10, 40)
+        ));
+    }
+
+    @Test
+    void rejectsInvertedLongitudeOnly() {
+        assertThrows(IllegalArgumentException.class, () -> new RectangularExtent(
+                new GeoCoordinates(10, 40),
+                new GeoCoordinates(30, 20)
+        ));
     }
 
     @Test
@@ -182,16 +195,14 @@ class RectangularExtentTest {
     }
 
     @Test
-    void invertedCoordinatesAreNormalized() {
+    void cornersAreAccessibleByName() {
         RectangularExtent extent = new RectangularExtent(
-                new GeoCoordinates(30, 40),
-                new GeoCoordinates(10, 20)
+                new GeoCoordinates(10, 20),
+                new GeoCoordinates(30, 40)
         );
 
-        assertEquals(10, extent.minLatitude());
-        assertEquals(30, extent.maxLatitude());
-        assertEquals(20, extent.minLongitude());
-        assertEquals(40, extent.maxLongitude());
+        assertEquals(new GeoCoordinates(10, 20), extent.southWest());
+        assertEquals(new GeoCoordinates(30, 40), extent.northEast());
     }
 
     private boolean containsStrictly(RectangularExtent extent, GeoCoordinates point) {

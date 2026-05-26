@@ -28,11 +28,15 @@ public class RegisterAirControlAreaController {
         this.service = new RegisterAirControlAreaService(repository);
     }
 
+    /**
+     * Registers an air control area. The corners are expressed as
+     * (south-west latitude, south-west longitude, north-east latitude, north-east longitude).
+     */
     public AirControlArea registerAirControlArea(
             final String areaCode,
             final double minFuelAtArrival,
-            final double lat1, final double lon1,
-            final double lat2, final double lon2) {
+            final double southWestLatitude, final double southWestLongitude,
+            final double northEastLatitude, final double northEastLongitude) {
 
         authz.ensureAuthenticatedUserHasAnyOf(
                 AiControlRoles.BACKOFFICE_OPERATOR);
@@ -40,8 +44,8 @@ public class RegisterAirControlAreaController {
         return service.registerAirControlArea(
                 areaCode,
                 minFuelAtArrival,
-                lat1, lon1,
-                lat2, lon2
+                southWestLatitude, southWestLongitude,
+                northEastLatitude, northEastLongitude
         );
     }
 }

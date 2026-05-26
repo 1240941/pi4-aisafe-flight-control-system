@@ -93,12 +93,20 @@ class RegisterAirControlAreaControllerTest {
         assertThrows(IllegalArgumentException.class,
                 () -> controller.registerAirControlArea("TST04", 100, 10, 20, 30, 200));
 
-        // Zero latitude range
+        // Zero latitude range: SW.lat == NE.lat
         assertThrows(IllegalArgumentException.class,
-                () -> controller.registerAirControlArea("TST05", 100, 10, 10, 30, 40));
+                () -> controller.registerAirControlArea("TST05", 100, 10, 20, 10, 40));
 
-        // Zero longitude range
+        // Zero longitude range: SW.lon == NE.lon
         assertThrows(IllegalArgumentException.class,
-                () -> controller.registerAirControlArea("TST06", 100, 10, 20, 30, 30));
+                () -> controller.registerAirControlArea("TST06", 100, 10, 20, 30, 20));
+
+        // Inverted corner order: NE south of SW
+        assertThrows(IllegalArgumentException.class,
+                () -> controller.registerAirControlArea("TST07", 100, 40, 20, 10, 30));
+
+        // Inverted corner order: NE west of SW
+        assertThrows(IllegalArgumentException.class,
+                () -> controller.registerAirControlArea("TST08", 100, 10, 40, 30, 20));
     }
 }

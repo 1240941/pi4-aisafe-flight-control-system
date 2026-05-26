@@ -117,15 +117,15 @@ public class MainMenu extends AbstractUI {
 
     private static Menu buildWeatherMenu() {
         final Menu menu = new Menu("Weather Data >");
-        menu.addItem(1, "Register weather data (US041)", new RegisterWeatherDataUI()::show);
+        menu.addItem(1, "Register weather data", new RegisterWeatherDataUI()::show);
         menu.addItem(0, "Return", Actions.SUCCESS);
         return menu;
     }
 
     private static Menu buildFleetMenu() {
         final Menu menu = new Menu("Fleet >");
-        menu.addItem(1, "Add aircraft to fleet (US070)", new AddFleetAircraftUI()::show);
-        menu.addItem(2, "List company fleet (US072 family)", new ListFleetUI()::show);
+        menu.addItem(1, "Add aircraft to fleet", new AddFleetAircraftUI()::show);
+        menu.addItem(2, "List company fleet", new ListFleetUI()::show);
         menu.addItem(3, "Decommission aircraft", new DecommissionFleetUI()::show);
         menu.addItem(0, "Return", Actions.SUCCESS);
         return menu;

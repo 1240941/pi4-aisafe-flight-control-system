@@ -13,11 +13,11 @@ public class ListFleetUI extends AbstractUI {
 
     @Override
     protected boolean doShow() {
-        System.out.println("1 - List entire fleet (US072)");
-        System.out.println("2 - List fleet by model (US072a)");
-        System.out.println("3 - List fleet by maker (US072b)");
-        System.out.println("4 - List fleet by capacity (US072c)");
-        System.out.println("5 - List fleet by age in years (US072d)");
+        System.out.println("1 - List entire fleet");
+        System.out.println("2 - List fleet by model");
+        System.out.println("3 - List fleet by maker");
+        System.out.println("4 - List fleet by capacity");
+        System.out.println("5 - List fleet by age in years");
         final int option = Console.readInteger("Choose option (0 to cancel):");
         if (option == 0) {
             return false;

@@ -17,36 +17,39 @@ public class RegisterAirControlAreaUI extends AbstractUI {
         final Scanner scanner = new Scanner(System.in);
 
         System.out.println("=== Register Air Control Area ===");
+        System.out.println("Define the area by its south-west and north-east corners.");
+        System.out.println("North-East must be strictly north (higher latitude) AND east (higher longitude) of South-West.");
 
         System.out.print("Area Code: ");
         final String areaCode = scanner.nextLine();
 
-        System.out.print("Corner 1 Latitude: ");
-        final double lat1 = Double.parseDouble(scanner.nextLine());
+        final double swLat = readDouble(scanner, "South-West Latitude:  ");
+        final double swLon = readDouble(scanner, "South-West Longitude: ");
+        final double neLat = readDouble(scanner, "North-East Latitude:  ");
+        final double neLon = readDouble(scanner, "North-East Longitude: ");
 
-        System.out.print("Corner 1 Longitude: ");
-        final double lon1 = Double.parseDouble(scanner.nextLine());
-
-        System.out.print("Corner 2 Latitude: ");
-        final double lat2 = Double.parseDouble(scanner.nextLine());
-
-        System.out.print("Corner 2 Longitude: ");
-        final double lon2 = Double.parseDouble(scanner.nextLine());
-
-        System.out.print("Min Fuel at Arrival: ");
-        final double fuel = Double.parseDouble(scanner.nextLine());
+        final double fuel = readDouble(scanner, "Min Fuel at Arrival: ");
 
         try {
-            AirControlArea area = controller.registerAirControlArea(
-                    areaCode,fuel, lat1, lon1, lat2, lon2
+            final AirControlArea area = controller.registerAirControlArea(
+                    areaCode, fuel, swLat, swLon, neLat, neLon
             );
 
             System.out.println("Air Control Area created: " + area.areaCode());
-        } catch (Exception e) {
+            System.out.printf("  SW = (%.4f, %.4f), NE = (%.4f, %.4f)%n",
+                    area.minLatitude(), area.minLongitude(),
+                    area.maxLatitude(), area.maxLongitude());
+        } catch (final Exception e) {
             System.out.println("Error: " + e.getMessage());
         }
 
         return false;
+    }
+
+    private static double readDouble(final Scanner scanner, final String prompt) {
+        System.out.print(prompt);
+        final String raw = scanner.nextLine();
+        return Double.parseDouble(raw.trim().replace(',', '.'));
     }
 
     @Override
