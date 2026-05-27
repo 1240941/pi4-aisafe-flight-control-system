@@ -10,6 +10,7 @@ import eapli.aicontrol.app.backoffice.console.presentation.airtransportcompany.R
 import eapli.aicontrol.app.backoffice.console.presentation.airport.RegisterAirportUI;
 import eapli.aicontrol.app.backoffice.console.presentation.aircraftmodelmanagement.RegisterAircraftModelUI;
 import eapli.aicontrol.app.backoffice.console.presentation.enginemodel.RegisterEngineModelUI;
+import eapli.aicontrol.app.backoffice.console.presentation.flightplan.ImportFlightPlanUI;
 import eapli.aicontrol.app.backoffice.console.presentation.fleet.AddFleetAircraftUI;
 import eapli.aicontrol.app.backoffice.console.presentation.fleet.DecommissionFleetUI;
 import eapli.aicontrol.app.backoffice.console.presentation.fleet.ListFleetUI;
@@ -53,6 +54,9 @@ public class MainMenu extends AbstractUI {
         }
         if (sessionHasRole(AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR)) {
             menu.addSubMenu(option++, buildFleetMenu());
+        }
+        if (sessionHasRole(AiControlRoles.PILOT)) {
+            menu.addSubMenu(option++, buildFlightPlansMenu());
         }
 
         menu.addItem(option++, "Logout", new LogoutAction());
@@ -134,6 +138,13 @@ public class MainMenu extends AbstractUI {
     private static Menu buildCollaboratorsMenu() {
         final Menu menu = new Menu("Customer Collaborators >");
         menu.addItem(1, "List customer collaborators", new ListCustomerCollaboratorsUI()::show);
+        menu.addItem(0, "Return", Actions.SUCCESS);
+        return menu;
+    }
+
+    private static Menu buildFlightPlansMenu() {
+        final Menu menu = new Menu("Flight Plans >");
+        menu.addItem(1, "Import flight plan from file", new ImportFlightPlanUI()::show);
         menu.addItem(0, "Return", Actions.SUCCESS);
         return menu;
     }

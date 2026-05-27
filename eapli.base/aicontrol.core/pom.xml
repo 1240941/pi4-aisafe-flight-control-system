@@ -42,6 +42,11 @@
             <version>${kotlin.version}</version>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>pt.isep.sem4pi</groupId>
+            <artifactId>lprog-core-flight-dsl</artifactId>
+            <version>${lprog-core-flight-dsl.version}</version>
+        </dependency>
     </dependencies>
 
     <build>

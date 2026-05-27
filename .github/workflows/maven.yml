@@ -22,8 +22,12 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+          cache-dependency-path: |
+            eapli.base/pom.xml
+            lprog-core-flight-dsl/pom.xml
 
       - name: Maven verify aicontrol only (tests + JaCoCo report + coverage check)
+        # lprog-core-flight-dsl is listed in eapli.base/pom.xml reactor; -am builds it before aicontrol.core
         run: mvn -B -pl aicontrol.app.backoffice.console -am verify
 
       - name: Upload JaCoCo coverage reports

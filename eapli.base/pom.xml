@@ -42,8 +42,11 @@
 		  Override without editing POM: mvn verify -DskipCoverageGate=false
 		-->
 		<skipCoverageGate>false</skipCoverageGate>
+		<lprog-core-flight-dsl.version>1.0.0-SNAPSHOT</lprog-core-flight-dsl.version>
 	</properties>
 	<modules>
+		<!-- US120/US121: build before aicontrol.core (same repo, sibling directory) -->
+		<module>../lprog-core-flight-dsl</module>
 		<module>aicontrol.infrastructure.application</module>
 		<module>aicontrol.core</module>
 		<module>aicontrol.persistence.impl</module>
