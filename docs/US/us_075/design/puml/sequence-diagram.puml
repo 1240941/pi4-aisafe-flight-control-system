@@ -1,0 +1,83 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "Air Transport Company\nCollaborator" as Atcc
+participant ":AddPilotController" as Ctrl
+participant ":AddPilotService" as Svc
+participant ":PilotRepository" as PilotRepo
+participant ":AircraftModelRepository" as ModelRepo
+participant ":AirTransportCompanyCollaboratorRepository" as CollabRepo
+participant "pilot:Pilot" as Pilot
+
+Atcc -> Ctrl : addPilot(name, email,\nphoneNumber, aircraftModels)
+activate Ctrl
+
+    Ctrl -> Svc : addPilot(...)
+    activate Svc
+
+        Svc -> CollabRepo : findByEmail(authenticatedUser)
+        activate CollabRepo
+        CollabRepo --> Svc : collaborator
+        deactivate CollabRepo
+
+        alt collaborator invalid or no clearance
+            Svc --> Ctrl : errorUnauthorized
+            Ctrl --> Atcc : displayError("Unauthorized operation")
+
+        else collaborator valid
+
+            Svc -> PilotRepo : existsByEmail(email)
+            activate PilotRepo
+            PilotRepo --> Svc : exists(boolean)
+            deactivate PilotRepo
+
+            alt email already exists
+                Svc --> Ctrl : errorDuplicateEmail
+                Ctrl --> Atcc : displayError("Email already in use")
+
+            else email unique
+
+                loop for each aircraft model
+                    Svc -> ModelRepo : findByModelName(modelName)
+                    activate ModelRepo
+                    ModelRepo --> Svc : model / empty
+                    deactivate ModelRepo
+
+                    alt invalid aircraft model
+                        Svc --> Ctrl : errorInvalidModel
+                        Ctrl --> Atcc : displayError("Aircraft model does not exist")
+                    end
+                end
+
+                Svc -> Pilot** : new(name, email,\nphoneNumber, company,\ncertifiedModels, ACTIVE)
+                activate Pilot
+
+                    note over Pilot
+                        **INVARIANTS:**
+                        - email globally unique
+                        - valid collaborator company
+                        - at least one certified model
+                        - all aircraft models exist
+                        - pilot created ACTIVE
+                    end note
+
+                    Pilot -> Pilot : validate()
+                    Pilot --> Svc : instance
+
+                deactivate Pilot
+
+                Svc -> PilotRepo : save(instance)
+                activate PilotRepo
+                PilotRepo --> Svc : saved
+                deactivate PilotRepo
+
+                Svc --> Ctrl : success
+                Ctrl --> Atcc : displaySuccess
+            end
+        end
+
+    deactivate Svc
+deactivate Ctrl
+
+@enduml
