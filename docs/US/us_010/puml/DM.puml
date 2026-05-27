@@ -244,7 +244,7 @@ package "Airport Aggregate" <<Aggregate>> {
     Airport *-- "1" AreaCode : has
     Airport *-- "1" CountryIsoCode : has
     Airport *-- "1" AirTransportCompanyName : has
-    Airport *-- "1" AirportCoordinates : coordinates
+    Airport *-- "1" GeoCoordinates : coordinates
     Airport *-- "1" IataCode : has
     Airport *-- "1" IcaoCode : has
     Airport *-- "1" Elevation : has
@@ -436,31 +436,57 @@ package "WeatherData Aggregate" <<Aggregate>> {
     class WeatherData <<Aggregate Root>> {
     }
 
-    class ObservationDate <<Value Object>> {
-        + date: String
+    class AreaCode <<Value Object>> {
+        + code : String
+    }
+
+    class RectangularExtent <<Value Object>> {
+        + cornerOne: GeoCoordinates
+        + cornerTwo: GeoCoordinates
+    }
+
+    class AltitudeLower <<Value Object>> {
+        + value : Double
+    }
+
+    class AltitudeHigher <<Value Object>> {
+        + value : Double
     }
 
     class WindDirectionDegrees <<Value Object>> {
         + value: Double
     }
 
-    class WindSpeedMetersPerSecond <<Value Object>> {
+    class WindSpeedKnots<<Value Object>> {
         + value: Double
     }
 
-    class AreaCode <<Value Object>> {
-        + code : String
+    class ObservationDate <<Value Object>> {
+        + date: String
+    }
+
+    class StartTime <<Value Object>> {
+        + hour : String
+    }
+
+    class EndTime <<Value Object>> {
+        + hour : String
     }
 
     class WeatherPersonEmail <<Value Object>> {
         + email: String
     }
 
-    WeatherData *-- "1"  ObservationDate : has
-    WeatherData *-- "1"  WindDirectionDegrees : has
-    WeatherData *-- "1"  WindSpeedMetersPerSecond : has
     WeatherData *-- "1" AreaCode : has
-    WeatherData *-- "1"  WeatherPersonEmail : has
+    WeatherData *-- "1" RectangularExtent : has
+    WeatherData *-- "1" AltitudeLower : has
+    WeatherData *-- "1" AltitudeHigher : has
+    WeatherData *-- "1" WindDirectionDegrees : has
+    WeatherData *-- "1" WindSpeedKnots : has
+    WeatherData *-- "1" ObservationDate : has
+    WeatherData *-- "1" StartTime : has
+    WeatherData *-- "1" EndTime : has
+    WeatherData *-- "1" WeatherPersonEmail : has
 }
 
 package "FlightPlan Aggregate" <<Aggregate>> {
@@ -625,6 +651,7 @@ FlightRoute "0..*" ..> "1" Aircraft
 Flight "0..*" ..> "1" FlightRoute
 Flight "0..*" ..> "1..*" FlightPlan
 Flight "0..*" ..> "1" Aircraft
+Flight "0..*" ..> "1" AirTransportCompany
 
 FlightPlan "0..*" ..> "1"  WeatherData
 FlightPlan "0..*" ..> "1" Pilot
@@ -653,7 +680,5 @@ WeatherData "0..*" ..> "1" WeatherPerson
 
 AirTransportCompany "1" ..> "0..*" AirTransportCompanyCollaborator
 
-FlightRoute "0..*" ..> "1" AirTransportCompany
-Flight "0..*" ..> "1" AirTransportCompany
 
 @enduml
