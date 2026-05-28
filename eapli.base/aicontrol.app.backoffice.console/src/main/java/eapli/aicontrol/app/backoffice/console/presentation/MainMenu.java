@@ -8,6 +8,7 @@ import eapli.aicontrol.app.backoffice.console.presentation.costumerscollaborator
 import eapli.aicontrol.app.backoffice.console.presentation.usermanagement.RegisterUserUI;
 import eapli.aicontrol.app.backoffice.console.presentation.airtransportcompany.RegisterAirTransportCompanyUI;
 import eapli.aicontrol.app.backoffice.console.presentation.airport.RegisterAirportUI;
+import eapli.aicontrol.app.backoffice.console.presentation.aircraftmodelmanagement.AddCertifiedEngineUI;
 import eapli.aicontrol.app.backoffice.console.presentation.aircraftmodelmanagement.RegisterAircraftModelUI;
 import eapli.aicontrol.app.backoffice.console.presentation.enginemodel.RegisterEngineModelUI;
 import eapli.aicontrol.app.backoffice.console.presentation.flightplan.ImportFlightPlanUI;
@@ -94,6 +95,7 @@ public class MainMenu extends AbstractUI {
     private static Menu buildAircraftModelsMenu() {
         final Menu menu = new Menu("Aircraft Models >");
         menu.addItem(1, "Register aircraft model", new RegisterAircraftModelUI()::show);
+        menu.addItem(2, "Add certified engine to aircraft model", new AddCertifiedEngineUI()::show);
         menu.addItem(0, "Return", Actions.SUCCESS);
         return menu;
     }
