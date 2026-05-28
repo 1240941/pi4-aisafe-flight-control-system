@@ -1,0 +1,141 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+
+title Class Diagram (CD) - US085: Test/validate flight plan
+
+package "eapli.aicontrol.app.company.console.presentation.flightplan" {
+    class ValidateFlightPlanUI <<ui>> {
+        + doShow()
+    }
+}
+
+package "eapli.aicontrol.flightplanvalidation.application" {
+    class ValidateFlightPlanController <<controller>> {
+        - authz: AuthorizationService
+        - service: ValidateFlightPlanService
+        + validateFlightPlan(flightId): FlightPlanValidationReport
+    }
+
+    class ValidateFlightPlanService <<service>> {
+        - flightPlanRepository: FlightPlanRepository
+        - pilotRepository: PilotRepository
+        - weatherRepository: WeatherDataRepository
+        - airportRepository: AirportRepository
+        - areaRepository: AirControlAreaRepository
+        - aircraftModelRepository: AircraftModelRepository
+        - dslImportService: FlightPlanImportService
+        - physicsAdapter: CPhysicsValidationAdapter
+        + validate(flightId, pilotEmail): FlightPlanValidationReport
+    }
+
+    class FlightPlanValidationReport <<Read Model>> {
+        + ok: boolean
+        + executedAt: Instant
+        + weatherSnapshotId: String
+    }
+
+    class ValidationIssue <<Value Object>> {
+        + code: String
+        + message: String
+        + scope: String
+    }
+}
+
+package "eapli.framework.infrastructure.authz.application" {
+    interface AuthorizationService <<framework>> {
+        + ensureAuthenticatedUserHasAnyOf(roles): void
+        + session(): Optional
+    }
+}
+
+package "pt.isep.sem4pi.coreflightdsl (LPROG module)" {
+    class FlightPlanImportService <<external service>> {
+        + importFromString(text, sourceName): FlightPlanImportResult
+    }
+
+    class FlightPlanImportResult <<Read Model>> {
+        + ok: boolean
+    }
+
+    class ImportIssue <<Value Object>> {
+    }
+}
+
+package "eapli.aicontrol.flightplanvalidation.ports" {
+    interface CPhysicsValidationAdapter <<port>> {
+        + testFlight(input): PhysicsValidationResult
+    }
+
+    class PhysicsValidationResult <<Read Model>> {
+        + ok: boolean
+    }
+}
+
+package "eapli.aicontrol.flightplanmanagement.domain" {
+    class FlightPlan <<Aggregate Root>> {
+    }
+
+    enum PlanStatus <<enum>> {
+        DRAFT
+        VALIDATED
+    }
+}
+
+package "eapli.aicontrol.flightplanmanagement.repositories" {
+    interface FlightPlanRepository <<repository>> {
+        + findByFlightId(flightId: String): Optional
+        + save(flightPlan: FlightPlan): FlightPlan
+    }
+}
+
+package "eapli.aicontrol.usermanagement.repositories" {
+    interface PilotRepository <<repository>> {
+        + findByEmail(email: String): Optional
+    }
+}
+
+package "eapli.aicontrol.aircraftmodelmanagement.repositories" {
+    interface AircraftModelRepository <<repository>> {
+        + findByNameAndManufacturer(name: String, manufacturerName: String): Optional
+    }
+}
+
+package "eapli.aicontrol.airportmanagement.repositories" {
+    interface AirportRepository <<repository>> {
+        + findByIataCode(iataCode: String): Optional
+    }
+}
+
+package "eapli.aicontrol.aircontrolareamanagement.repositories" {
+    interface AirControlAreaRepository <<repository>> {
+        + findByAreaCode(areaCode: String): Optional
+    }
+}
+
+package "eapli.aicontrol.weatherdatamanagement.repositories" {
+    interface WeatherDataRepository <<repository>> {
+        + findLatestForArea(areaCode: String): Optional
+    }
+}
+
+ValidateFlightPlanUI .> ValidateFlightPlanController
+
+ValidateFlightPlanController --> AuthorizationService : enforces PILOT >
+ValidateFlightPlanController --> ValidateFlightPlanService : delegates to >
+ValidateFlightPlanService --> FlightPlanRepository : loads/saves plan >
+ValidateFlightPlanService --> PilotRepository : checks ownership scope >
+ValidateFlightPlanService --> AircraftModelRepository : reads performance data >
+ValidateFlightPlanService --> AirportRepository : resolves destination >
+ValidateFlightPlanService --> AirControlAreaRepository : reads min fuel >
+ValidateFlightPlanService --> WeatherDataRepository : reads weather snapshot >
+ValidateFlightPlanService --> FlightPlanImportService : lexical/syntax/semantic >
+ValidateFlightPlanService --> CPhysicsValidationAdapter : drag/lift + feasibility >
+ValidateFlightPlanService ..> FlightPlanValidationReport : returns >
+
+FlightPlanValidationReport *-- "0..*" ValidationIssue
+FlightPlanValidationReport *-- "0..*" ImportIssue : maps DSL failures >
+FlightPlan --> PlanStatus : has >
+
+@enduml
