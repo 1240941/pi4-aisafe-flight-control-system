@@ -1,0 +1,101 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+left to right direction
+title Domain Model - US085 Test/validate flight plan (analysis)
+
+package "Identity / Access" {
+    class Pilot <<Entity>> {
+        + email: String
+        + companyName: String
+    }
+}
+
+package "Flight Plan Context" {
+    class FlightPlan <<Aggregate Root>> {
+        + id: String
+        + status: PlanStatus
+        + assignedPilotEmail: String
+        + companyName: String
+    }
+
+    enum PlanStatus {
+        DRAFT
+        VALIDATED
+        ' other statuses to confirm in implementation
+    }
+
+    class FlightRoute <<Value Object>>
+    class Leg <<Value Object>>
+    class Segment <<Value Object>>
+
+    FlightPlan *-- "1" FlightRoute
+    FlightRoute *-- "1..*" Leg
+    Leg *-- "1..*" Segment
+}
+
+package "Aircraft Model Context" {
+    class AircraftModel <<Aggregate Root>> {
+        + name: String
+        + manufacturer: String
+    }
+    class MaxFuelCapacity <<Value Object>>
+    class ServiceCeiling <<Value Object>>
+    class OperatingEmptyWeight <<Value Object>>
+    class LiftCoefficient <<Value Object>>
+    class DragCoefficient <<Value Object>>
+
+    AircraftModel *-- MaxFuelCapacity
+    AircraftModel *-- ServiceCeiling
+    AircraftModel *-- OperatingEmptyWeight
+    AircraftModel *-- LiftCoefficient
+    AircraftModel *-- DragCoefficient
+}
+
+package "Airspace / Weather Context" {
+    class AirControlArea <<Aggregate Root>> {
+        + areaCode: String
+    }
+    class MinFuelAtArrival <<Value Object>>
+    class WeatherSnapshot <<Entity>> {
+        + snapshotId: String
+        + observedAt: Instant
+    }
+
+    AirControlArea *-- MinFuelAtArrival
+}
+
+package "US085 Validation Process" <<Application>> {
+    class FlightPlanValidationReport <<Read Model>> {
+        + ok: boolean
+        + executedAt: Instant
+        + weatherSnapshotId: String
+    }
+
+    class ValidationIssue <<Value Object>> {
+        + code: String
+        + message: String
+        + scope: String
+    }
+
+    class PhysicsTestAdapter <<Technical Adapter>> {
+        + runTest(input): PhysicsResult
+    }
+
+    class CoreFlightDslValidator <<Technical Adapter>> {
+        + validate(planDsl): DslValidationResult
+    }
+
+    FlightPlanValidationReport *-- "0..*" ValidationIssue
+}
+
+FlightPlan ..> AircraftModel : uses characteristics (AC7)
+FlightPlan ..> AirControlArea : destination constraints (AC4)
+FlightPlan ..> WeatherSnapshot : weather context (AC5)
+FlightPlanValidationReport ..> FlightPlan : result for plan
+PhysicsTestAdapter ..> AircraftModel : drag/lift + constraints (AC3)
+CoreFlightDslValidator ..> FlightPlan : lexical/syntactic/semantic checks (AC2)
+Pilot ..> FlightPlan : assigned OR same company (AC7)
+
+@enduml
