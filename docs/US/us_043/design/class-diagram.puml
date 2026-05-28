@@ -1,0 +1,62 @@
+@startuml Class Diagram US043
+package "eapli.aicontrol.weatherdatamanagement.domain" {
+
+class WeatherData {
+- areaCode: AreaCode
+- observationDate: ObservationDate
+- windDirection: WindDirectionDegrees
+- windSpeed: WindSpeedKnots
+- weatherPersonEmail: WeatherPersonEmail
+- areaExtent: RectangularExtent
+- altitudeLower: AltitudeLower
+- altitudeHigher: AltitudeHigher
+- startTime: StartTime
+- endTime: EndTime
+}
+
+package "eapli.aicontrol.aircontrolareamanagement.domain" {
+class AirControlArea {
+- areaCode: AreaCode
+}
+}
+
+package "eapli.aicontrol.weatherdatamanagement.application" {
+
+class ConsultWeatherDataController {
+- service: ConsultWeatherDataService
++ consultWeatherData(areaCode, day): Iterable<WeatherData>
+}
+
+class ConsultWeatherDataService {
+- weatherRepository: WeatherDataRepository
+- airControlAreaRepository: AirControlAreaRepository
++ consultWeatherData(areaCode, day): Iterable<WeatherData>
+}
+
+}
+
+package "eapli.aicontrol.weatherdatamanagement.repositories" {
+interface WeatherDataRepository {
++ findByAreaCodeAndDay(areaCode: String, day: LocalDate): Iterable<WeatherData>
+}
+}
+
+package "eapli.aicontrol.aircontrolareamanagement.repositories" {
+interface AirControlAreaRepository {
++ findByAreaCode(areaCode: String): Optional<AirControlArea>
+}
+}
+
+package "eapli.framework.infrastructure.authz.application" {
+class AuthorizationService
+}
+
+ConsultWeatherDataController "1" --> "1" ConsultWeatherDataService : delegates to >
+ConsultWeatherDataController "1" --> "1" AuthorizationService : checks roles >
+ConsultWeatherDataService "1" --> "1" WeatherDataRepository : queries >
+ConsultWeatherDataService "1" --> "1" AirControlAreaRepository : validates area >
+
+ConsultWeatherDataService "1" ..> "0..*" WeatherData : returns >
+WeatherData "0..*" ..> "1" AirControlArea : constrained by areaCode >
+
+@enduml

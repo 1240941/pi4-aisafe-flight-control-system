@@ -1,0 +1,43 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "Weather Person / Pilot / Flight Control Operator" as Actor
+participant ":ConsultWeatherDataController" as Ctrl
+participant ":ConsultWeatherDataService" as Svc
+participant ":AuthorizationService" as Authz
+participant ":AirControlAreaRepository" as AreaRepo
+participant ":WeatherDataRepository" as WxRepo
+
+Actor -> Ctrl : consultWeatherData(areaCode, day)
+activate Ctrl
+
+    Ctrl -> Authz : ensureAuthenticatedUserHasAnyOf(\nWEATHER_PERSON, PILOT, FLIGHT_CONTROL_OPERATOR)
+    activate Authz
+    Authz --> Ctrl : ok
+    deactivate Authz
+
+    Ctrl -> Svc : consultWeatherData(areaCode, day)
+    activate Svc
+
+        Svc -> AreaRepo : findByAreaCode(areaCode)
+        activate AreaRepo
+        AreaRepo --> Svc : optionalArea
+        deactivate AreaRepo
+
+        alt area does not exist
+            Svc --> Ctrl : errorInvalidArea
+            Ctrl --> Actor : displayError("Air control area does not exist")
+        else area exists
+            Svc -> WxRepo : findByAreaCodeAndDay(areaCode, day)
+            activate WxRepo
+            WxRepo --> Svc : observations
+            deactivate WxRepo
+
+            Svc --> Ctrl : success(observations)
+            Ctrl --> Actor : displayResults(observations)
+        end
+
+    deactivate Svc
+deactivate Ctrl
+@enduml

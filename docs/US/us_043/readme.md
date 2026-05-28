@@ -54,8 +54,6 @@ Main analysis decisions:
 - Return data sorted chronologically and allow empty results.
 - Keep forward compatibility with richer weather fields from US042/global DM.
 
-![Domain Model](./svg/domain-model.svg)
-
 Sources:
 - [Domain model partial (concrete)](./puml/DM.puml)
 - [Analysis-focused DM view](./analysis/puml/US043-DM.puml)
@@ -71,15 +69,12 @@ The use case is realized with standard layering:
 
 ### 4.1 Realization
 
-> To be completed in design artifacts (class + sequence diagrams), following the same style used in US061.
+- [Class diagram source](./design/class-diagram.puml)
+- [Sequence diagram source](./design/sequence-diagram.puml)
 
 ### 4.2 Acceptance Tests
 
-**Test 1:** Authorized actor consults existing area/day and receives matching rows.  
-**Test 2:** Unknown area code is rejected (`IllegalArgumentException`).  
-**Test 3:** Existing area with no rows returns empty result.  
-**Test 4:** Unauthorized role is rejected by controller auth check.  
-**Test 5:** Day-boundary observations are included/excluded correctly.
+> To be completed later.
 
 ## 5. Implementation
 
