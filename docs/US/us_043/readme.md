@@ -74,11 +74,99 @@ The use case is realized with standard layering:
 
 ### 4.2 Acceptance Tests
 
-> To be completed later.
+**Test 1:** Consult returns observations for known area and day (US043.1, US043.2, US043.5)
+
+```java
+@Test
+void consultReturnsRowsForKnownAreaAndDay() {
+    when(areaRepo.findByAreaCode("PT_NORTH"))
+            .thenReturn(Optional.of(new AirControlArea("PT_NORTH", 1, 1, 2, 2, 0)));
+    when(weatherRepo.findByAreaCodeAndDay("PT_NORTH", day)).thenReturn(List.of(morning, afternoon));
+
+    Iterable<WeatherData> result = service.consultWeatherData("PT_NORTH", day);
+
+    assertEquals(List.of(morning, afternoon), result);
+}
+```
+
+**Test 2:** Consult returns empty list when no rows match (US043.5)
+
+```java
+@Test
+void consultReturnsEmptyListWhenNoRowsForDay() {
+    when(areaRepo.findByAreaCode("PT_NORTH"))
+            .thenReturn(Optional.of(new AirControlArea("PT_NORTH", 1, 1, 2, 2, 0)));
+    when(weatherRepo.findByAreaCodeAndDay("PT_NORTH", day)).thenReturn(List.of());
+
+    Iterable<WeatherData> result = service.consultWeatherData("PT_NORTH", day);
+
+    assertTrue(!result.iterator().hasNext());
+}
+```
+
+**Test 3:** Reject unknown air control area (US043.3)
+
+```java
+@Test
+void consultRejectsUnknownArea() {
+    when(areaRepo.findByAreaCode("UNKNOWN")).thenReturn(Optional.empty());
+
+    assertThrows(IllegalArgumentException.class, () ->
+            service.consultWeatherData("UNKNOWN", LocalDate.of(2026, 5, 11)));
+}
+```
+
+**Test 4:** Controller enforces authorized roles (US043.4, US043.6)
+
+```java
+@Test
+void consultRequiresAuthorizedRole() {
+    doThrow(new IllegalStateException("forbidden"))
+            .when(authz).ensureAuthenticatedUserHasAnyOf(
+                    AiControlRoles.WEATHER_PERSON,
+                    AiControlRoles.PILOT,
+                    AiControlRoles.FLIGHT_CONTROL_OPERATOR);
+
+    assertThrows(IllegalStateException.class, () ->
+            controller.consultWeatherData("PT_NORTH", LocalDate.of(2026, 5, 11)));
+}
+```
+
+**Test 5:** Repository applies half-open day window and chronological order (US043.2)
+
+```java
+@Test
+void findByAreaCodeAndDayReturnsOnlyMatchingAreaAndHalfOpenDayWindowInChronologicalOrder() {
+    // rows at 2026-05-10 23:59 and 2026-05-12 00:00 excluded; 09:00 before 14:00
+    final List<WeatherData> rows = List.copyOf(repository.findByAreaCodeAndDay("PT_NORTH", day));
+    assertEquals(2, rows.size());
+    assertEquals(LocalDateTime.of(2026, 5, 11, 9, 0), rows.get(0).date());
+}
+```
 
 ## 5. Implementation
 
-> To do.
+Application layer (`aicontrol.core`):
+
+- `ConsultWeatherDataController` — `ensureAuthenticatedUserHasAnyOf(WEATHER_PERSON, PILOT, FLIGHT_CONTROL_OPERATOR)` then delegates.
+- `ConsultWeatherDataService` — validates `areaCode`/`day`, checks area via `AirControlAreaRepository`, queries `WeatherDataRepository.findByAreaCodeAndDay`.
+- `WeatherDataRepository.findByAreaCodeAndDay(String areaCode, LocalDate day)`.
+
+Persistence (`aicontrol.persistence.impl`):
+
+- `H2WeatherDataRepository.findByAreaCodeAndDay` — SQL filter `observation_at >= day 00:00` and `< day+1 00:00`, `order by observation_at asc`.
+
+Presentation (`aicontrol.app.backoffice.console`):
+
+- `ConsultWeatherDataUI` — prompts for area code and day (`yyyy-MM-dd`), lists observations chronologically or an empty message.
+- `MainMenu` — **Weather Data >** (weather person), **Flight Plans >** (pilot), top-level item (flight control operator).
+- `BackofficeLoginRoles` — includes `FLIGHT_CONTROL_OPERATOR` so bootstrap user `fco.lis@aicontrol.local` can sign in.
+
+Tests:
+
+- `ConsultWeatherDataServiceTest`
+- `ConsultWeatherDataControllerTest`
+- `H2WeatherDataRepositoryTest` (day window + ordering)
 
 ## 6. Integration / Demonstration
 

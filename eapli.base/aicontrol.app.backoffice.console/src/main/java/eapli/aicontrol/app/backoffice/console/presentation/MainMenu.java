@@ -15,6 +15,7 @@ import eapli.aicontrol.app.backoffice.console.presentation.flightplan.ImportFlig
 import eapli.aicontrol.app.backoffice.console.presentation.fleet.AddFleetAircraftUI;
 import eapli.aicontrol.app.backoffice.console.presentation.fleet.DecommissionFleetUI;
 import eapli.aicontrol.app.backoffice.console.presentation.fleet.ListFleetUI;
+import eapli.aicontrol.app.backoffice.console.presentation.weatherdata.ConsultWeatherDataUI;
 import eapli.aicontrol.app.backoffice.console.presentation.weatherdata.RegisterWeatherDataUI;
 import eapli.aicontrol.usermanagement.domain.AiControlRoles;
 import eapli.framework.actions.Actions;
@@ -58,6 +59,9 @@ public class MainMenu extends AbstractUI {
         }
         if (sessionHasRole(AiControlRoles.PILOT)) {
             menu.addSubMenu(option++, buildFlightPlansMenu());
+        }
+        if (sessionHasRole(AiControlRoles.FLIGHT_CONTROL_OPERATOR)) {
+            menu.addItem(option++, "Consult weather data", new ConsultWeatherDataUI()::show);
         }
 
         menu.addItem(option++, "Logout", new LogoutAction());
@@ -147,6 +151,7 @@ public class MainMenu extends AbstractUI {
     private static Menu buildFlightPlansMenu() {
         final Menu menu = new Menu("Flight Plans >");
         menu.addItem(1, "Import flight plan from file", new ImportFlightPlanUI()::show);
+        menu.addItem(2, "Consult weather data", new ConsultWeatherDataUI()::show);
         menu.addItem(0, "Return", Actions.SUCCESS);
         return menu;
     }

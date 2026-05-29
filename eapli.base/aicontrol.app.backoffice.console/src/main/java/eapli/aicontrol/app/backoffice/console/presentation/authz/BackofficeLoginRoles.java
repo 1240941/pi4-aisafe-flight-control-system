@@ -12,7 +12,8 @@ public final class BackofficeLoginRoles {
             AiControlRoles.BACKOFFICE_OPERATOR,
             AiControlRoles.WEATHER_PERSON,
             AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR,
-            AiControlRoles.PILOT
+            AiControlRoles.PILOT,
+            AiControlRoles.FLIGHT_CONTROL_OPERATOR
     };
 
     private BackofficeLoginRoles() {

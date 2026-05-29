@@ -10,6 +10,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Timestamp;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -89,6 +90,42 @@ public class H2WeatherDataRepository implements WeatherDataRepository {
             return result;
         } catch (final SQLException ex) {
             throw new IllegalStateException("Unable to list WEATHER_DATA in H2", ex);
+        }
+    }
+
+    @Override
+    public Iterable<WeatherData> findByAreaCodeAndDay(final String areaCode, final LocalDate day) {
+        final LocalDateTime dayStart = day.atStartOfDay();
+        final LocalDateTime dayEnd = day.plusDays(1).atStartOfDay();
+        final String sql = """
+                select area_code, observation_at, wind_direction_deg, wind_speed_mps, weather_person_email
+                from WEATHER_DATA
+                where area_code = ?
+                  and observation_at >= ?
+                  and observation_at < ?
+                order by observation_at asc
+                """;
+        final List<WeatherData> result = new ArrayList<>();
+        try (Connection conn = connection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, areaCode);
+            ps.setTimestamp(2, Timestamp.valueOf(dayStart));
+            ps.setTimestamp(3, Timestamp.valueOf(dayEnd));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    final LocalDateTime date = rs.getTimestamp("observation_at").toLocalDateTime();
+                    result.add(new WeatherData(
+                            date,
+                            rs.getDouble("wind_direction_deg"),
+                            rs.getDouble("wind_speed_mps"),
+                            rs.getString("area_code"),
+                            rs.getString("weather_person_email")
+                    ));
+                }
+            }
+            return result;
+        } catch (final SQLException ex) {
+            throw new IllegalStateException("Unable to query WEATHER_DATA by area and day in H2", ex);
         }
     }
 }
