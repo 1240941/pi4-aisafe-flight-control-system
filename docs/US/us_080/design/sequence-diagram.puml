@@ -1,0 +1,113 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor Pilot as Actor
+participant ":RegisterFlightPlanUI" as UI
+participant ":RegisterFlightPlanController" as Ctrl
+participant ":RegisterFlightPlanService" as Svc
+participant ":AuthorizationService" as Authz
+participant ":FlightRouteRepository" as RouteRepo
+participant ":FleetAircraftRepository" as FleetRepo
+participant ":DomainUserRepository" as UserRepo
+participant ":FlightPlanRepository" as PlanRepo
+participant "plan:FlightPlan" as Plan
+
+Actor -> UI : register flight plan\n(route, designator, aircraft,\ndeparture, fuel, pilot email)
+activate UI
+
+UI -> Ctrl : registerFlightPlan(...)
+activate Ctrl
+
+    Ctrl -> Authz : ensureAuthenticatedUserHasAnyOf(PILOT)
+    activate Authz
+    Authz --> Ctrl : ok
+    deactivate Authz
+
+    Ctrl -> Svc : registerFlightPlan(...)
+    activate Svc
+
+        Svc -> RouteRepo : findByRouteName(routeName)
+        activate RouteRepo
+        RouteRepo --> Svc : optionalRoute
+        deactivate RouteRepo
+
+        alt route not found
+            Svc --> Ctrl : errorUnknownRoute
+            Ctrl --> UI : displayError("Flight route does not exist")
+            UI --> Actor : show error
+
+        else route suspended
+            note over Svc
+              route.status != ACTIVE
+            end note
+            Svc --> Ctrl : errorRouteNotActive
+            Ctrl --> UI : displayError("Flight route is not active")
+            UI --> Actor : show error
+
+        else route active
+            Svc -> FleetRepo : findByRegistrationAndCompany(\naircraftRegistration, route.companyName)
+            activate FleetRepo
+            FleetRepo --> Svc : optionalAircraft
+            deactivate FleetRepo
+
+            alt aircraft not in company fleet
+                Svc --> Ctrl : errorUnknownAircraft
+                Ctrl --> UI : displayError("Aircraft not found for route company")
+                UI --> Actor : show error
+
+            else aircraft ok
+                Svc -> UserRepo : findPilotByEmail(assignedPilotEmail)
+                activate UserRepo
+                UserRepo --> Svc : optionalPilot
+                deactivate UserRepo
+
+                alt pilot missing, inactive, or wrong company
+                    Svc --> Ctrl : errorInvalidPilot
+                    Ctrl --> UI : displayError("Assigned pilot is invalid")
+                    UI --> Actor : show error
+
+                else pilot ok
+                    Svc -> PlanRepo : existsByFlightDesignator(flightDesignator)
+                    activate PlanRepo
+                    PlanRepo --> Svc : exists?
+                    deactivate PlanRepo
+
+                    alt duplicate designator
+                        Svc --> Ctrl : errorDuplicatePlan
+                        Ctrl --> UI : displayError("Flight plan already exists")
+                        UI --> Actor : show error
+
+                    else valid new plan
+                        Svc -> Plan** : new(..., DRAFT, NOT_TESTED)
+                        activate Plan
+                        note over Plan
+                          **INVARIANTS:**
+                          - fuelLoad > 0
+                          - departureDateTime valid
+                          - company alignment route/aircraft/pilot
+                          - status DRAFT, testStatus NOT_TESTED
+                          - no US085 validation in US080
+                        end note
+                        Plan -> Plan : validate()
+                        Plan --> Svc : planInstance
+                        deactivate Plan
+
+                        Svc -> PlanRepo : save(planInstance)
+                        activate PlanRepo
+                        PlanRepo --> Svc : savedPlan
+                        deactivate PlanRepo
+
+                        Svc --> Ctrl : success(savedPlan)
+                        Ctrl --> UI : displaySuccess
+                        UI --> Actor : confirmation
+                    end
+                end
+            end
+        end
+
+    deactivate Svc
+deactivate Ctrl
+deactivate UI
+
+@enduml

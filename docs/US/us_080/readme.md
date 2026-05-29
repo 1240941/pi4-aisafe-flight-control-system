@@ -92,16 +92,25 @@ Sources:
 
 ## 4. Design
 
-> To be completed in the design sprint (class diagram, sequence diagram, realization).
+The use case is realized with standard layering:
+
+- `RegisterFlightPlanUI`: collects route, flight designator, aircraft registration, departure date/time, fuel quantity, and assigned pilot email.
+- `RegisterFlightPlanController`: enforces `PILOT` role, then delegates to the service.
+- `RegisterFlightPlanService`: validates route, aircraft, assigned pilot, fuel, and uniqueness; creates `FlightPlan` with `DRAFT` / `NOT_TESTED`; persists via `FlightPlanRepository`.
+- `FlightRouteRepository`: loads route and checks `RouteStatus.ACTIVE`.
+- `FleetAircraftRepository`: confirms aircraft belongs to the route’s company (`findByRegistrationAndCompany`).
+- `DomainUserRepository`: loads assigned `Pilot` and checks `PilotStatus` and company alignment.
+
+Departure schedule is validated at application level and correlated with `Flight` / `DepartureDateTime` per US010 **F5** (persisted or linked in implementation; not composed on `FlightPlan` in the main DM).
 
 ### 4.1 Realization
 
-- [Class diagram source](./design/class-diagram.puml) — *pending*
-- [Sequence diagram source](./design/sequence-diagram.puml) — *pending*
+- [Class diagram source](./design/class-diagram.puml)
+- [Sequence diagram source](./design/sequence-diagram.puml)
 
 ### 4.2 Acceptance Tests
 
-> To be completed after design.
+> To be completed after implementation.
 
 ## 5. Implementation
 

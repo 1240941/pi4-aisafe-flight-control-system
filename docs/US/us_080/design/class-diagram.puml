@@ -1,0 +1,118 @@
+@startuml Class Diagram US080
+package "eapli.aicontrol.flightplanmanagement.domain" {
+
+enum PlanStatus {
+  DRAFT
+  VALIDATED
+}
+
+enum PlanTestStatus {
+  NOT_TESTED
+  TESTED
+  VOIDED_BY_WEATHER
+}
+
+class FlightPlan {
+  - flightDesignator: String
+  - routeName: String
+  - fuelLoad: double
+  - pilotEmail: String
+  - status: PlanStatus
+  - testStatus: PlanTestStatus
+  + FlightPlan(...)
+}
+
+}
+
+package "eapli.aicontrol.flightroutemanagement.domain" {
+
+enum RouteStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+class FlightRoute {
+  - routeName: String
+  - companyName: String
+  - status: RouteStatus
+  - departureAirportIso: String
+  - arrivalAirportIso: String
+}
+
+}
+
+package "eapli.aicontrol.flightplanmanagement.application" {
+
+class RegisterFlightPlanController {
+  - service: RegisterFlightPlanService
+  + registerFlightPlan(routeName, flightDesignator, aircraftRegistration, departureDateTime, fuelLoad, assignedPilotEmail): FlightPlan
+}
+
+class RegisterFlightPlanService {
+  - flightPlanRepository: FlightPlanRepository
+  - flightRouteRepository: FlightRouteRepository
+  - fleetAircraftRepository: FleetAircraftRepository
+  - domainUserRepository: DomainUserRepository
+  + registerFlightPlan(...): FlightPlan
+}
+
+}
+
+package "eapli.aicontrol.flightplanmanagement.repositories" {
+
+interface FlightPlanRepository {
+  + existsByFlightDesignator(designator: String): boolean
+  + save(plan: FlightPlan): FlightPlan
+}
+
+}
+
+package "eapli.aicontrol.flightroutemanagement.repositories" {
+
+interface FlightRouteRepository {
+  + findByRouteName(routeName: String): Optional<FlightRoute>
+}
+
+}
+
+package "eapli.aicontrol.fleetmanagement.repositories" {
+
+interface FleetAircraftRepository {
+  + findByRegistrationAndCompany(registration: String, companyName: String): Optional<FleetAircraft>
+}
+
+}
+
+package "eapli.aicontrol.usermanagement.repositories" {
+
+interface DomainUserRepository {
+  + findPilotByEmail(email: String): Optional<Pilot>
+}
+
+}
+
+package "eapli.aicontrol.usermanagement.domain" {
+class Pilot
+}
+
+package "eapli.aicontrol.fleetmanagement.domain" {
+class FleetAircraft
+}
+
+package "eapli.framework.infrastructure.authz.application" {
+class AuthorizationService
+}
+
+RegisterFlightPlanController "1" --> "1" RegisterFlightPlanService : delegates to >
+RegisterFlightPlanController "1" --> "1" AuthorizationService : checks PILOT >
+RegisterFlightPlanService "1" --> "1" FlightPlanRepository : saves >
+RegisterFlightPlanService "1" --> "1" FlightRouteRepository : validates route >
+RegisterFlightPlanService "1" --> "1" FleetAircraftRepository : validates aircraft >
+RegisterFlightPlanService "1" --> "1" DomainUserRepository : validates assigned pilot >
+
+RegisterFlightPlanService "1" ..> "1" FlightPlan : creates >
+FlightPlan "0..*" ..> "1" FlightRoute : references routeName >
+FlightPlan "0..*" ..> "1" Pilot : assignedPilotEmail >
+FlightPlan "0..*" ..> "1" FleetAircraft : aircraftRegistration >
+
+@enduml
