@@ -1,0 +1,110 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+
+title Class Diagram (CD) - US073: Create a Flight Route
+
+package "eapli.aicontrol.app.backoffice.console.presentation.flightroutemanagement" {
+    class CreateFlightRouteUI <<ui>> {
+        + doShow()
+    }
+}
+
+package "eapli.aicontrol.app.backoffice.console.infrastructure.bootstrap" {
+    class FlightRouteBootstrapper <<bootstrap>> {
+        + execute(): boolean
+    }
+}
+
+package "eapli.aicontrol.flightroutemanagement.application" {
+    class CreateFlightRouteController <<controller>> {
+        - authz: AuthorizationService
+        - service: CreateFlightRouteService
+        + CreateFlightRouteController()
+        + createFlightRoute(routeName, departureIata, departureIcao, arrivalIata, arrivalIcao): FlightRoute
+    }
+
+    class CreateFlightRouteService <<service>> {
+        - flightRouteRepository: FlightRouteRepository
+        - airportRepository: AirportRepository
+        - domainUsers: DomainUserRepository
+        + createFlightRoute(routeName, departureIata, departureIcao, arrivalIata, arrivalIcao, collaboratorEmail): FlightRoute
+    }
+
+    class FlightRouteRepositoryProvider <<provider>> {
+        + get(): FlightRouteRepository
+    }
+}
+
+package "eapli.framework.infrastructure.authz.application" {
+    interface AuthorizationService <<framework>> {
+        + ensureAuthenticatedUserHasAnyOf(roles): void
+        + session(): Optional
+    }
+}
+
+package "eapli.aicontrol.flightroutemanagement.repositories" {
+    interface FlightRouteRepository <<repository>> {
+        + existsByRouteName(routeName: String): boolean
+        + save(route: FlightRoute): FlightRoute
+    }
+}
+
+package "eapli.aicontrol.airportmanagement.repositories" {
+    interface AirportRepository <<repository>> {
+        + existsByIataCode(iataCode : String) : boolean
+        + existsByIcaoCode(icaoCode : String) : boolean
+    }
+}
+
+package "eapli.aicontrol.usermanagement.domain" <<external aggregate>> {
+    class AirTransportCompanyCollaborator <<Entity>> {
+        + companyName(): String
+        + position(): String
+    }
+}
+
+package "eapli.aicontrol.usermanagement.repositories" {
+    interface DomainUserRepository <<repository>> {
+        + airTransportCompanyNameForUserEmail(email: String): Optional
+    }
+}
+
+package "eapli.aicontrol.flightroutemanagement.domain" {
+    class FlightRoute <<Aggregate Root>> {
+        + FlightRoute(routeName, companyName, departureIata, departureIcao, arrivalIata, arrivalIcao)
+        + validate(): void
+        + routeName(): String
+        + companyName(): String
+        + status(): RouteStatus
+    }
+
+    enum RouteStatus {
+        ACTIVE
+        SUSPENDED
+    }
+
+    class CompanyInitials <<utility>> {
+        + {static} fromCompanyName(companyName: String): String
+    }
+}
+
+CreateFlightRouteUI .> CreateFlightRouteController : delegates to >
+
+CreateFlightRouteController "1" --> "1" AuthorizationService : checks roles >
+CreateFlightRouteController --> CreateFlightRouteService : delegates to >
+
+CreateFlightRouteService --> FlightRouteRepository : persists >
+CreateFlightRouteService --> AirportRepository : validates airports >
+CreateFlightRouteService --> DomainUserRepository : resolves company >
+DomainUserRepository ..> AirTransportCompanyCollaborator : ATCC profile >
+CreateFlightRouteService ..> FlightRoute : creates >
+CreateFlightRouteService ..> CompanyInitials : validates prefix >
+
+FlightRouteRepositoryProvider --> FlightRouteRepository : loads >
+FlightRouteBootstrapper ..> CreateFlightRouteService : seeds via >
+
+FlightRoute --> RouteStatus
+
+@enduml

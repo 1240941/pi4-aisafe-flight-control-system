@@ -1,0 +1,125 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+autonumber
+
+title Sequence Diagram (SD) - US073: Create a Flight Route
+
+actor "Air Transport Company\nCollaborator" as ATCC
+participant ":CreateFlightRouteUI" as UI
+participant ":CreateFlightRouteController" as Ctrl
+participant ":AuthorizationService" as Authz
+participant ":CreateFlightRouteService" as Svc
+participant ":DomainUserRepository" as UserRepo
+participant ":FlightRouteRepository" as RouteRepo
+participant ":AirportRepository" as AirportRepo
+participant "route:FlightRoute" as Route
+
+activate ATCC
+ATCC -> UI : start create flight route
+activate UI
+UI --> ATCC : prompt routeName,\ndeparture IATA/ICAO, arrival IATA/ICAO
+ATCC -> UI : submit data
+
+UI -> Ctrl : createFlightRoute(routeName,\ndepartureIata, departureIcao,\narrivalIata, arrivalIcao, collaboratorEmail)
+activate Ctrl
+
+    Ctrl -> Authz : ensureAuthenticatedUserHasAnyOf(\nAIR_TRANSPORT_COMPANY_COLLABORATOR)
+    activate Authz
+    Authz --> Ctrl : ok / throws
+    deactivate Authz
+
+    alt not authorized (NFR09)
+        Ctrl --> UI : displayError("forbidden")
+        UI --> ATCC : operation denied
+    else authorized
+        Ctrl -> Authz : session()
+        activate Authz
+        Authz --> Ctrl : session
+        deactivate Authz
+        Ctrl -> Ctrl : collaboratorEmail =\nsession.authenticatedUser().email()
+
+        Ctrl -> Svc : createFlightRoute(routeName,\ndepartureIata, departureIcao,\narrivalIata, arrivalIcao, collaboratorEmail)
+        activate Svc
+
+        Svc -> UserRepo : airTransportCompanyNameForUserEmail(collaboratorEmail)
+        activate UserRepo
+            note right of UserRepo
+                Only **AirTransportCompanyCollaborator**
+                yields a company scope (companyName).
+            end note
+        UserRepo --> Svc : Optional (companyName from ATCC profile)
+        deactivate UserRepo
+
+        alt user is not ATCC / has no company scope
+            Svc --> Ctrl : error (no company scope)
+            Ctrl --> UI : displayError("no company scope")
+            UI --> ATCC : failure
+        else company resolved
+            Svc -> RouteRepo : existsByRouteName(routeName)
+            activate RouteRepo
+            RouteRepo --> Svc : exists (boolean)
+            deactivate RouteRepo
+
+            alt route name already exists
+                Svc --> Ctrl : errorDuplicateRouteName
+                Ctrl --> UI : displayError("route name already exists")
+                UI --> ATCC : failure
+            else route name is new
+                Svc -> AirportRepo : existsByIataCodeAndIcaoCode(\ndepartureIata, departureIcao)
+                activate AirportRepo
+                AirportRepo --> Svc : departureExists (boolean)
+                deactivate AirportRepo
+
+                Svc -> AirportRepo : existsByIataCodeAndIcaoCode(\narrivalIata, arrivalIcao)
+                activate AirportRepo
+                AirportRepo --> Svc : arrivalExists (boolean)
+                deactivate AirportRepo
+
+                alt departure airport not found\nor arrival airport not found
+                    Svc --> Ctrl : errorUnknownAirport
+                    Ctrl --> UI : displayError("airport not found")
+                    UI --> ATCC : failure
+                else both airports exist
+                    alt departure and arrival are the same airport
+                        Svc --> Ctrl : errorSameAirports
+                        Ctrl --> UI : displayError("departure and arrival must differ")
+                        UI --> ATCC : failure
+                    else airports differ
+                        Svc -> Route** : new(routeName, companyName,\ndepartureIata, departureIcao,\narrivalIata, arrivalIcao)
+                        activate Route
+                            note over Route
+                                **Aggregate invariants (domain)**
+                                - routeName globally unique format.
+                                - 2 letters (company initials) + 1..4 digits.
+                                - departure != arrival.
+                                - status = ACTIVE on creation.
+                            end note
+                            Route -> Route : validate()
+                            Route --> Svc : routeInstance
+                        deactivate Route
+
+                        Svc -> RouteRepo : save(routeInstance)
+                        activate RouteRepo
+                            note right of RouteRepo
+                                Unique constraint on
+                                **route_name** as final safeguard.
+                            end note
+                            RouteRepo --> Svc : savedRoute
+                        deactivate RouteRepo
+
+                        Svc --> Ctrl : savedRoute
+                        Ctrl --> UI : displaySuccess
+                        UI --> ATCC : success
+                    end
+                end
+            end
+        end
+
+        deactivate Svc
+    end
+
+deactivate Ctrl
+deactivate UI
+deactivate ATCC
+@enduml
