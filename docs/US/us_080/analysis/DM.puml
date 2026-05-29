@@ -1,0 +1,305 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+left to right direction
+title Domain Model - US080 Register flight plan (analysis)
+
+package "FlightRoute Aggregate" <<Aggregate>> {
+    enum RouteStatus {
+        ACTIVE
+        SUSPENDED
+    }
+
+    class FlightRoute <<Aggregate Root>> {
+        + status: RouteStatus
+    }
+
+    class RouteName <<Value Object>> {
+        + name: String <<unique>>
+    }
+
+    class ArrivalAirportIsoCode <<Value Object>> {
+        + code: String
+    }
+
+    class ArrivalAirportIcaoCode <<Value Object>> {
+        + code: String
+    }
+
+    class DepartureAirportIsoCode <<Value Object>> {
+        + code: String
+    }
+
+    class DepartureAirportIcaoCode <<Value Object>> {
+        + code: String
+    }
+
+    class AirTransportCompanyName <<Value Object>> {
+        + name: String
+    }
+
+    class AircraftRegistration <<Value Object>> {
+        + registration: String
+    }
+
+    FlightRoute *-- "1" AirTransportCompanyName : has
+    FlightRoute *-- "1" RouteName : has
+    FlightRoute *-- "1" ArrivalAirportIsoCode : has
+    FlightRoute *-- "1" ArrivalAirportIcaoCode : has
+    FlightRoute *-- "1" DepartureAirportIsoCode : has
+    FlightRoute *-- "1" DepartureAirportIcaoCode : has
+    FlightRoute *-- "1" AircraftRegistration : has
+}
+
+package "FlightPlan Aggregate" <<Aggregate>> {
+    enum PlanStatus {
+        DRAFT
+        VALIDATED
+    }
+
+    enum PlanTestStatus {
+        NOT_TESTED
+        TESTED
+        VOIDED_BY_WEATHER
+    }
+
+    class FlightPlan <<Aggregate Root>> {
+        + status: PlanStatus
+        + testStatus: PlanTestStatus
+    }
+
+    class WeatherDataRefs <<Value Object>> {
+        + listOfReferences: List<WeatherData>
+    }
+
+    class FuelLoad <<Value Object>> {
+        + fuel: Double
+    }
+
+    class PilotEmail <<Value Object>> {
+        + email: String
+    }
+
+    class SimulationResult <<Value Object>> {
+        + simulationResult: String
+    }
+
+    class RouteName <<Value Object>> {
+        + route: String
+    }
+
+    class FlightDesignator <<Value Object>> {
+        + designator: String
+    }
+
+    FlightPlan *-- "1" SimulationResult : has
+    FlightPlan *-- "1..*" FlightDesignator : has
+    FlightPlan *-- "1..*" RouteName : has
+    FlightPlan *-- "1" PilotEmail : has
+    FlightPlan *-- "1" WeatherDataRefs : has
+    FlightPlan *-- "1" FuelLoad : has
+}
+
+package "Flight Aggregate" <<Aggregate>> {
+    enum FlightType {
+        REGULAR
+        CHARTER
+    }
+
+    enum DayOfWeek {
+        MONDAY
+        TUESDAY
+        WEDNESDAY
+        THURSDAY
+        FRIDAY
+        SATURDAY
+        SUNDAY
+    }
+
+    class Flight <<Aggregate Root>> {
+        + type: FlightType
+    }
+
+    class DepartureSlot <<Value Object>> {
+        + dayOfWeek: DayOfWeek
+    }
+
+    class FlightDesignator <<Value Object>> {
+        + designation: String <<unique>>
+    }
+
+    class DepartureDateTime <<Value Object>> {
+        + date: String
+    }
+
+    class ScheduledArrival <<Value Object>> {
+        + arrival: String
+    }
+
+    class PassengerCount <<Value Object>> {
+        + count: Integer
+    }
+
+    class CargoWeight <<Value Object>> {
+        + value: Double
+    }
+
+    class CurrentValidatedPlan <<Value Object>> {
+        + plan: String
+    }
+
+    class RouteName <<Value Object>> {
+        + name: String
+    }
+
+    class FlightPlanList <<Value Object>> {
+        + list: List<FlightPlan>
+    }
+
+    class AircraftRegistration <<Value Object>> {
+        + registration: String
+    }
+
+    DepartureSlot *-- "1" DepartureDateTime : has
+    Flight *-- "1..*" DepartureSlot : has
+    Flight *-- "1..*" FlightDesignator : has
+    Flight *-- "1..*" ScheduledArrival : has
+    Flight *-- "1..*" PassengerCount : has
+    Flight *-- "1..*" CargoWeight : has
+    Flight *-- "1..*" CurrentValidatedPlan : has
+    Flight *-- "1..*" RouteName : has
+    Flight *-- "1..*" FlightPlanList : has
+    Flight *-- "1..*" AircraftRegistration : has
+}
+
+package "Aircraft Aggregate" <<Aggregate>> {
+    enum SeatClass {
+        ECONOMY
+        BUSINESS
+        FIRST
+    }
+
+    enum OperationalStatus {
+        ACTIVE
+        MAINTENANCE
+        RETIRED
+    }
+
+    class Aircraft <<Aggregate Root>> {
+        + status: OperationalStatus
+    }
+
+    class ManufactureYear <<Value Object>> {
+        + year: Integer
+    }
+
+    class CabinConfiguration <<Value Object>> {
+        + configuration: Map<SeatClass, Integer>
+    }
+
+    class AircraftModelName <<Value Object>> {
+        + name: String
+    }
+
+    class FlightCrewCount <<Value Object>> {
+        + count: Integer
+    }
+
+    class EngineModelName <<Value Object>> {
+        + name: String
+    }
+
+    class AircraftRegistration <<Value Object>> {
+        + registration: String <<unique>>
+    }
+
+    class CountryIsoCode <<Value Object>> {
+        + code: String
+    }
+
+    class AirTransportCompanyName <<Value Object>> {
+        + name: String
+    }
+
+    Aircraft *-- "1" ManufactureYear : has
+    Aircraft *-- "1" CabinConfiguration : has
+    Aircraft *-- "1" FlightCrewCount : has
+    Aircraft *-- "1" AircraftRegistration : has
+    Aircraft *-- "1" AircraftModelName : has
+    Aircraft *-- "1" CountryIsoCode : has
+    Aircraft *-- "1" EngineModelName : has
+    Aircraft *-- "1" AirTransportCompanyName : has
+}
+
+package "User Identity Aggregate" <<Aggregate>> {
+    enum UserStatus {
+        ACTIVE
+        INACTIVE
+    }
+
+    enum PilotStatus {
+        ACTIVE
+        INACTIVE
+    }
+
+    class User <<Aggregate Root>> {
+        + name: String
+        + status: UserStatus
+    }
+
+    class UserEmail <<Value Object>> {
+        + address: String
+    }
+
+    class PhoneNumber <<Value Object>> {
+        + number: String
+    }
+
+    class SecurityClearance <<Value Object>> {
+        + expiryDate: String
+    }
+
+    class SkillsAssessment <<Value Object>> {
+        + lastAssessmentDate: String
+    }
+
+    class AirTransportCompanyName <<Value Object>> {
+        + companyName: String
+    }
+
+    class Pilot <<Entity>> {
+        + status: PilotStatus
+    }
+
+    class CertifiedAircraftModelNames <<Value Object>> {
+        + listOfNames: List<AircraftModelName>
+    }
+
+    class Position <<Value Object>> {
+        + name: String
+    }
+
+    User *-- "1" UserEmail : has
+    User *-- "1" PhoneNumber : has
+    User *-- "1" SecurityClearance : has
+    User *-- "1" SkillsAssessment : has
+    Pilot --|> User
+    Pilot *-- "1..*" CertifiedAircraftModelNames : has
+    Pilot *-- "1" AirTransportCompanyName : has
+    Pilot *-- "1" Position : has
+}
+
+FlightRoute "0..*" ..> "1" Aircraft
+
+Flight "0..*" ..> "1" FlightRoute
+Flight "0..*" ..> "1..*" FlightPlan
+Flight "0..*" ..> "1" Aircraft
+
+FlightPlan "0..*" ..> "1" Pilot
+FlightPlan "0..*" ..> "1" FlightRoute
+FlightPlan "0..*" ..> "1" Flight
+
+Pilot ..> FlightPlan
+
+@enduml
