@@ -1,0 +1,91 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+left to right direction
+
+title Domain Model - US074 Deactivate Flight Route from Date
+
+package "FlightRoute Aggregate" <<Aggregate>> {
+
+    enum RouteStatus {
+        ACTIVE
+        SUSPENDED
+        DEACTIVATION_SCHEDULED
+    }
+
+    class FlightRoute <<Aggregate Root>> {
+        + status: RouteStatus
+    }
+
+    class RouteName <<Value Object>> {
+        + name: String <<unique>>
+    }
+
+    class AirTransportCompanyName <<Value Object>> {
+        + name: String
+    }
+
+    class DeactivationEffectiveDate <<Value Object>> {
+        + date: LocalDate
+    }
+
+    class DepartureAirportIsoCode <<Value Object>>
+    class ArrivalAirportIsoCode <<Value Object>>
+
+    FlightRoute *-- "1" RouteName
+    FlightRoute *-- "1" AirTransportCompanyName
+    FlightRoute *-- "1" DepartureAirportIsoCode
+    FlightRoute *-- "1" ArrivalAirportIsoCode
+    FlightRoute *-- "0..1" DeactivationEffectiveDate : scheduledFrom
+}
+
+package "Flight Aggregate" <<Aggregate>> {
+
+    enum FlightType {
+        REGULAR
+        CHARTER
+    }
+
+    class Flight <<Aggregate Root>> {
+        + type: FlightType
+    }
+
+    class FlightDesignator <<Value Object>> {
+        + designation: String <<unique>>
+    }
+
+    class RouteName <<Value Object>> {
+        + name: String
+    }
+
+    class DepartureSlot <<Value Object>> {
+        + dayOfWeek: DayOfWeek
+    }
+
+    class DepartureDateTime <<Value Object>> {
+        + instant: LocalDateTime
+    }
+
+    Flight *-- "1" FlightDesignator
+    Flight *-- "1" RouteName : references
+    Flight *-- "1..*" DepartureSlot
+    DepartureSlot *-- "1" DepartureDateTime
+}
+
+package "AirTransportCompany Aggregate" <<Aggregate>> {
+
+    class AirTransportCompany <<Aggregate Root>>
+    class AirTransportCompanyName <<Value Object>> {
+        + name: String <<unique>>
+    }
+
+    AirTransportCompany *-- "1" AirTransportCompanyName
+}
+
+FlightRoute "0..*" ..> "1" AirTransportCompany : companyName
+Flight "0..*" ..> "1" FlightRoute : routeName\n(read-only reference)
+
+
+
+@enduml
