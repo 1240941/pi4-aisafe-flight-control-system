@@ -50,8 +50,6 @@ package "eapli.aicontrol.usermanagement.application" {
 
     class AddPilotService {
         - pilotRepository: PilotRepository
-        - aircraftModelRepository: AircraftModelRepository
-        - collaboratorRepository: AirTransportCompanyCollaboratorRepository
         + AddPilotService(...)
         + addPilot(...): Pilot
     }
@@ -75,7 +73,7 @@ package "eapli.aicontrol.usermanagement.repositories" {
 
 }
 
-package "eapli.aicontrol.usermanagement.domain" {
+package "eapli.aicontrol.pilotmanagement.domain" {
 
     class AirTransportCompanyCollaborator {
         + companyName(): AirTransportCompanyName

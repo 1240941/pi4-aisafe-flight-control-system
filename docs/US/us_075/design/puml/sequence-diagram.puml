@@ -6,26 +6,19 @@ actor "Air Transport Company\nCollaborator" as Atcc
 participant ":AddPilotController" as Ctrl
 participant ":AddPilotService" as Svc
 participant ":PilotRepository" as PilotRepo
-participant ":AircraftModelRepository" as ModelRepo
-participant ":AirTransportCompanyCollaboratorRepository" as CollabRepo
 participant "pilot:Pilot" as Pilot
 
-Atcc -> Ctrl : addPilot(name, email,\nphoneNumber, aircraftModels)
+Atcc -> Ctrl : addPilot(email, name,\nphone, position, models)
 activate Ctrl
 
-    Ctrl -> Svc : addPilot(...)
+    Ctrl -> Svc : addPilot(email, name,\nphone, security, skills,\ncompany, position, models)
     activate Svc
 
-        Svc -> CollabRepo : findByEmail(authenticatedUser)
-        activate CollabRepo
-        CollabRepo --> Svc : collaborator
-        deactivate CollabRepo
+        alt null or invalid input
+            Svc --> Ctrl : IllegalArgumentException
+            Ctrl --> Atcc : displayError()
 
-        alt collaborator invalid or no clearance
-            Svc --> Ctrl : errorUnauthorized
-            Ctrl --> Atcc : displayError("Unauthorized operation")
-
-        else collaborator valid
+        else valid input
 
             Svc -> PilotRepo : existsByEmail(email)
             activate PilotRepo
@@ -33,47 +26,31 @@ activate Ctrl
             deactivate PilotRepo
 
             alt email already exists
-                Svc --> Ctrl : errorDuplicateEmail
+                Svc --> Ctrl : IllegalArgumentException
                 Ctrl --> Atcc : displayError("Email already in use")
 
             else email unique
 
-                loop for each aircraft model
-                    Svc -> ModelRepo : findByModelName(modelName)
-                    activate ModelRepo
-                    ModelRepo --> Svc : model / empty
-                    deactivate ModelRepo
-
-                    alt invalid aircraft model
-                        Svc --> Ctrl : errorInvalidModel
-                        Ctrl --> Atcc : displayError("Aircraft model does not exist")
-                    end
-                end
-
-                Svc -> Pilot** : new(name, email,\nphoneNumber, company,\ncertifiedModels, ACTIVE)
+                Svc -> Pilot : new(email, name,\nphone, security,\nskills, company,\nposition, models)
                 activate Pilot
 
                     note over Pilot
-                        **INVARIANTS:**
-                        - email globally unique
-                        - valid collaborator company
-                        - at least one certified model
-                        - all aircraft models exist
-                        - pilot created ACTIVE
+                        Invariants enforced in constructor:
+                        - non-null fields
+                        - non-empty model list
+                        - trimmed company & position
                     end note
 
-                    Pilot -> Pilot : validate()
-                    Pilot --> Svc : instance
-
+                Pilot --> Svc : instance
                 deactivate Pilot
 
-                Svc -> PilotRepo : save(instance)
+                Svc -> PilotRepo : save(pilot)
                 activate PilotRepo
-                PilotRepo --> Svc : saved
+                PilotRepo --> Svc : saved pilot
                 deactivate PilotRepo
 
-                Svc --> Ctrl : success
-                Ctrl --> Atcc : displaySuccess
+                Svc --> Ctrl : Pilot
+                Ctrl --> Atcc : displaySuccess(pilot)
             end
         end
 
