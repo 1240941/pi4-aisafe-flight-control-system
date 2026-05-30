@@ -146,4 +146,11 @@ class AircraftModelTest {
         final AircraftModel model = emptyEngines("A318", "Airbus");
         model.validate();
     }
+
+    @Test
+    void protectedConstructorForOrm() throws Exception {
+        final var ctor = AircraftModel.class.getDeclaredConstructor();
+        ctor.setAccessible(true);
+        ctor.newInstance();
+    }
 }

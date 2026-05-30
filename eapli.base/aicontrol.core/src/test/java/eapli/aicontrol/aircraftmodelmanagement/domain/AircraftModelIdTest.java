@@ -3,6 +3,7 @@ package eapli.aicontrol.aircraftmodelmanagement.domain;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -35,5 +36,8 @@ class AircraftModelIdTest {
         assertEquals(left, right);
         assertEquals(left.hashCode(), right.hashCode());
         assertTrue(left.equals(left));
+        assertNotEquals(left, null);
+        assertNotEquals(left, "not-an-id");
+        assertNotEquals(left, new AircraftModelId("A321", "Airbus"));
     }
 }

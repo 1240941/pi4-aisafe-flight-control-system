@@ -83,4 +83,29 @@ class FlightRouteTest {
         route.validate();
         assertEquals(RouteStatus.ACTIVE, route.status());
     }
+
+    @Test
+    void validateRejectsNullRouteNameViaReflection() throws Exception {
+        final FlightRoute route = new FlightRoute("AL105", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ");
+        final var field = FlightRoute.class.getDeclaredField("routeName");
+        field.setAccessible(true);
+        field.set(route, null);
+        assertThrows(IllegalStateException.class, route::validate);
+    }
+
+    @Test
+    void validateRejectsNullStatusViaReflection() throws Exception {
+        final FlightRoute route = new FlightRoute("AL106", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ");
+        final var field = FlightRoute.class.getDeclaredField("status");
+        field.setAccessible(true);
+        field.set(route, null);
+        assertThrows(IllegalStateException.class, route::validate);
+    }
+
+    @Test
+    void protectedConstructorForOrm() throws Exception {
+        final var ctor = FlightRoute.class.getDeclaredConstructor();
+        ctor.setAccessible(true);
+        ctor.newInstance();
+    }
 }

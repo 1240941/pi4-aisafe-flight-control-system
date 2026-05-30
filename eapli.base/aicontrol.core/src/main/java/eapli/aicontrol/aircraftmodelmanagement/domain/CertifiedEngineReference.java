@@ -1,14 +1,25 @@
 package eapli.aicontrol.aircraftmodelmanagement.domain;
 
-import java.io.Serializable;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
+
 import java.util.Objects;
 
 /**
  * Certified engine option for an aircraft model: composite key matches {@code EngineModel} (name + manufacturer).
  */
-public final class CertifiedEngineReference implements Serializable {
-    private final String engineModelName;
-    private final String engineManufacturerName;
+@Embeddable
+public class CertifiedEngineReference {
+
+    @Column(name = "engine_model_name", nullable = false, length = 120)
+    private String engineModelName;
+
+    @Column(name = "engine_manufacturer_name", nullable = false, length = 120)
+    private String engineManufacturerName;
+
+    protected CertifiedEngineReference() {
+        // for ORM
+    }
 
     public CertifiedEngineReference(final String engineModelName, final String engineManufacturerName) {
         if (engineModelName == null || engineModelName.trim().isEmpty()) {

@@ -1,12 +1,15 @@
 package eapli.aicontrol.aircraftmodelmanagement.domain;
 
-import java.io.Serializable;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
+
 import java.util.Objects;
 
 /**
  * Natural key for an aircraft model: model name and aircraft manufacturer.
  */
-public final class AircraftModelId implements Serializable {
+@Embeddable
+public class AircraftModelId {
 
     /**
      * Placeholder manufacturer for aggregates created with only the model name (pre-US055 compatibility).
@@ -14,8 +17,15 @@ public final class AircraftModelId implements Serializable {
      */
     public static final String LEGACY_UNSPECIFIED_MANUFACTURER = "\u2014";
 
-    private final String modelName;
-    private final String manufacturerName;
+    @Column(name = "model_name", nullable = false, length = 120)
+    private String modelName;
+
+    @Column(name = "manufacturer_name", nullable = false, length = 120)
+    private String manufacturerName;
+
+    protected AircraftModelId() {
+        // for ORM
+    }
 
     /**
      * Legacy constructor: uses {@link #LEGACY_UNSPECIFIED_MANUFACTURER} as manufacturer.
