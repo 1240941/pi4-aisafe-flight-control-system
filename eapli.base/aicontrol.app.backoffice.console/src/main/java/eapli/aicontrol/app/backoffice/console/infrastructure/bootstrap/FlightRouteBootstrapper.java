@@ -19,11 +19,11 @@ public class FlightRouteBootstrapper {
             DomainUserRepositoryProvider.get());
 
     public boolean execute() {
-        if (flightRouteRepository.existsByRouteName("AL101")) {
+        if (flightRouteRepository.existsByRouteName("AI101")) {
             return true;
         }
         try {
-            service.createFlightRoute("AL101", "OPO", "LPPR", "VSE", "LPVZ", "atcc.alsafe@alsafe.com");
+            service.createFlightRoute("AI101", "OPO", "LPPR", "VSE", "LPVZ", "atcc.alsafe@alsafe.com");
             return true;
         } catch (final IllegalArgumentException | IllegalStateException ex) {
             return true;

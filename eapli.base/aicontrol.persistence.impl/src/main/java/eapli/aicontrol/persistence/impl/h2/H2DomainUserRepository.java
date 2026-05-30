@@ -7,7 +7,12 @@ import eapli.aicontrol.usermanagement.domain.BackofficeOperatorUser;
 import eapli.aicontrol.usermanagement.domain.FlightControlOperator;
 import eapli.aicontrol.usermanagement.domain.Pilot;
 import eapli.aicontrol.usermanagement.domain.User;
+import eapli.aicontrol.usermanagement.domain.PhoneNumber;
+import eapli.aicontrol.usermanagement.domain.PilotStatus;
+import eapli.aicontrol.usermanagement.domain.SecurityClearance;
+import eapli.aicontrol.usermanagement.domain.SkillsAssessment;
 import eapli.aicontrol.usermanagement.domain.UserEmail;
+import eapli.aicontrol.usermanagement.domain.UserStatus;
 import eapli.aicontrol.usermanagement.domain.WeatherPerson;
 import eapli.aicontrol.usermanagement.repositories.DomainUserRepository;
 
@@ -17,7 +22,9 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.StringJoiner;
@@ -116,6 +123,51 @@ public class H2DomainUserRepository implements DomainUserRepository {
             }
         } catch (final SQLException ex) {
             throw new IllegalStateException("Unable to query DOMAIN_USER profile in H2", ex);
+        }
+    }
+
+    @Override
+    public Optional<Pilot> findPilotByEmail(final String email) {
+        if (email == null || email.isBlank()) {
+            return Optional.empty();
+        }
+        final String sql = """
+                select email, full_name, phone, security_expiry, skills_date, status, role, role_data
+                from DOMAIN_USER
+                where lower(email) = lower(?)
+                """;
+        try (Connection conn = connection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, email.trim());
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return Optional.empty();
+                }
+                if (!Pilot.class.getSimpleName().equals(rs.getString("role"))) {
+                    return Optional.empty();
+                }
+                final Map<String, String> data = parseRoleData(rs.getString("role_data"));
+                final String certified = data.get("certifiedAircraftModelIds");
+                final List<String> modelIds = certified == null || certified.isBlank()
+                        ? List.of()
+                        : Arrays.stream(certified.split(","))
+                        .map(String::trim)
+                        .filter(s -> !s.isBlank())
+                        .toList();
+                return Optional.of(new Pilot(
+                        new UserEmail(rs.getString("email")),
+                        rs.getString("full_name"),
+                        new PhoneNumber(rs.getString("phone")),
+                        new SecurityClearance(rs.getDate("security_expiry").toLocalDate()),
+                        new SkillsAssessment(rs.getDate("skills_date").toLocalDate()),
+                        UserStatus.valueOf(rs.getString("status")),
+                        data.get("companyName"),
+                        data.get("position"),
+                        modelIds,
+                        PilotStatus.valueOf(data.getOrDefault("pilotStatus", PilotStatus.ACTIVE.name()))));
+            }
+        } catch (final SQLException ex) {
+            throw new IllegalStateException("Unable to read pilot from DOMAIN_USER in H2", ex);
         }
     }
 

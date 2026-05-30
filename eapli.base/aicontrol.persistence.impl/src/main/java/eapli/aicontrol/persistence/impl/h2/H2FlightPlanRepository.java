@@ -1,5 +1,6 @@
 package eapli.aicontrol.persistence.impl.h2;
 
+import eapli.aicontrol.flightplanmanagement.domain.FlightPlan;
 import eapli.aicontrol.flightplanmanagement.domain.ImportedFlightPlan;
 import eapli.aicontrol.flightplanmanagement.repositories.FlightPlanRepository;
 
@@ -9,6 +10,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.sql.Timestamp;
 import java.util.LinkedHashSet;
 import java.util.Optional;
 import java.util.Set;
@@ -29,6 +31,7 @@ public class H2FlightPlanRepository implements FlightPlanRepository {
 
     public H2FlightPlanRepository() {
         ensureTable();
+        ensureRegisteredTable();
     }
 
     private static Connection connection() throws SQLException {
@@ -50,6 +53,69 @@ public class H2FlightPlanRepository implements FlightPlanRepository {
             stmt.execute(ddl);
         } catch (final SQLException ex) {
             throw new IllegalStateException("Unable to initialize FLIGHT_PLAN table in H2", ex);
+        }
+    }
+
+    private void ensureRegisteredTable() {
+        final String ddl = """
+                create table if not exists REGISTERED_FLIGHT_PLAN (
+                    flight_designator varchar(32) primary key,
+                    route_name varchar(64) not null,
+                    aircraft_registration varchar(32) not null,
+                    departure_date_time timestamp not null,
+                    fuel_load double not null,
+                    pilot_email varchar(255) not null,
+                    plan_status varchar(32) not null,
+                    plan_test_status varchar(32) not null
+                )
+                """;
+        try (Connection conn = connection(); Statement stmt = conn.createStatement()) {
+            stmt.execute(ddl);
+        } catch (final SQLException ex) {
+            throw new IllegalStateException("Unable to initialize REGISTERED_FLIGHT_PLAN table in H2", ex);
+        }
+    }
+
+    @Override
+    public boolean existsByFlightDesignator(final String flightDesignator) {
+        final String sql = """
+                select count(*)
+                from REGISTERED_FLIGHT_PLAN
+                where lower(flight_designator) = lower(?)
+                """;
+        try (Connection conn = connection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, flightDesignator.trim());
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && rs.getLong(1) > 0;
+            }
+        } catch (final SQLException ex) {
+            throw new IllegalStateException("Unable to query REGISTERED_FLIGHT_PLAN in H2", ex);
+        }
+    }
+
+    @Override
+    public FlightPlan saveRegistered(final FlightPlan plan) {
+        final String sql = """
+                insert into REGISTERED_FLIGHT_PLAN
+                (flight_designator, route_name, aircraft_registration, departure_date_time,
+                 fuel_load, pilot_email, plan_status, plan_test_status)
+                values (?, ?, ?, ?, ?, ?, ?, ?)
+                """;
+        try (Connection conn = connection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, plan.flightDesignator());
+            ps.setString(2, plan.routeName());
+            ps.setString(3, plan.aircraftRegistration());
+            ps.setTimestamp(4, Timestamp.valueOf(plan.departureDateTime()));
+            ps.setDouble(5, plan.fuelLoad());
+            ps.setString(6, plan.pilotEmail());
+            ps.setString(7, plan.status().name());
+            ps.setString(8, plan.testStatus().name());
+            ps.executeUpdate();
+            return plan;
+        } catch (final SQLException ex) {
+            throw new IllegalStateException("Unable to save REGISTERED_FLIGHT_PLAN in H2", ex);
         }
     }
 

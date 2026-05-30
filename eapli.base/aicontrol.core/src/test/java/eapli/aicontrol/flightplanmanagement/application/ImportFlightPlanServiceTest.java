@@ -1,5 +1,6 @@
 package eapli.aicontrol.flightplanmanagement.application;
 
+import eapli.aicontrol.flightplanmanagement.domain.FlightPlan;
 import eapli.aicontrol.flightplanmanagement.domain.ImportedFlightPlan;
 import eapli.aicontrol.flightplanmanagement.repositories.FlightPlanRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -111,6 +112,16 @@ class ImportFlightPlanServiceTest {
         @Override
         public Set<String> knownFlightIds() {
             return Set.copyOf(plans.keySet());
+        }
+
+        @Override
+        public boolean existsByFlightDesignator(final String flightDesignator) {
+            return false;
+        }
+
+        @Override
+        public FlightPlan saveRegistered(final FlightPlan plan) {
+            throw new UnsupportedOperationException("not used in import tests");
         }
     }
 }

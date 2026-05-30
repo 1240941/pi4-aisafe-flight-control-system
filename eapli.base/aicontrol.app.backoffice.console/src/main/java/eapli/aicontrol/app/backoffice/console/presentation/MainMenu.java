@@ -12,6 +12,7 @@ import eapli.aicontrol.app.backoffice.console.presentation.airport.RegisterAirpo
 import eapli.aicontrol.app.backoffice.console.presentation.aircraftmodelmanagement.AddCertifiedEngineUI;
 import eapli.aicontrol.app.backoffice.console.presentation.aircraftmodelmanagement.RegisterAircraftModelUI;
 import eapli.aicontrol.app.backoffice.console.presentation.enginemodel.RegisterEngineModelUI;
+import eapli.aicontrol.app.backoffice.console.presentation.flightplan.RegisterFlightPlanUI;
 import eapli.aicontrol.app.backoffice.console.presentation.flightplan.ImportFlightPlanUI;
 import eapli.aicontrol.app.backoffice.console.presentation.flightroutemanagement.CreateFlightRouteUI;
 import eapli.aicontrol.app.backoffice.console.presentation.fleet.AddFleetAircraftUI;
@@ -169,7 +170,8 @@ public class MainMenu extends AbstractUI {
     private static Menu buildFlightPlansMenu() {
         final Menu menu = new Menu("Flight Plans >");
         menu.addItem(1, "Import flight plan from file", new ImportFlightPlanUI()::show);
-        menu.addItem(2, "Consult weather data", new ConsultWeatherDataUI()::show);
+        menu.addItem(2, "Register flight plan", new RegisterFlightPlanUI()::show);
+        menu.addItem(3, "Consult weather data", new ConsultWeatherDataUI()::show);
         menu.addItem(0, "Return", Actions.SUCCESS);
         return menu;
     }

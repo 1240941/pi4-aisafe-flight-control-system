@@ -55,11 +55,21 @@ public class FlightRoute {
     public FlightRoute(final String routeName, final String companyName,
                        final String departureIata, final String departureIcao,
                        final String arrivalIata, final String arrivalIcao) {
+        this(routeName, companyName, departureIata, departureIcao, arrivalIata, arrivalIcao, RouteStatus.ACTIVE);
+    }
+
+    /**
+     * Reconstitutes a persisted route (US080 / persistence). New routes from US073 use the 6-arg constructor.
+     */
+    public FlightRoute(final String routeName, final String companyName,
+                       final String departureIata, final String departureIcao,
+                       final String arrivalIata, final String arrivalIcao,
+                       final RouteStatus status) {
         this.routeName = new RouteName(routeName);
         this.companyName = new AirTransportCompanyName(companyName);
         this.departureAirport = new RouteAirportCodes(departureIata, departureIcao);
         this.arrivalAirport = new RouteAirportCodes(arrivalIata, arrivalIcao);
-        this.status = RouteStatus.ACTIVE;
+        this.status = Objects.requireNonNull(status, "status must not be null");
         validate();
     }
 

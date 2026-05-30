@@ -1,5 +1,6 @@
 package eapli.aicontrol.flightplanmanagement.repositories;
 
+import eapli.aicontrol.flightplanmanagement.domain.FlightPlan;
 import eapli.aicontrol.flightplanmanagement.domain.ImportedFlightPlan;
 
 import java.util.Optional;
@@ -14,4 +15,8 @@ public interface FlightPlanRepository {
     Optional<ImportedFlightPlan> findByFlightId(String flightId);
 
     Set<String> knownFlightIds();
+
+    boolean existsByFlightDesignator(String flightDesignator);
+
+    FlightPlan saveRegistered(FlightPlan plan);
 }

@@ -1,5 +1,6 @@
 package eapli.aicontrol.usermanagement.repositories;
 
+import eapli.aicontrol.usermanagement.domain.Pilot;
 import eapli.aicontrol.usermanagement.domain.User;
 import eapli.aicontrol.usermanagement.domain.UserEmail;
 
@@ -14,4 +15,6 @@ public interface DomainUserRepository {
      * Domain profile company name for {@code AirTransportCompanyCollaborator} users (matches AIR_TRANSPORT_COMPANY scope).
      */
     Optional<String> airTransportCompanyNameForUserEmail(String email);
+
+    Optional<Pilot> findPilotByEmail(String email);
 }
