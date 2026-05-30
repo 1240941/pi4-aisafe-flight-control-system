@@ -52,4 +52,24 @@ class H2AirportRepositoryTest {
         assertEquals(1,
                 StreamSupport.stream(repo.findAll().spliterator(), false).count());
     }
+
+    @Test
+    void existsByIataCodeAndIcaoCodeRequiresBothOnSameAirport() {
+        Airport a = new Airport(
+                "Porto Airport",
+                "Porto",
+                "OPO",
+                "LPPR",
+                new AirportCoordinates(41.2, -8.6),
+                69,
+                "ACA1",
+                "PT"
+        );
+        repo.save(a);
+
+        assertTrue(repo.existsByIataCodeAndIcaoCode("OPO", "LPPR"));
+        assertTrue(repo.existsByIataCodeAndIcaoCode("opo", "lppr"));
+        assertFalse(repo.existsByIataCodeAndIcaoCode("OPO", "LPPT"));
+        assertFalse(repo.existsByIataCodeAndIcaoCode("LIS", "LPPR"));
+    }
 }

@@ -11,7 +11,7 @@
     <name>sem4pi2526 root aggregator</name>
 
     <modules>
+        <!-- lprog-core-flight-dsl is built via eapli.base (see eapli.base/pom.xml modules) -->
         <module>eapli.base</module>
-        <module>lprog-core-flight-dsl</module>
     </modules>
 </project>

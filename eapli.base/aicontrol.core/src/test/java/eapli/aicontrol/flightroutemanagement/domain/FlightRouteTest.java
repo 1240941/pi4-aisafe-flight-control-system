@@ -1,0 +1,86 @@
+package eapli.aicontrol.flightroutemanagement.domain;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+class FlightRouteTest {
+
+    @Test
+    void createsActiveRouteWhenValid() {
+        final FlightRoute route = new FlightRoute("al101", "ALSafe",
+                "opo", "lppr", "vse", "lpvz");
+        assertEquals("AL101", route.routeName());
+        assertEquals("ALSafe", route.companyName());
+        assertEquals("OPO", route.departureIata());
+        assertEquals("LPPR", route.departureIcao());
+        assertEquals("VSE", route.arrivalIata());
+        assertEquals("LPVZ", route.arrivalIcao());
+        assertEquals(RouteStatus.ACTIVE, route.status());
+    }
+
+    @Test
+    void rejectsDuplicateAirports() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new FlightRoute("AL102", "ALSafe", "OPO", "LPPR", "OPO", "LPPR"));
+    }
+
+    @Test
+    void allowsSameIataWithDifferentIcao() {
+        final FlightRoute route = new FlightRoute("AL103", "ALSafe", "OPO", "LPPR", "OPO", "XXXX");
+        assertEquals("OPO", route.departureIata());
+        assertEquals("OPO", route.arrivalIata());
+        assertNotEquals(route.departureIcao(), route.arrivalIcao());
+    }
+
+    @Test
+    void rejectsInvalidRouteNameFormat() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new FlightRoute("A1", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ"));
+        assertThrows(IllegalArgumentException.class,
+                () -> new FlightRoute("AL12345", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ"));
+        assertThrows(IllegalArgumentException.class,
+                () -> new FlightRoute("ALPH", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ"));
+    }
+
+    @Test
+    void rejectsRouteNameNotMatchingCompanyInitials() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new FlightRoute("TP101", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ"));
+    }
+
+    @Test
+    void rejectsBlankOrNullMandatoryFields() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new FlightRoute(null, "ALSafe", "OPO", "LPPR", "VSE", "LPVZ"));
+        assertThrows(IllegalArgumentException.class,
+                () -> new FlightRoute("AL101", "  ", "OPO", "LPPR", "VSE", "LPVZ"));
+        assertThrows(IllegalArgumentException.class,
+                () -> new FlightRoute("AL101", "ALSafe", "OP", "LPPR", "VSE", "LPVZ"));
+        assertThrows(IllegalArgumentException.class,
+                () -> new FlightRoute("AL101", "ALSafe", "OPO", "LPR", "VSE", "LPVZ"));
+    }
+
+    @Test
+    void equalsAndHashCodeByRouteName() {
+        final FlightRoute first = new FlightRoute("AL101", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ");
+        final FlightRoute sameName = new FlightRoute("AL101", "ALSafe", "LIS", "LPPT", "OPO", "LPPR");
+        final FlightRoute other = new FlightRoute("AL102", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ");
+
+        assertEquals(first, first);
+        assertEquals(first, sameName);
+        assertEquals(first.hashCode(), sameName.hashCode());
+        assertNotEquals(first, other);
+        assertNotEquals(null, first);
+        assertNotEquals("AL101", first);
+    }
+
+    @Test
+    void validateCanBeCalledExplicitly() {
+        final FlightRoute route = new FlightRoute("AL104", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ");
+        route.validate();
+        assertEquals(RouteStatus.ACTIVE, route.status());
+    }
+}

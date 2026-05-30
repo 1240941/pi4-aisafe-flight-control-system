@@ -78,6 +78,24 @@ public class H2AirportRepository implements AirportRepository {
     }
 
     @Override
+    public boolean existsByIataCodeAndIcaoCode(final String iataCode, final String icaoCode) {
+        final String sql = """
+                select count(*) from AIRPORT
+                where lower(iata_code) = lower(?) and lower(icao_code) = lower(?)
+                """;
+        try (Connection conn = connection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, iataCode.trim());
+            ps.setString(2, icaoCode.trim());
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && rs.getLong(1) > 0;
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Unable to query AIRPORT by IATA and ICAO", ex);
+        }
+    }
+
+    @Override
     public Airport save(Airport airport) {
         final String sql = """
                 insert into AIRPORT(name,town,iata_code,icao_code,latitude,longitude,altitude,air_control_area_id,country_id)

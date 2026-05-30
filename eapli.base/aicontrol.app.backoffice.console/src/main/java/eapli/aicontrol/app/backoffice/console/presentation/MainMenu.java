@@ -12,6 +12,7 @@ import eapli.aicontrol.app.backoffice.console.presentation.aircraftmodelmanageme
 import eapli.aicontrol.app.backoffice.console.presentation.aircraftmodelmanagement.RegisterAircraftModelUI;
 import eapli.aicontrol.app.backoffice.console.presentation.enginemodel.RegisterEngineModelUI;
 import eapli.aicontrol.app.backoffice.console.presentation.flightplan.ImportFlightPlanUI;
+import eapli.aicontrol.app.backoffice.console.presentation.flightroutemanagement.CreateFlightRouteUI;
 import eapli.aicontrol.app.backoffice.console.presentation.fleet.AddFleetAircraftUI;
 import eapli.aicontrol.app.backoffice.console.presentation.fleet.DecommissionFleetUI;
 import eapli.aicontrol.app.backoffice.console.presentation.fleet.ListFleetUI;
@@ -56,6 +57,7 @@ public class MainMenu extends AbstractUI {
         }
         if (sessionHasRole(AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR)) {
             menu.addSubMenu(option++, buildFleetMenu());
+            menu.addSubMenu(option++, buildFlightRoutesMenu());
         }
         if (sessionHasRole(AiControlRoles.PILOT)) {
             menu.addSubMenu(option++, buildFlightPlansMenu());
@@ -137,6 +139,13 @@ public class MainMenu extends AbstractUI {
         menu.addItem(1, "Add aircraft to fleet", new AddFleetAircraftUI()::show);
         menu.addItem(2, "List company fleet", new ListFleetUI()::show);
         menu.addItem(3, "Decommission aircraft", new DecommissionFleetUI()::show);
+        menu.addItem(0, "Return", Actions.SUCCESS);
+        return menu;
+    }
+
+    private static Menu buildFlightRoutesMenu() {
+        final Menu menu = new Menu("Flight Routes >");
+        menu.addItem(1, "Create flight route", new CreateFlightRouteUI()::show);
         menu.addItem(0, "Return", Actions.SUCCESS);
         return menu;
     }

@@ -7,6 +7,11 @@ public interface AirportRepository {
 
     boolean existsByIcaoCode(String icaoCode);
 
+    /**
+     * Returns true when a single airport is registered with the given IATA and ICAO codes (US073).
+     */
+    boolean existsByIataCodeAndIcaoCode(String iataCode, String icaoCode);
+
     Airport save(Airport airport);
 
     Iterable<Airport> findAll();
