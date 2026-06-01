@@ -11,7 +11,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Captures ANTLR lexer/parser diagnostics with line/column (§3.4.4.6).
+ * Captures ANTLR lexer/parser diagnostics with line/column.
  */
 public final class DslErrorCollector extends BaseErrorListener {
 
@@ -27,7 +27,7 @@ public final class DslErrorCollector extends BaseErrorListener {
                             final int line, final int charPositionInLine, final String msg,
                             final RecognitionException e) {
         // ANTLR charPositionInLine is 0-based; expose 1-based column for users
-        issues.add(new ImportIssue(phase, line, charPositionInLine + 1, msg));
+        issues.add(ImportIssue.at(phase, line, charPositionInLine + 1, msg));
     }
 
     public List<ImportIssue> issues() {

@@ -8,7 +8,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Outcome of US081 file import (Core Flight DSL from US083): only {@link #plan()} when {@link #ok()} is true.
+ * Outcome of US121 file import: only {@link #plan()} when {@link #ok()} is true.
  */
 public final class FlightPlanImportResult {
 

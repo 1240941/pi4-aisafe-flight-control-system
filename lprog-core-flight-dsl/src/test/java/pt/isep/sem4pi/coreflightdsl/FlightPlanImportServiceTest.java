@@ -23,13 +23,24 @@ class FlightPlanImportServiceTest {
     }
 
     @Test
-    void invalidSyntaxReportsSyntacticIssues() throws Exception {
+    void invalidSyntaxReportsSyntacticIssuesWithPosition() throws Exception {
         final FlightPlanImportResult result =
                 FlightPlanImportService.importFromPath(RESOURCES.resolve("invalid-syntax.flight"));
         assertFalse(result.ok());
         assertTrue(result.plan().isEmpty());
         assertTrue(result.issues().stream().anyMatch(i -> i.phase() == ImportPhase.SYNTACTIC
                 || i.phase() == ImportPhase.LEXICAL));
+        assertTrue(result.issues().stream().anyMatch(FlightPlanImportServiceTest::hasSourcePosition));
+    }
+
+    @Test
+    void invalidLexicalReportsLexicalIssuesWithPosition() throws Exception {
+        final FlightPlanImportResult result =
+                FlightPlanImportService.importFromPath(RESOURCES.resolve("invalid-lexical.flight"));
+        assertFalse(result.ok());
+        assertTrue(result.issues().stream().anyMatch(i -> i.phase() == ImportPhase.LEXICAL),
+                () -> result.issues().toString());
+        assertTrue(result.issues().stream().anyMatch(FlightPlanImportServiceTest::hasSourcePosition));
     }
 
     @Test
@@ -47,5 +58,9 @@ class FlightPlanImportServiceTest {
                 RESOURCES.resolve("valid.flight"), Set.of("DEMO01"));
         assertFalse(result.ok());
         assertTrue(result.issues().stream().anyMatch(i -> i.message().contains("not unique")));
+    }
+
+    private static boolean hasSourcePosition(final ImportIssue issue) {
+        return issue.hasPosition();
     }
 }

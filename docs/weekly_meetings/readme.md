@@ -116,3 +116,42 @@ Each week must include:
   - Produce initial analysis/design artifacts and open the first implementation PRs/issues accordingly.
 
 ---
+
+## Week 5 (01/06)
+
+### Contents Added This Week
+
+- **`US042`**:
+  - Domain model, class diagram, and sequence diagram committed.
+  - Fixtures CSV, acceptance tests, and minimal implementation committed.
+- **`US043`**:
+  - Analysis and DM update in global artifacts committed.
+  - Design, implementation, and tests committed.
+- **`US073`**:
+  - Analysis, design, implementation, and test corrections committed.
+- **`US074`**:
+  - Analysis, design diagrams, and readme committed.
+- **`US075`**:
+  - Domain model, readme, class and sequence diagrams, design corrections, implementation, and tests committed.
+- **`US080`**:
+  - Analysis and design committed.
+- **`US085`**:
+  - Analysis and design (class + sequence diagrams) committed.
+- **`US121`**:
+  - Integration with `eapli.base` and readme update committed.
+- **Backoffice / shared fixes**:
+  - Weather data and airport aggregate corrections committed.
+  - Console UI adjustments (coordinates, disable/enable user flow) committed.
+
+### Goals for Next Week
+
+
+- **`US085`**:
+  - Start implementation from the approved analysis and design.
+- **`US074`**:
+  - Move from documentation to implementation.
+- **Sprint 3 (remaining scope)**:
+  - Continue owned user stories according to the Sprint 3 backlog.
+  - Flag dependencies early when stories share the same modules or persistence layer.
+
+---

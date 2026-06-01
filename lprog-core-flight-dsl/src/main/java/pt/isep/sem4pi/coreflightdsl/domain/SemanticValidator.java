@@ -12,8 +12,7 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Semantic validation for Core Flight DSL plans (US083 rules; used by US081 import).
- * All issues are collected in a single pass.
+ * Semantic validation for Core Flight DSL plans (US121). All issues are collected in a single pass.
  */
 public final class SemanticValidator {
 
@@ -51,7 +50,7 @@ public final class SemanticValidator {
                 .filter(Objects::nonNull)
                 .anyMatch(id -> id.equals(plan.flightId()));
         if (duplicate) {
-            issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
+            issues.add(ImportIssue.semantic(
                     "Flight identifier '" + plan.flightId() + "' is not unique in the system."));
         }
     }
@@ -59,7 +58,7 @@ public final class SemanticValidator {
     private static void planDepartureTimeFormat(final FlightPlanModel plan, final List<ImportIssue> issues) {
         plan.departureTimeRaw().ifPresent(raw -> {
             if (!raw.isBlank() && !isValidIsoDateTime(raw)) {
-                issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
+                issues.add(ImportIssue.semantic(
                         "DEPARTURE_TIME: invalid calendar value "
                                 + "(expected ISO-8601 local datetime, e.g. 2026-05-10T09:00:00): " + raw));
             }
@@ -71,15 +70,15 @@ public final class SemanticValidator {
             final LegModel leg = legs.get(i);
             final int legIndex = i + 1;
             if (leg.departureAirport().equalsIgnoreCase(leg.arrivalAirport())) {
-                issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
+                issues.add(ImportIssue.semantic(
                         "Leg " + legIndex + ": departure and arrival airports must differ."));
             }
             if (leg.segments().isEmpty()) {
-                issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
+                issues.add(ImportIssue.semantic(
                         "Leg " + legIndex + ": at least one segment is required."));
             }
             if (leg.fuel().quantity().value() <= 0) {
-                issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
+                issues.add(ImportIssue.semantic(
                         "Leg " + legIndex + ": fuel quantity must be strictly positive."));
             }
         }
@@ -90,11 +89,11 @@ public final class SemanticValidator {
             final LegModel leg = legs.get(i);
             final int legIndex = i + 1;
             if (!leg.route().originAirport().equalsIgnoreCase(leg.departureAirport())) {
-                issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
+                issues.add(ImportIssue.semantic(
                         "Leg " + legIndex + ": route origin must match leg departure airport."));
             }
             if (!leg.route().destinationAirport().equalsIgnoreCase(leg.arrivalAirport())) {
-                issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
+                issues.add(ImportIssue.semantic(
                         "Leg " + legIndex + ": route destination must match leg arrival airport."));
             }
         }
@@ -115,7 +114,7 @@ public final class SemanticValidator {
                                          final List<ImportIssue> issues) {
         final String c = code.toUpperCase(Locale.ROOT);
         if (!(c.length() == 3 || c.length() == 4) || !c.chars().allMatch(Character::isLetter)) {
-            issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
+            issues.add(ImportIssue.semantic(
                     "Leg " + legIdx + " " + role
                             + ": airport code must be IATA (3 letters) or ICAO (4 letters): " + code));
         }
@@ -129,30 +128,30 @@ public final class SemanticValidator {
                 final int legNum = legIdx;
                 final int segmentNum = segIdx;
                 if (segment.from().altitude().value() < 0 || segment.to().altitude().value() < 0) {
-                    issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
+                    issues.add(ImportIssue.semantic(
                             "Leg " + legNum + " segment " + segmentNum + ": altitudes must be non-negative."));
                 }
                 if (samePoint(segment.from(), segment.to())) {
-                    issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
+                    issues.add(ImportIssue.semantic(
                             "Leg " + legNum + " segment " + segmentNum
                                     + ": segment start and end coordinates must differ."));
                 }
                 segment.corridorWidth().ifPresent(width -> {
                     if (width.value() <= 0) {
-                        issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
+                        issues.add(ImportIssue.semantic(
                                 "Leg " + legNum + " segment " + segmentNum + ": width must be strictly positive."));
                     }
                 });
                 segment.windDirectionDegrees().ifPresent(deg -> {
                     if (deg < 0 || deg > 360) {
-                        issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
+                        issues.add(ImportIssue.semantic(
                                 "Leg " + legNum + " segment " + segmentNum
                                         + ": wind direction must be between 0 and 360 degrees."));
                     }
                 });
                 segment.windSpeed().ifPresent(speed -> {
                     if (speed.value() <= 0) {
-                        issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
+                        issues.add(ImportIssue.semantic(
                                 "Leg " + legNum + " segment " + segmentNum
                                         + ": wind speed must be strictly positive."));
                     }
@@ -166,7 +165,7 @@ public final class SemanticValidator {
     private static void legAirportChaining(final List<LegModel> legs, final List<ImportIssue> issues) {
         for (int i = 0; i < legs.size() - 1; i++) {
             if (!legs.get(i).arrivalAirport().equalsIgnoreCase(legs.get(i + 1).departureAirport())) {
-                issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
+                issues.add(ImportIssue.semantic(
                         "Leg " + (i + 1) + " arrival airport must match leg " + (i + 2) + " departure airport."));
             }
         }
@@ -184,7 +183,7 @@ public final class SemanticValidator {
         final Set<String> seen = new LinkedHashSet<>();
         for (final String airport : sequence) {
             if (!seen.add(airport)) {
-                issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
+                issues.add(ImportIssue.semantic(
                         "Airport " + airport + " cannot be visited twice in the same flight."));
             }
         }

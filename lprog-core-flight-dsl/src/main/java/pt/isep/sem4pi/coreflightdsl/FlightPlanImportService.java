@@ -18,21 +18,18 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * US081 — import a flight plan file after full validation.
- * US083 — grammar, listener, visitor and {@link SemanticValidator} live in this module;
- * this class orchestrates the pipeline only (no separate grammar for US081).
+ * US121 — import and validate a Core Flight DSL file ({@code .flight}).
+ * Orchestrates lexer, parser, listener, visitor, and {@link SemanticValidator}.
  */
 public final class FlightPlanImportService {
 
     private FlightPlanImportService() {
     }
 
-    /** US081: validate file at {@code path} and build domain model when {@link FlightPlanImportResult#ok()}. */
     public static FlightPlanImportResult importFromPath(final Path path) throws IOException {
         return importFromCharStream(CharStreams.fromPath(path, StandardCharsets.UTF_8), null);
     }
 
-    /** US081 with optional check against flight ids already stored in the application. */
     public static FlightPlanImportResult importFromPath(final Path path, final Set<String> knownFlightIds)
             throws IOException {
         return importFromCharStream(CharStreams.fromPath(path, StandardCharsets.UTF_8), knownFlightIds);
@@ -70,7 +67,13 @@ public final class FlightPlanImportService {
         }
 
         final List<Integer> listenerSegmentCounts = SegmentStructureListener.countSegmentsPerLeg(tree);
-        final FlightPlanModel plan = (FlightPlanModel) new FlightPlanBuilderVisitor().visit(tree);
+        final FlightPlanModel plan;
+        try {
+            plan = (FlightPlanModel) new FlightPlanBuilderVisitor().visit(tree);
+        } catch (final NumberFormatException ex) {
+            issues.add(ImportIssue.semantic("Invalid numeric value in flight plan file."));
+            return FlightPlanImportResult.failure(issues);
+        }
 
         segmentCountConsistency(listenerSegmentCounts, plan, issues);
         issues.addAll(SemanticValidator.validate(plan, knownFlightIds));
@@ -86,7 +89,7 @@ public final class FlightPlanImportService {
                                                 final List<ImportIssue> issues) {
         final List<LegModel> legs = plan.legs();
         if (listenerSegmentCounts.size() != legs.size()) {
-            issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
+            issues.add(ImportIssue.semantic(
                     "Internal consistency: listener saw " + listenerSegmentCounts.size()
                             + " leg(s) but the visitor built " + legs.size() + "."));
             return;
@@ -95,7 +98,7 @@ public final class FlightPlanImportService {
             final int fromListener = listenerSegmentCounts.get(i);
             final int fromVisitor = legs.get(i).segments().size();
             if (fromListener != fromVisitor) {
-                issues.add(new ImportIssue(ImportPhase.SEMANTIC, 0, 0,
+                issues.add(ImportIssue.semantic(
                         "Leg " + (i + 1) + ": segment count from parse-tree listener (" + fromListener
                                 + ") does not match visitor-built model (" + fromVisitor + ")."));
             }

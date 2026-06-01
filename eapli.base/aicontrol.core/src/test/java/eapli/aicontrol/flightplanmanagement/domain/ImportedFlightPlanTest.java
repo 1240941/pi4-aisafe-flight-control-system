@@ -1,12 +1,12 @@
 package eapli.aicontrol.flightplanmanagement.domain;
 
 import org.junit.jupiter.api.Test;
+import pt.isep.sem4pi.coreflightdsl.domain.DimensionalValue;
 import pt.isep.sem4pi.coreflightdsl.domain.FlightKind;
 import pt.isep.sem4pi.coreflightdsl.domain.FlightPlanModel;
 import pt.isep.sem4pi.coreflightdsl.domain.FuelModel;
 import pt.isep.sem4pi.coreflightdsl.domain.LegModel;
 import pt.isep.sem4pi.coreflightdsl.domain.RouteModel;
-import pt.isep.sem4pi.coreflightdsl.domain.DimensionalValue;
 
 import java.util.List;
 import java.util.Optional;
