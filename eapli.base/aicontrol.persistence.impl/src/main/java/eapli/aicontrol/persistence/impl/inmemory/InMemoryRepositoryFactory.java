@@ -26,6 +26,7 @@ public class InMemoryRepositoryFactory implements RepositoryFactory {
 
     private final UserRepository users = new InMemoryUserRepository();
     private final AirportRepository airports = new InMemoryAirportRepository();
+    private final FlightRouteRepository flightRoutes = new InMemoryFlightRouteRepository();
 
     @Override
     public UserRepository users(final TransactionalContext tx) {
@@ -87,6 +88,6 @@ public class InMemoryRepositoryFactory implements RepositoryFactory {
     }
 
     public FlightRouteRepository flightRoutes() {
-        return new H2FlightRouteRepository();
+        return flightRoutes;
     }
 }

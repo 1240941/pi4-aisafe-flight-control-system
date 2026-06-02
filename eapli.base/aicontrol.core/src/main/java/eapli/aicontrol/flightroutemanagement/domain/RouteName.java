@@ -1,15 +1,10 @@
 package eapli.aicontrol.flightroutemanagement.domain;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Embeddable;
-
 import java.util.Locale;
 import java.util.Objects;
 
-@Embeddable
 public class RouteName {
 
-    @Column(name = "route_name", nullable = false, length = 8)
     private String name;
 
     protected RouteName() {

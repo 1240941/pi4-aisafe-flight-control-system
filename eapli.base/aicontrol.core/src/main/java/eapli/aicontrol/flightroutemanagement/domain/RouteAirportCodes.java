@@ -1,18 +1,12 @@
 package eapli.aicontrol.flightroutemanagement.domain;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Embeddable;
-
 import java.util.Locale;
 import java.util.Objects;
 
-@Embeddable
 public class RouteAirportCodes {
 
-    @Column(length = 3, nullable = false)
     private String iataCode;
 
-    @Column(length = 4, nullable = false)
     private String icaoCode;
 
     protected RouteAirportCodes() {

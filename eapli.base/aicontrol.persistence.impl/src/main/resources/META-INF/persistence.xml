@@ -10,6 +10,7 @@
     <class>eapli.aicontrol.fleetmanagement.domain.FleetAircraft</class>
     <class>eapli.aicontrol.persistence.impl.jpa.dto.AirportDTO</class>
     <class>eapli.aicontrol.persistence.impl.jpa.dto.AirportCoordinatesDTO</class>
+    <class>eapli.aicontrol.persistence.impl.jpa.dto.FlightRouteDTO</class>
 
     <properties>
       <property name="jakarta.persistence.jdbc.driver" value="org.postgresql.Driver"/>

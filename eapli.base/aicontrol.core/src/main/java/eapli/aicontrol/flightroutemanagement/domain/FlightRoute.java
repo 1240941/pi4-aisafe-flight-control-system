@@ -1,15 +1,6 @@
 package eapli.aicontrol.flightroutemanagement.domain;
 
 import eapli.aicontrol.airtransportcompanymanagement.domain.AirTransportCompanyName;
-import jakarta.persistence.AttributeOverride;
-import jakarta.persistence.AttributeOverrides;
-import jakarta.persistence.Column;
-import jakarta.persistence.Embedded;
-import jakarta.persistence.EmbeddedId;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.Table;
 
 import java.util.Objects;
 import java.util.regex.Pattern;
@@ -17,35 +8,18 @@ import java.util.regex.Pattern;
 /**
  * Flight route aggregate (US073): named connection between two airports for one air transport company.
  */
-@Entity
-@Table(name = "FLIGHT_ROUTE")
 public class FlightRoute {
 
     private static final Pattern ROUTE_NAME_PATTERN = Pattern.compile("^[A-Z]{2}\\d{1,4}$");
 
-    @EmbeddedId
     private RouteName routeName;
 
-    @Embedded
-    @AttributeOverride(name = "name", column = @Column(name = "company_name", nullable = false, length = 120))
     private AirTransportCompanyName companyName;
 
-    @Embedded
-    @AttributeOverrides({
-            @AttributeOverride(name = "iataCode", column = @Column(name = "departure_iata", nullable = false, length = 3)),
-            @AttributeOverride(name = "icaoCode", column = @Column(name = "departure_icao", nullable = false, length = 4))
-    })
     private RouteAirportCodes departureAirport;
 
-    @Embedded
-    @AttributeOverrides({
-            @AttributeOverride(name = "iataCode", column = @Column(name = "arrival_iata", nullable = false, length = 3)),
-            @AttributeOverride(name = "icaoCode", column = @Column(name = "arrival_icao", nullable = false, length = 4))
-    })
     private RouteAirportCodes arrivalAirport;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "status", nullable = false, length = 32)
     private RouteStatus status;
 
     protected FlightRoute() {

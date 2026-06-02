@@ -87,9 +87,9 @@ public class JpaRepositoryFactory implements RepositoryFactory {
     }
 
     /**
-     * Flight routes between airports (US073). JDBC/H2 implementation, same DB URL as other H2 repos.
+     * Flight routes between airports (US073). JPA DTO implementation.
      */
     public FlightRouteRepository flightRoutes() {
-        return new H2FlightRouteRepository();
+        return new JpaFlightRouteRepository();
     }
 }
