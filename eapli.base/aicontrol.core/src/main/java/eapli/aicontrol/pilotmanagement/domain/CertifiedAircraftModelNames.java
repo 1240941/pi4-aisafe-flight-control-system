@@ -1,13 +1,12 @@
 package eapli.aicontrol.pilotmanagement.domain;
 
-import jakarta.persistence.ElementCollection;
-import jakarta.persistence.FetchType;
-
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
 
 public class CertifiedAircraftModelNames {
 
-    @ElementCollection(fetch = FetchType.LAZY)
     private List<String> modelNames = new ArrayList<>();
 
     protected CertifiedAircraftModelNames() {
@@ -16,35 +15,25 @@ public class CertifiedAircraftModelNames {
     public CertifiedAircraftModelNames(final List<String> modelNames) {
 
         if (modelNames == null || modelNames.isEmpty()) {
-            throw new IllegalArgumentException(
-                    "At least one certified aircraft model is required"
-            );
+            throw new IllegalArgumentException("At least one certified aircraft model is required");
         }
 
         final List<String> cleaned = new ArrayList<>();
 
-        for (int i = 0; i < modelNames.size(); i++) {
-
-            final String model = modelNames.get(i);
+        for (final String model : modelNames) {
 
             if (model == null) {
-                throw new IllegalArgumentException(
-                        "Aircraft model name cannot be null"
-                );
+                throw new IllegalArgumentException("Aircraft model name cannot be null");
             }
 
             final String normalized = model.trim();
 
             if (normalized.isBlank()) {
-                throw new IllegalArgumentException(
-                        "Aircraft model name cannot be blank"
-                );
+                throw new IllegalArgumentException("Aircraft model name cannot be blank");
             }
 
             if (cleaned.contains(normalized)) {
-                throw new IllegalArgumentException(
-                        "Duplicate aircraft model is not allowed: " + normalized
-                );
+                throw new IllegalArgumentException("Duplicate aircraft model is not allowed: " + normalized);
             }
 
             cleaned.add(normalized);
@@ -58,9 +47,13 @@ public class CertifiedAircraftModelNames {
     }
 
     @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof CertifiedAircraftModelNames that)) return false;
+    public boolean equals(final Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (!(o instanceof CertifiedAircraftModelNames that)) {
+            return false;
+        }
         return Objects.equals(modelNames, that.modelNames);
     }
 

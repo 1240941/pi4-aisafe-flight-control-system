@@ -1,33 +1,17 @@
 package eapli.aicontrol.pilotmanagement.domain;
 
-import eapli.aicontrol.usermanagement.domain.*;
-import jakarta.persistence.AttributeOverride;
-import jakarta.persistence.Column;
-import jakarta.persistence.DiscriminatorValue;
-import jakarta.persistence.Embedded;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
+import eapli.aicontrol.usermanagement.domain.PhoneNumber;
+import eapli.aicontrol.usermanagement.domain.SecurityClearance;
+import eapli.aicontrol.usermanagement.domain.SkillsAssessment;
+import eapli.aicontrol.usermanagement.domain.User;
+import eapli.aicontrol.usermanagement.domain.UserEmail;
+import eapli.aicontrol.usermanagement.domain.UserStatus;
 
-@Entity
-@DiscriminatorValue("Pilot")
 public class Pilot extends User {
 
-    @Column(name = "pilot_company_name")
     private String companyName;
-
-    @Column(name = "pilot_job_position")
     private String position;
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "pilot_status")
     private PilotStatus pilotStatus;
-
-    @Embedded
-    @AttributeOverride(
-            name = "modelNames",
-            column = @Column(name = "aircraft_model_name")
-    )
     private CertifiedAircraftModelNames certifiedAircraftModels;
 
     protected Pilot() {
@@ -43,8 +27,7 @@ public class Pilot extends User {
             final String companyName,
             final String position,
             final CertifiedAircraftModelNames certifiedAircraftModels,
-            final PilotStatus pilotStatus
-    ) {
+            final PilotStatus pilotStatus) {
 
         super(email, name, phone, security, skills, status);
 
@@ -57,22 +40,18 @@ public class Pilot extends User {
         }
 
         if (certifiedAircraftModels == null) {
-            throw new IllegalArgumentException(
-                    "Certified aircraft models are required"
-            );
+            throw new IllegalArgumentException("Certified aircraft models are required");
         }
 
         this.companyName = companyName.trim();
         this.position = position.trim();
         this.certifiedAircraftModels = certifiedAircraftModels;
-        this.pilotStatus =
-                pilotStatus == null ? PilotStatus.ACTIVE : pilotStatus;
+        this.pilotStatus = pilotStatus == null ? PilotStatus.ACTIVE : pilotStatus;
     }
 
     public String companyName() {
         return companyName;
     }
-
 
     public String position() {
         return position;
@@ -85,5 +64,4 @@ public class Pilot extends User {
     public PilotStatus pilotStatus() {
         return pilotStatus;
     }
-
 }

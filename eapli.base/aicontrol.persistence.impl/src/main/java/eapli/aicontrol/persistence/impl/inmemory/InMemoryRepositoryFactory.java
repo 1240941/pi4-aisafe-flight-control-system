@@ -33,6 +33,7 @@ public class InMemoryRepositoryFactory implements RepositoryFactory {
     private final AircraftModelRepository aircraftModels = new InMemoryAircraftModelRepository();
     private final CustomerCollaboratorRepository customerCollaborators = new InMemoryCustomerCollaboratorRepository();
     private final DomainUserRepository domainUsers = new InMemoryDomainUserRepository();
+    private final PilotRepository pilots = new InMemoryPilotRepository();
 
     @Override
     public UserRepository users(final TransactionalContext tx) {
@@ -78,7 +79,7 @@ public class InMemoryRepositoryFactory implements RepositoryFactory {
     }
 
     public PilotRepository pilots() {
-        return new H2PilotRepository();
+        return pilots;
     }
 
     public FleetAircraftRepository fleetAircraft() {
