@@ -55,7 +55,7 @@ public class JpaRepositoryFactory implements RepositoryFactory {
     }
 
     public CustomerCollaboratorRepository customerCollaborators() {
-        return new H2CustomerCollaboratorRepository();
+        return new JpaCustomerCollaboratorRepository();
     }
 
     public DomainUserRepository domainUsers() {
