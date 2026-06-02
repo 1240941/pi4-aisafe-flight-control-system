@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WeatherDataDomainTest {
 
@@ -29,7 +30,21 @@ class WeatherDataDomainTest {
         assertEquals(12.5, data.windSpeed());
         assertEquals("PT_NORTH", data.areaCode());
         assertEquals("wx@alsafe.com", data.weatherPersonEmail());
+        assertTrue(data.dataSourceId().isEmpty());
         data.validate();
+    }
+
+    @Test
+    void weatherDataStoresOptionalDataSourceIdWhenProvided() {
+        final WeatherData data = new WeatherData(
+                LocalDateTime.of(2026, 5, 11, 10, 30),
+                180,
+                12.5,
+                "PT_NORTH",
+                "WX@alsafe.com",
+                "HAPPY_WEATHER");
+
+        assertEquals("HAPPY_WEATHER", data.dataSourceId().orElseThrow());
     }
 
     @Test

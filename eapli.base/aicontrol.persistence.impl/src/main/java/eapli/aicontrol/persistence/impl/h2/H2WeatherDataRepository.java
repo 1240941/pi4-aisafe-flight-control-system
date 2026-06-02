@@ -36,11 +36,17 @@ public class H2WeatherDataRepository implements WeatherDataRepository {
                     observation_at timestamp not null,
                     wind_direction_deg double not null,
                     wind_speed_mps double not null,
-                    weather_person_email varchar(255) not null
+                    weather_person_email varchar(255) not null,
+                    data_source_id varchar(120)
                 )
                 """;
         try (Connection conn = connection(); Statement stmt = conn.createStatement()) {
             stmt.execute(ddl);
+            try {
+                stmt.execute("alter table WEATHER_DATA add column data_source_id varchar(120)");
+            } catch (final SQLException ignored) {
+                // Column already exists in most runs; keep migration idempotent.
+            }
         } catch (final SQLException ex) {
             throw new IllegalStateException("Unable to initialize WEATHER_DATA table in H2", ex);
         }
@@ -49,8 +55,8 @@ public class H2WeatherDataRepository implements WeatherDataRepository {
     @Override
     public WeatherData save(final WeatherData data) {
         final String sql = """
-                insert into WEATHER_DATA(area_code, observation_at, wind_direction_deg, wind_speed_mps, weather_person_email)
-                values (?, ?, ?, ?, ?)
+                insert into WEATHER_DATA(area_code, observation_at, wind_direction_deg, wind_speed_mps, weather_person_email, data_source_id)
+                values (?, ?, ?, ?, ?, ?)
                 """;
         try (Connection conn = connection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -59,6 +65,7 @@ public class H2WeatherDataRepository implements WeatherDataRepository {
             ps.setDouble(3, data.windDirection());
             ps.setDouble(4, data.windSpeed());
             ps.setString(5, data.weatherPersonEmail());
+            ps.setString(6, data.dataSourceId().orElse(null));
             ps.executeUpdate();
             return data;
         } catch (final SQLException ex) {
@@ -69,7 +76,7 @@ public class H2WeatherDataRepository implements WeatherDataRepository {
     @Override
     public Iterable<WeatherData> findAll() {
         final String sql = """
-                select area_code, observation_at, wind_direction_deg, wind_speed_mps, weather_person_email
+                select area_code, observation_at, wind_direction_deg, wind_speed_mps, weather_person_email, data_source_id
                 from WEATHER_DATA
                 order by observation_at desc
                 """;
@@ -84,7 +91,8 @@ public class H2WeatherDataRepository implements WeatherDataRepository {
                         rs.getDouble("wind_direction_deg"),
                         rs.getDouble("wind_speed_mps"),
                         rs.getString("area_code"),
-                        rs.getString("weather_person_email")
+                        rs.getString("weather_person_email"),
+                        rs.getString("data_source_id")
                 ));
             }
             return result;

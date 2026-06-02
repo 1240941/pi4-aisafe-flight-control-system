@@ -38,13 +38,15 @@ class H2WeatherDataRepositoryTest {
                 140.0,
                 8.4,
                 "PT_NORTH",
-                "weather@aicontrol.local");
+                "weather@aicontrol.local",
+                "HAPPY_WEATHER");
 
         final WeatherData saved = repository.save(data);
         assertSame(data, saved);
         assertTrue(StreamSupport.stream(repository.findAll().spliterator(), false)
                 .anyMatch(w -> w.areaCode().equals("PT_NORTH")
-                        && w.weatherPersonEmail().equals("weather@aicontrol.local")));
+                        && w.weatherPersonEmail().equals("weather@aicontrol.local")
+                        && w.dataSourceId().orElse("").equals("HAPPY_WEATHER")));
     }
 
     @Test

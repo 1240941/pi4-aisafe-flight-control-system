@@ -20,6 +20,7 @@ import eapli.aicontrol.app.backoffice.console.presentation.fleet.DecommissionFle
 import eapli.aicontrol.app.backoffice.console.presentation.fleet.ListFleetUI;
 import eapli.aicontrol.app.backoffice.console.presentation.weatherdata.ConsultWeatherDataUI;
 import eapli.aicontrol.app.backoffice.console.presentation.weatherdata.RegisterWeatherDataUI;
+import eapli.aicontrol.app.backoffice.console.presentation.weatherdata.BulkImportWeatherDataUI;
 import eapli.aicontrol.usermanagement.domain.AiControlRoles;
 import eapli.framework.actions.Actions;
 import eapli.framework.actions.menu.Menu;
@@ -133,6 +134,7 @@ public class MainMenu extends AbstractUI {
     private static Menu buildWeatherMenu() {
         final Menu menu = new Menu("Weather Data >");
         menu.addItem(1, "Register weather data", new RegisterWeatherDataUI()::show);
+        menu.addItem(2, "Import bulk weather data", new BulkImportWeatherDataUI()::show);
         menu.addItem(0, "Return", Actions.SUCCESS);
         return menu;
     }

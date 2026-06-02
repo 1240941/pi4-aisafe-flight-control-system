@@ -55,7 +55,8 @@ public class BulkImportWeatherDataService {
                         row.windDirection(),
                         row.windSpeed(),
                         row.areaCode(),
-                        weatherPersonEmail
+                        weatherPersonEmail,
+                        dataSourceId
                 ));
             } catch (final IllegalArgumentException ex) {
                 issues.add(new ImportIssue(rowNumber, 1, ex.getMessage()));

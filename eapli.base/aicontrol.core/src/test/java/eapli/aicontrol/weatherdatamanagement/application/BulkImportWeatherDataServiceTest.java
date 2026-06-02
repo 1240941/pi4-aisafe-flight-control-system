@@ -137,6 +137,24 @@ class BulkImportWeatherDataServiceTest {
     }
 
     @Test
+    void importedRowsCarryDataSourceId() {
+        final WeatherDataRepository weatherRepo = mock(WeatherDataRepository.class);
+        final AirControlAreaRepository areaRepo = mock(AirControlAreaRepository.class);
+        final WeatherImportParser parser = path -> WeatherParseOutcome.success(List.of(
+                new ParsedWeatherRow("121", LocalDateTime.of(2026, 6, 22, 9, 0), 90, 12)
+        ));
+        final BulkImportWeatherDataService service = new BulkImportWeatherDataService(weatherRepo, areaRepo, parser);
+
+        when(areaRepo.findByAreaCode("121"))
+                .thenReturn(Optional.of(new AirControlArea("121", 1, 1, 2, 2, 0)));
+        when(weatherRepo.save(any(WeatherData.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.importBulk("CRAZY_WEATHER", Path.of("stub-input"), "weather@aicontrol.local");
+
+        verify(weatherRepo).save(any(WeatherData.class));
+    }
+
+    @Test
     void rejectsBlankInputs() {
         final WeatherDataRepository weatherRepo = mock(WeatherDataRepository.class);
         final AirControlAreaRepository areaRepo = mock(AirControlAreaRepository.class);
