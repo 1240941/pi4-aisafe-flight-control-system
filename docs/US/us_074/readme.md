@@ -8,17 +8,20 @@ US074 allows an **Air Transport Company Collaborator** to **deactivate a flight 
 
 Analysis:
 
-- Map requirements to the **FlightRoute** aggregate and **RouteStatus** (US010).
+- Keep **FlightRoute** as a pure domain aggregate and model deactivation scheduling without coupling domain behavior to JPA annotations.
 - Define **DeactivationEffectiveDate** and how scheduled deactivation differs from **SUSPENDED**.
 - Determine how to detect **planned flights** after the given date on the **Flight** aggregate (**RouteName**, **DepartureDateTime**).
 - Confirm company scoping: only routes owned by the authenticated collaborator’s **Air Transport Company**.
+- Separate storage concerns by repository contracts so the same use case works with both in-memory and deployed persistence modes.
 
 Design:
 
 - Specify ATCC-facing **controller → service → repositories** flow (as in US070 / US075).
 - Model **AuthorizationService** (role + active clearance) and **RemoteAccessAuditLog** for remote requests.
 - Define **FlightRepository.existsPlannedFlightAfter** for cross-aggregate validation.
-- Document **CreateFlight** checks required for AC4 when that use case is implemented.
+- Use **InMemoryRepositoryFactory** for local development/tests (in-memory Java collections, no file-based H2 for domain data).
+- Use **JpaRepositoryFactory** for deployment with PostgreSQL + Hibernate + `persistence.xml`.
+- Persist through **`*DTO` + `*Mapper`** components so domain classes stay persistence-agnostic.
 
 Implement:
 
@@ -56,6 +59,13 @@ The **FlightRoute** aggregate root (US010 / US073) composes **RouteName**, **Air
 
 **Flight** is a separate aggregate: it references **RouteName** and holds **DepartureSlot** / **DepartureDateTime**. US074 does not modify existing flights; the application layer queries whether any planned departure on the route occurs **strictly after** the requested deactivation date (**US074.3**). Company scope is resolved from the authenticated ATCC (same pattern as **US070**): compare **FlightRoute** company name with the collaborator’s company.
 
+Given the deployment strategy, analysis separates business logic from storage technology:
+
+- Domain/application depend on repository interfaces only.
+- Local development and tests run with **InMemoryRepositoryFactory** using in-memory collections.
+- Deployment uses **JpaRepositoryFactory** with PostgreSQL, Hibernate and `persistence.xml`.
+- JPA persistence is mediated by **`*DTO` and `*Mapper`** artifacts, not by mapping domain classes directly as JPA entities.
+
 Main analysis decisions:
 
 - Enforce **US074.3** via `FlightRepository.existsPlannedFlightAfter(routeName, effectiveFrom)` before mutating the route.
@@ -84,7 +94,12 @@ The use case is realized with clear layering:
 - `FlightRepository`: `existsPlannedFlightAfter` for **US074.3**.
 - `AirTransportCompanyCollaboratorRepository` (or `DomainUserRepository`): company scope for the authenticated ATCC.
 - `RemoteAccessAuditLog`: audit port for remote deactivation.
-- Concrete H2 implementation in the persistence module, wired via `JpaRepositoryFactory` when implemented.
+- `RepositoryFactory` strategy:
+  - **InMemoryRepositoryFactory** for local dev/tests.
+  - **JpaRepositoryFactory** for deployment.
+- Deployment persistence stack:
+  - PostgreSQL + Hibernate + `persistence.xml`
+  - `FlightRouteDTO`, `FlightDTO`, etc., with mapper classes to/from domain objects.
 
 ### 4.1 Realization
 
@@ -106,8 +121,7 @@ Sources:
 
 ## 7. Observations
 
-- Design diagrams use **proposed** package naming (`flightroutemanagement`, `flightmanagement`); align names with the final package layout in the repository when implementing.
-- US010 defines **RouteStatus** as `ACTIVE` | `SUSPENDED`; US074 adds **DEACTIVATION_SCHEDULED**—update the global domain model when merged.
-- After generating PlantUML to SVG, place previews under `docs/US/us_074/svg/` and embed them in sections 3 and 4, following the US070 pattern.
+- Diagrams now reflect dual repository factory strategy (InMemory for local/test, JPA for deployment).
+- Deployment persistence is PostgreSQL/Hibernate-based and mapped through `*DTO` + mapper classes.
 - **US074.4** also requires validation in future **CreateFlight** use cases; US074 only schedules deactivation and defines `isAvailableForDepartureOn` on **FlightRoute**.
 - Related: **US073** (create route), **US075** (ATCC + TCP pattern), **US010** (aggregates).

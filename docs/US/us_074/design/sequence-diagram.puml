@@ -2,120 +2,70 @@
 skinparam shadowing false
 skinparam monochrome true
 
-actor "Air Transport Company\nCollaborator" as Atcc
+actor "ATCC" as Atcc
 participant ":DeactivateFlightRouteController" as Ctrl
-participant ":AuthorizationService" as Authz
 participant ":DeactivateFlightRouteService" as Svc
-participant ":AirTransportCompanyCollaboratorRepository" as CollabRepo
+participant ":PersistenceContext" as Ctx
+participant ":RepositoryFactory" as Factory
 participant ":FlightRouteRepository" as RouteRepo
 participant ":FlightRepository" as FlightRepo
-participant ":RemoteAccessAuditLog" as Audit
 participant "route:FlightRoute" as Route
 
-Atcc -> Ctrl : deactivateRoute(routeName,\neffectiveFromDate)\n[TCP / ATCC App]
+Atcc -> Ctrl : deactivateRoute(routeName, effectiveFrom)
 activate Ctrl
 
-    Ctrl -> Authz : requireAtccWithActiveClearance(sessionUser)
-    activate Authz
-    alt not authenticated / not ATCC / clearance inactive
-        Authz --> Ctrl : errorUnauthorized
-        Ctrl --> Atcc : displayError("Unauthorized")
-    else authorized
-        Authz --> Ctrl : ok
-        deactivate Authz
+Ctrl -> Svc : deactivateRouteForMyCompany(...)
+activate Svc
 
-        Ctrl -> Audit : logRemoteRequest("DEACTIVATE_ROUTE", actor, routeName)
-        activate Audit
-        Audit --> Ctrl : ok
-        deactivate Audit
+Svc -> Ctx : repositories()
+Ctx --> Svc : Factory (configured)
 
-        Ctrl -> Svc : deactivateRouteForMyCompany(sessionUser,\nrouteName, effectiveFromDate)
-        activate Svc
+alt local dev/test
+  Factory --> Svc : InMemoryRepositoryFactory
+else deployment
+  Factory --> Svc : JpaRepositoryFactory
+end
 
-            Svc -> CollabRepo : findByEmail(sessionUser)
-            activate CollabRepo
-            CollabRepo --> Svc : collaborator
-            deactivate CollabRepo
+Svc -> Factory : flightRoutes()
+Factory --> Svc : RouteRepo
+Svc -> Factory : flights()
+Factory --> Svc : FlightRepo
 
-            alt collaborator has no company context
-                Svc --> Ctrl : errorNoCompanyScope
-                Ctrl --> Atcc : displayError("Company not found for user")
+Svc -> RouteRepo : findByRouteName(routeName)
+RouteRepo --> Svc : route / empty
 
-            else collaborator OK
+alt route missing
+  Svc --> Ctrl : validation error
+else route found
+  Svc -> FlightRepo : existsPlannedFlightAfter(routeName, effectiveFrom)
+  FlightRepo --> Svc : hasConflicts
 
-                Svc -> Svc : validateCalendarDate(effectiveFromDate)\n(must be strictly in the future)
+  alt conflicts exist
+    Svc --> Ctrl : validation error (AC3)
+  else no conflicts
+    Svc -> Route : scheduleDeactivation(effectiveFrom)
+    Route --> Svc : updated aggregate
+    Svc -> RouteRepo : save(route)
+    RouteRepo --> Svc : persisted
+    Svc --> Ctrl : success
+  end
+end
 
-                alt invalid or past date
-                    Svc --> Ctrl : errorInvalidDeactivationDate
-                    Ctrl --> Atcc : displayError("Deactivation date must be a valid future date")
-
-                else date OK
-
-                    Svc -> RouteRepo : findByRouteName(routeName)
-                    activate RouteRepo
-                    RouteRepo --> Svc : route / empty
-                    deactivate RouteRepo
-
-                    alt route not found
-                        Svc --> Ctrl : errorRouteNotFound
-                        Ctrl --> Atcc : displayError("Flight route does not exist")
-
-                    else route found
-
-                        alt route.company != collaborator.company
-                            Svc --> Ctrl : errorRouteNotOwned
-                            Ctrl --> Atcc : displayError("Route does not belong to your company")
-
-                        else company matches
-
-                            alt route already scheduled or inactive
-                                Svc --> Ctrl : errorAlreadyDeactivated
-                                Ctrl --> Atcc : displayError("Route is already scheduled for deactivation")
-
-                            else route active
-
-                                Svc -> FlightRepo : existsPlannedFlightAfter(routeName, effectiveFromDate)
-                                activate FlightRepo
-                                FlightRepo --> Svc : hasConflicts (boolean)
-                                deactivate FlightRepo
-
-                                alt planned flights after date (AC3)
-                                    Svc --> Ctrl : errorPlannedFlightsExist
-                                    Ctrl --> Atcc : displayError("Cannot deactivate: planned flights exist after the given date")
-
-                                else no conflicting flights
-
-                                    Svc -> Route** : scheduleDeactivation(effectiveFromDate)
-                                    activate Route
-
-                                        note over Route
-                                            **DOMAIN (AC5):**
-                                            - set **DeactivationEffectiveDate**
-                                            - **status** := DEACTIVATION_SCHEDULED
-                                            - flights before date remain valid (AC4)
-                                        end note
-
-                                        Route -> Route : validate()
-                                        Route --> Svc : updated
-
-                                    deactivate Route
-
-                                    Svc -> RouteRepo : save(route)
-                                    activate RouteRepo
-                                    RouteRepo --> Svc : persisted
-                                    deactivate RouteRepo
-
-                                    Svc --> Ctrl : success(route)
-                                    Ctrl --> Atcc : displaySuccess
-                                end
-                            end
-                        end
-                    end
-                end
-            end
-        end
-
-    deactivate Svc
+Ctrl --> Atcc : result
+deactivate Svc
 deactivate Ctrl
+
+== Deployment persistence path ==
+box "JpaRepositoryFactory + Hibernate + PostgreSQL" #DDDDDD
+participant ":JpaFlightRouteRepository" as JpaRepo
+participant ":FlightRouteMapper" as Mapper
+participant "FlightRouteDTO" as Dto
+database "PostgreSQL" as Pg
+end box
+
+RouteRepo -> JpaRepo : save(route) [when JPA mode]
+JpaRepo -> Mapper : toDto(route)
+Mapper --> JpaRepo : Dto
+JpaRepo -> Pg : persist(Dto) via Hibernate\nconfigured by persistence.xml
 
 @enduml
