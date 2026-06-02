@@ -1,17 +1,8 @@
 package eapli.aicontrol.usermanagement.domain;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.DiscriminatorValue;
-import jakarta.persistence.Entity;
-
-@Entity
-@DiscriminatorValue("AirControlAreaCollaborator")
 public class AirControlAreaCollaborator extends User {
 
-    @Column(name = "acac_area_code")
     private String code;
-
-    @Column(name = "acac_job_position")
     private String position;
 
     protected AirControlAreaCollaborator() {

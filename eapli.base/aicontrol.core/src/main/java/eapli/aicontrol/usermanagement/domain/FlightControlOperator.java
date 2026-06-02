@@ -1,17 +1,8 @@
 package eapli.aicontrol.usermanagement.domain;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.DiscriminatorValue;
-import jakarta.persistence.Entity;
-
-@Entity
-@DiscriminatorValue("FlightControlOperator")
 public class FlightControlOperator extends User {
 
-    @Column(name = "fco_area_code")
     private String code;
-
-    @Column(name = "fco_job_position")
     private String position;
 
     protected FlightControlOperator() {

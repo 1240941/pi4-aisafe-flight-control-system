@@ -1,14 +1,7 @@
 package eapli.aicontrol.usermanagement.domain;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.DiscriminatorValue;
-import jakarta.persistence.Entity;
-
-@Entity
-@DiscriminatorValue("AdminUser")
 public class AdminUser extends User {
 
-    @Column(name = "admin_scope")
     private String adminScope;
 
     protected AdminUser() {

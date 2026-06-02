@@ -59,7 +59,7 @@ public class JpaRepositoryFactory implements RepositoryFactory {
     }
 
     public DomainUserRepository domainUsers() {
-        return new H2DomainUserRepository();
+        return new JpaDomainUserRepository();
     }
 
     public AirTransportCompanyRepository airTransportCompanies() {

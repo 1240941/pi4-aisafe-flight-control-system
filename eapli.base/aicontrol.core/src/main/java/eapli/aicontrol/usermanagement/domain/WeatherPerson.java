@@ -1,14 +1,7 @@
 package eapli.aicontrol.usermanagement.domain;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.DiscriminatorValue;
-import jakarta.persistence.Entity;
-
-@Entity
-@DiscriminatorValue("WeatherPerson")
 public class WeatherPerson extends User {
 
-    @Column(name = "designation")
     private String designation;
 
     protected WeatherPerson() {

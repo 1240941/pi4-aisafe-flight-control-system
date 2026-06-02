@@ -1,14 +1,7 @@
 package eapli.aicontrol.usermanagement.domain;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.DiscriminatorValue;
-import jakarta.persistence.Entity;
-
-@Entity
-@DiscriminatorValue("BackofficeOperatorUser")
 public class BackofficeOperatorUser extends User {
 
-    @Column(name = "operation_scope")
     private String operationScope;
 
     protected BackofficeOperatorUser() {
