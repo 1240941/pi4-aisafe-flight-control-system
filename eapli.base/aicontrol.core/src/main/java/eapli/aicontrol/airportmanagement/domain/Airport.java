@@ -1,35 +1,18 @@
 package eapli.aicontrol.airportmanagement.domain;
 
-import jakarta.persistence.Embedded;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
-
-@Entity
-@Table(name = "AIRPORT", uniqueConstraints = {
-        @UniqueConstraint(columnNames = "iataCode"),
-        @UniqueConstraint(columnNames = "icaoCode")
-})
 public class Airport {
-    @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
-    private Long id;
 
     private String name;
     private String town;
     private String iataCode;
     private String icaoCode;
-    @Embedded
     private AirportCoordinates coordinates;
     private double altitude;
     private String airControlAreaId;
     private String countryId;
 
     protected Airport() {
-        // for ORM
+        // reflection / persistence mapping
     }
 
     public Airport(final String name, final String town, final String iataCode, final String icaoCode,

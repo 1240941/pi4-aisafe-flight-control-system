@@ -8,13 +8,16 @@
     <class>eapli.framework.infrastructure.authz.domain.model.RoleSet</class>
     <class>eapli.framework.infrastructure.authz.domain.model.RoleAssignment</class>
     <class>eapli.aicontrol.fleetmanagement.domain.FleetAircraft</class>
+    <class>eapli.aicontrol.persistence.impl.jpa.dto.AirportDTO</class>
+    <class>eapli.aicontrol.persistence.impl.jpa.dto.AirportCoordinatesDTO</class>
 
     <properties>
-      <property name="jakarta.persistence.jdbc.url" value="jdbc:h2:~\eapliaicontrol"/>
-      <property name="jakarta.persistence.jdbc.user" value="sa"/>
-      <property name="jakarta.persistence.jdbc.password" value=""/>
-      <property name="jakarta.persistence.jdbc.driver" value="org.h2.Driver"/>
-      <property name="hibernate.dialect" value="org.hibernate.dialect.H2Dialect"/>
+      <property name="jakarta.persistence.jdbc.driver" value="org.postgresql.Driver"/>
+      <property name="jakarta.persistence.jdbc.url" value="jdbc:postgresql://vsgate-s1.dei.isep.ipp.pt:10478/postgres"/>
+      <property name="jakarta.persistence.jdbc.user" value="postgres"/>
+      <property name="jakarta.persistence.jdbc.password" value="Uezh1cG9EPAv"/>
+      <property name="hibernate.dialect" value="org.hibernate.dialect.PostgreSQLDialect"/>
+      <property name="jakarta.persistence.schema-generation.database.action" value="update"/>
     </properties>
   </persistence-unit>
 </persistence>

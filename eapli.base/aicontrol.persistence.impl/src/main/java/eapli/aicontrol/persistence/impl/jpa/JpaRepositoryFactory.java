@@ -43,7 +43,7 @@ public class JpaRepositoryFactory implements RepositoryFactory {
     }
 
     public AirportRepository airports() {
-        return new H2AirportRepository();
+        return new JpaAirportRepository();
     }
 
     public AirControlAreaRepository airControlAreas() {

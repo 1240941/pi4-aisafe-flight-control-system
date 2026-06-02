@@ -1,14 +1,11 @@
 package eapli.aicontrol.airportmanagement.domain;
 
-import jakarta.persistence.Embeddable;
-
-@Embeddable
 public class AirportCoordinates {
     private double latitude;
     private double longitude;
 
     protected AirportCoordinates() {
-        // for ORM
+        // reflection
     }
 
     public AirportCoordinates(final double latitude, final double longitude) {
