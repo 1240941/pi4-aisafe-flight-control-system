@@ -27,6 +27,7 @@ public class InMemoryRepositoryFactory implements RepositoryFactory {
     private final UserRepository users = new InMemoryUserRepository();
     private final AirportRepository airports = new InMemoryAirportRepository();
     private final AirControlAreaRepository airControlAreas = new InMemoryAirControlAreaRepository();
+    private final AirTransportCompanyRepository airTransportCompanies = new InMemoryAirTransportCompanyRepository();
     private final FlightRouteRepository flightRoutes = new InMemoryFlightRouteRepository();
 
     @Override
@@ -69,7 +70,7 @@ public class InMemoryRepositoryFactory implements RepositoryFactory {
     }
 
     public AirTransportCompanyRepository airTransportCompanies() {
-        return new H2AirTransportCompanyRepository();
+        return airTransportCompanies;
     }
 
     public PilotRepository pilots() {

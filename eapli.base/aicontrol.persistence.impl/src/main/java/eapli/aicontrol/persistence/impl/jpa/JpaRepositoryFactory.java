@@ -63,7 +63,7 @@ public class JpaRepositoryFactory implements RepositoryFactory {
     }
 
     public AirTransportCompanyRepository airTransportCompanies() {
-        return new H2AirTransportCompanyRepository();
+        return new JpaAirTransportCompanyRepository();
     }
 
     public PilotRepository pilots() {return new H2PilotRepository();}

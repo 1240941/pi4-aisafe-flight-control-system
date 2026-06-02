@@ -11,6 +11,7 @@
     <class>eapli.aicontrol.persistence.impl.jpa.dto.AirportDTO</class>
     <class>eapli.aicontrol.persistence.impl.jpa.dto.AirportCoordinatesDTO</class>
     <class>eapli.aicontrol.persistence.impl.jpa.dto.AirControlAreaDTO</class>
+    <class>eapli.aicontrol.persistence.impl.jpa.dto.AirTransportCompanyDTO</class>
     <class>eapli.aicontrol.persistence.impl.jpa.dto.FlightRouteDTO</class>
 
     <properties>
