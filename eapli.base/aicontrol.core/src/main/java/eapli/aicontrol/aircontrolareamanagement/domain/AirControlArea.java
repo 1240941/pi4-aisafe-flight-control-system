@@ -1,17 +1,8 @@
 package eapli.aicontrol.aircontrolareamanagement.domain;
 
 import eapli.aicontrol.airportmanagement.domain.AirportCoordinates;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Embedded;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-
-@Entity
-@Table(name = "AIR_CONTROL_AREA")
 public class AirControlArea {
-    @Id
     private String areaCode;
-    @Embedded
     private RectangularExtent geographicExtent;
     private double minFuelAtArrival;
 

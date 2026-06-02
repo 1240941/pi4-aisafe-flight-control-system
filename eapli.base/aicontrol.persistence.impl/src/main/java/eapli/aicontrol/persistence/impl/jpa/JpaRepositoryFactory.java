@@ -47,7 +47,7 @@ public class JpaRepositoryFactory implements RepositoryFactory {
     }
 
     public AirControlAreaRepository airControlAreas() {
-        return new H2AirControlAreaRepository();
+        return new JpaAirControlAreaRepository();
     }
 
     public EngineModelRepository engineModels() {
