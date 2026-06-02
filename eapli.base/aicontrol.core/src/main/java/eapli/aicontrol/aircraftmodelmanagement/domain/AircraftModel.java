@@ -1,16 +1,5 @@
 package eapli.aicontrol.aircraftmodelmanagement.domain;
 
-import jakarta.persistence.CollectionTable;
-import jakarta.persistence.Column;
-import jakarta.persistence.ElementCollection;
-import jakarta.persistence.EmbeddedId;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.Table;
-
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -19,8 +8,6 @@ import java.util.Set;
 /**
  * Aircraft model aggregate (US055).
  */
-@Entity
-@Table(name = "AIRCRAFT_MODEL")
 public class AircraftModel {
 
     /**
@@ -28,58 +15,23 @@ public class AircraftModel {
      */
     public static final String LEGACY_UNSPECIFIED_MANUFACTURER = AircraftModelId.LEGACY_UNSPECIFIED_MANUFACTURER;
 
-    @EmbeddedId
     private AircraftModelId id;
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "aircraft_type", nullable = false, length = 40)
     private AircraftType type;
-
-    @Column(name = "max_passenger_seats", nullable = false)
     private int maxPassengerSeats;
-
-    @Column(name = "max_fuel_capacity", nullable = false)
     private double maxFuelCapacity;
-
-    @Column(name = "max_range", nullable = false)
     private double maxRange;
-
-    @Column(name = "operating_empty_weight", nullable = false)
     private double operatingEmptyWeight;
-
-    @Column(name = "max_takeoff_weight", nullable = false)
     private double maxTakeoffWeight;
-
-    @Column(name = "max_landing_weight", nullable = false)
     private double maxLandingWeight;
-
-    @Column(name = "lift_coefficient", nullable = false)
     private double liftCoefficient;
-
-    @Column(name = "drag_coefficient", nullable = false)
     private double dragCoefficient;
-
-    @Column(name = "wing_area", nullable = false)
     private double wingArea;
-
-    @Column(name = "service_ceiling", nullable = false)
     private double serviceCeiling;
-
-    @Column(name = "cruise_speed", nullable = false)
     private double cruiseSpeed;
-
-    @ElementCollection(fetch = FetchType.EAGER)
-    @CollectionTable(
-            name = "AIRCRAFT_MODEL_CERTIFIED_ENGINE",
-            joinColumns = {
-                    @JoinColumn(name = "model_name", referencedColumnName = "modelName"),
-                    @JoinColumn(name = "manufacturer_name", referencedColumnName = "manufacturerName")
-            }
-    )
     private Set<CertifiedEngineReference> certifiedEngines = new LinkedHashSet<>();
 
     protected AircraftModel() {
-        // for ORM
+        // for frameworks
     }
 
     /**

@@ -14,6 +14,7 @@
     <class>eapli.aicontrol.persistence.impl.jpa.dto.AirTransportCompanyDTO</class>
     <class>eapli.aicontrol.persistence.impl.jpa.dto.FlightRouteDTO</class>
     <class>eapli.aicontrol.persistence.impl.jpa.dto.EngineModelDTO</class>
+    <class>eapli.aicontrol.persistence.impl.jpa.dto.AircraftModelDTO</class>
 
     <properties>
       <property name="jakarta.persistence.jdbc.driver" value="org.postgresql.Driver"/>
