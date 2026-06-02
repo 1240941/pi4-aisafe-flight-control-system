@@ -51,7 +51,7 @@ public class JpaRepositoryFactory implements RepositoryFactory {
     }
 
     public EngineModelRepository engineModels() {
-        return new H2EngineModelRepository();
+        return new JpaEngineModelRepository();
     }
 
     public CustomerCollaboratorRepository customerCollaborators() {
