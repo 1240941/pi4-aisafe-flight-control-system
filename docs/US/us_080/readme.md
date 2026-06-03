@@ -18,12 +18,14 @@ Analysis:
 - Identify mandatory inputs vs global DM attributes (`FlightPlan`, `FlightRoute`, `Pilot`, `Aircraft`).
 - Define **company-consistency** rules: route company, aircraft company, assigned pilot company.
 - Fix initial lifecycle values: **`PlanStatus.DRAFT`**, **`PlanTestStatus.NOT_TESTED`**.
-- Map dependencies on aggregates not yet exposed in `eapli.base` (`FlightRoute`, full `FlightPlan` persistence).
+- Distinguish **US080 registered `FlightPlan`** from **US121 `ImportedFlightPlan`** (separate persistence tables).
 
 Design:
 - `RegisterFlightPlanController` + `RegisterFlightPlanService` in `flightplanmanagement.application`.
-- Domain aggregate `FlightPlan` (or evolution of current `ImportedFlightPlan`) with route, aircraft, schedule, fuel, pilot.
-- Repositories: `FlightPlanRepository`, `FlightRouteRepository`, `PilotRepository`, fleet/aircraft lookup.
+- Domain aggregate **`FlightPlan`** (registered plan) with route, aircraft, schedule, fuel, pilot — plain POJO, no JPA annotations.
+- Repositories: `FlightPlanRepository.saveRegistered` / `existsByFlightDesignator`, plus `FlightRouteRepository`, `FleetAircraftRepository`, `DomainUserRepository`.
+- **`FlightPlanRepositoryProvider`** resolves repository from configured `RepositoryFactory`.
+- Persistence: **`InMemoryRepositoryFactory`** (dev/tests) or **`JpaRepositoryFactory`** (deploy) via **`RegisteredFlightPlanDTO`** + **`RegisteredFlightPlanMapper`**.
 - Console UI under **Flight Plans >** for `PILOT`.
 
 Implement:
@@ -34,7 +36,7 @@ Implement:
 Test:
 - Service tests for happy path, unknown route, wrong-company pilot/aircraft, invalid fuel.
 - Controller tests for authorization.
-- H2 integration for persistence and uniqueness constraints.
+- Persistence tests: `InMemoryRegisteredFlightPlanRepositoryTest`, `JpaRegisteredFlightPlanRepositoryTest`, `RegisteredFlightPlanMapperTest`.
 
 ## 2. Requirements
 
@@ -78,13 +80,12 @@ Main analysis decisions:
 - Assigned **`Pilot`** (via **`PilotEmail`**) must be **`PilotStatus.ACTIVE`** and belong to the route’s **`AirTransportCompany`** (US010 **P2**, **F5**).
 - Reject unknown route, aircraft, or pilot; reject company mismatch and duplicate plan identity.
 - Do **not** run US085 validation or set **`PlanStatus.VALIDATED`** in this use case.
-- Converge US080 and US121 on the same **`FlightPlan`** persistence model; evolve **`ImportedFlightPlan`** toward the global aggregate.
-- **`FlightRoute`** / full **`FlightPlan`** in `aicontrol.core` are prerequisites not yet available (US121 import stub exists today).
+- **US080** persists **`FlightPlan`** in **`REGISTERED_FLIGHT_PLAN`**; **US121** persists **`ImportedFlightPlan`** in **`FLIGHT_PLAN`** (same `FlightPlanRepository` interface, different methods).
+- Repository contracts depend only on interfaces; storage is selected by **`RepositoryFactory`** configuration.
 
 Sources:
 
-- [Domain model partial (concrete)](./puml/DM.puml)
-- [Analysis-focused DM view](./analysis/puml/US080-DM.puml)
+- [Domain model (analysis)](./analysis/DM.puml)
 - [Global domain model](../../global-artifacts/puml/DM.puml)
 - [US010 domain rules](../us_010/readme.md) (§3.11–3.13)
 - [US085 validation design](../us_085/design/puml/US085-CD.puml) (downstream)
@@ -96,14 +97,21 @@ The use case is realized with standard layering:
 
 - `RegisterFlightPlanUI`: collects route, flight designator, aircraft registration, departure date/time, fuel quantity, and assigned pilot email.
 - `RegisterFlightPlanController`: enforces `PILOT` role, then delegates to the service.
-- `RegisterFlightPlanService`: validates route, aircraft, assigned pilot, fuel, and uniqueness; creates `FlightPlan` with `DRAFT` / `NOT_TESTED`; persists via `FlightPlanRepository`.
+- `RegisterFlightPlanService`: validates route, aircraft, assigned pilot, fuel, and uniqueness; creates `FlightPlan` with `DRAFT` / `NOT_TESTED`; persists via `FlightPlanRepository.saveRegistered`.
 - `FlightRouteRepository`: loads route and checks `RouteStatus.ACTIVE`.
 - `FleetAircraftRepository`: confirms aircraft belongs to the route’s company (`findByRegistrationAndCompany`).
 - `DomainUserRepository`: loads assigned `Pilot` and checks `PilotStatus` and company alignment.
+- `FlightPlanRepositoryProvider` → `PersistenceContext.repositories().flightPlans()` (**`InMemoryFlightPlanRepository`** or **`JpaFlightPlanRepository`**).
+- Deploy persistence: **`RegisteredFlightPlanDTO`** + **`RegisteredFlightPlanMapper`** + Hibernate + **`persistence.xml`** (PostgreSQL).
 
-Departure schedule is validated at application level and correlated with `Flight` / `DepartureDateTime` per US010 **F5** (persisted or linked in implementation; not composed on `FlightPlan` in the main DM).
+Departure schedule is stored on the registered plan as **`departureDateTime`** (application-level validation; US010 **F5** alignment for future `Flight` linkage).
 
 ### 4.1 Realization
+
+![Class Diagram](svg/class-diagram.svg)
+![Sequence Diagram](svg/sequence-diagram.svg)
+
+Sources:
 
 - [Class diagram source](./design/class-diagram.puml)
 - [Sequence diagram source](./design/sequence-diagram.puml)
@@ -114,7 +122,19 @@ Departure schedule is validated at application level and correlated with `Flight
 
 ## 5. Implementation
 
-> To do.
+Application (`aicontrol.core`):
+
+- `RegisterFlightPlanController`, `RegisterFlightPlanService`, `FlightPlanRepositoryProvider`
+- `FlightPlan` domain (no `@Entity`)
+
+Persistence (`aicontrol.persistence.impl`):
+
+- `InMemoryFlightPlanRepository` / `JpaFlightPlanRepository` — `saveRegistered`, `existsByFlightDesignator`
+- `RegisteredFlightPlanDTO`, `RegisteredFlightPlanMapper` — table **`REGISTERED_FLIGHT_PLAN`**
+
+Presentation:
+
+- `RegisterFlightPlanUI` (pilot menu)
 
 ## 6. Integration / Demonstration
 
@@ -130,8 +150,8 @@ Pilot bootstrap example: `pilot.demo@alsafe.com` / `Password1` (see project boot
 
 - US080 is the **authoring** story; US085 is the **certification** story. Keeping them separate avoids
   duplicating LPROG/physics adapters in the register flow.
-- **`FlightRoute` persistence** is the main prerequisite not yet in `eapli.base`.
-- Aligning US080 with US121 avoids two incompatible `FLIGHT_PLAN` table shapes.
+- Diagrams reflect **InMemory** dev + **JPA/PostgreSQL** deploy; legacy JDBC `H2*Repository` and `~/eapliaicontrol` are removed.
+- US080 and US121 share **`FlightPlanRepository`** but use **different tables** and domain types (`FlightPlan` vs `ImportedFlightPlan`).
 - Open decisions for design:
   - business identifier: `flightId` vs `flightDesignator` vs route-derived id;
   - whether departure must match an existing **`Flight`** / **`DepartureSlot`** on the route;

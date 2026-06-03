@@ -2,11 +2,15 @@
 skinparam shadowing false
 skinparam monochrome true
 
+title US080 - Register flight plan
+
 actor Pilot as Actor
 participant ":RegisterFlightPlanUI" as UI
 participant ":RegisterFlightPlanController" as Ctrl
 participant ":RegisterFlightPlanService" as Svc
 participant ":AuthorizationService" as Authz
+participant ":PersistenceContext" as Ctx
+participant ":RepositoryFactory" as Factory
 participant ":FlightRouteRepository" as RouteRepo
 participant ":FleetAircraftRepository" as FleetRepo
 participant ":DomainUserRepository" as UserRepo
@@ -20,94 +24,68 @@ UI -> Ctrl : registerFlightPlan(...)
 activate Ctrl
 
     Ctrl -> Authz : ensureAuthenticatedUserHasAnyOf(PILOT)
-    activate Authz
     Authz --> Ctrl : ok
-    deactivate Authz
 
     Ctrl -> Svc : registerFlightPlan(...)
     activate Svc
 
+        Svc -> Ctx : repositories()
+        Ctx --> Svc : Factory (configured)
+
+        alt local dev/test
+          Factory --> Svc : InMemoryRepositoryFactory
+        else deployment
+          Factory --> Svc : JpaRepositoryFactory
+        end
+
+        Svc -> Factory : flightPlans() / flightRoutes() / ...
+        Factory --> Svc : PlanRepo, RouteRepo, ...
+
         Svc -> RouteRepo : findByRouteName(routeName)
-        activate RouteRepo
         RouteRepo --> Svc : optionalRoute
-        deactivate RouteRepo
 
-        alt route not found
-            Svc --> Ctrl : errorUnknownRoute
-            Ctrl --> UI : displayError("Flight route does not exist")
-            UI --> Actor : show error
-
-        else route suspended
-            note over Svc
-              route.status != ACTIVE
-            end note
-            Svc --> Ctrl : errorRouteNotActive
-            Ctrl --> UI : displayError("Flight route is not active")
-            UI --> Actor : show error
-
+        alt route not found or not ACTIVE
+            Svc --> Ctrl : validation error
         else route active
-            Svc -> FleetRepo : findByRegistrationAndCompany(\naircraftRegistration, route.companyName)
-            activate FleetRepo
+            Svc -> FleetRepo : findByRegistrationAndCompany(...)
             FleetRepo --> Svc : optionalAircraft
-            deactivate FleetRepo
 
-            alt aircraft not in company fleet
-                Svc --> Ctrl : errorUnknownAircraft
-                Ctrl --> UI : displayError("Aircraft not found for route company")
-                UI --> Actor : show error
+            alt aircraft / pilot / fuel invalid
+                Svc --> Ctrl : validation error
+            else inputs valid
+                Svc -> PlanRepo : existsByFlightDesignator(flightDesignator)
+                PlanRepo --> Svc : exists?
 
-            else aircraft ok
-                Svc -> UserRepo : findPilotByEmail(assignedPilotEmail)
-                activate UserRepo
-                UserRepo --> Svc : optionalPilot
-                deactivate UserRepo
+                alt duplicate designator
+                    Svc --> Ctrl : validation error
+                else valid new plan
+                    Svc -> Plan** : new(..., DRAFT, NOT_TESTED)
+                    Plan -> Plan : validate()
+                    Plan --> Svc : planInstance
 
-                alt pilot missing, inactive, or wrong company
-                    Svc --> Ctrl : errorInvalidPilot
-                    Ctrl --> UI : displayError("Assigned pilot is invalid")
-                    UI --> Actor : show error
-
-                else pilot ok
-                    Svc -> PlanRepo : existsByFlightDesignator(flightDesignator)
-                    activate PlanRepo
-                    PlanRepo --> Svc : exists?
-                    deactivate PlanRepo
-
-                    alt duplicate designator
-                        Svc --> Ctrl : errorDuplicatePlan
-                        Ctrl --> UI : displayError("Flight plan already exists")
-                        UI --> Actor : show error
-
-                    else valid new plan
-                        Svc -> Plan** : new(..., DRAFT, NOT_TESTED)
-                        activate Plan
-                        note over Plan
-                          **INVARIANTS:**
-                          - fuelLoad > 0
-                          - departureDateTime valid
-                          - company alignment route/aircraft/pilot
-                          - status DRAFT, testStatus NOT_TESTED
-                          - no US085 validation in US080
-                        end note
-                        Plan -> Plan : validate()
-                        Plan --> Svc : planInstance
-                        deactivate Plan
-
-                        Svc -> PlanRepo : save(planInstance)
-                        activate PlanRepo
-                        PlanRepo --> Svc : savedPlan
-                        deactivate PlanRepo
-
-                        Svc --> Ctrl : success(savedPlan)
-                        Ctrl --> UI : displaySuccess
-                        UI --> Actor : confirmation
-                    end
+                    Svc -> PlanRepo : saveRegistered(planInstance)
+                    PlanRepo --> Svc : savedPlan
+                    Svc --> Ctrl : success(savedPlan)
                 end
             end
         end
 
     deactivate Svc
+Ctrl --> UI : result
 deactivate Ctrl
 deactivate UI
+
+== Deployment persistence path (saveRegistered) ==
+box "JpaRepositoryFactory + Hibernate + PostgreSQL" #DDDDDD
+participant ":JpaFlightPlanRepository" as JpaRepo
+participant ":RegisteredFlightPlanMapper" as Mapper
+participant "RegisteredFlightPlanDTO" as Dto
+database "PostgreSQL" as Pg
+end box
+
+PlanRepo -> JpaRepo : saveRegistered(plan) [when JPA mode]
+JpaRepo -> Mapper : toDto(plan)
+Mapper --> JpaRepo : Dto
+JpaRepo -> Pg : persist(Dto) via Hibernate\n(table REGISTERED_FLIGHT_PLAN)
 
 @enduml

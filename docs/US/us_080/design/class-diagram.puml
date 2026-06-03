@@ -1,4 +1,8 @@
 @startuml Class Diagram US080
+title US080 - Register flight plan (InMemory dev/test, JPA deploy)
+skinparam linetype ortho
+hide empty members
+
 package "eapli.aicontrol.flightplanmanagement.domain" {
 
 enum PlanStatus {
@@ -15,11 +19,14 @@ enum PlanTestStatus {
 class FlightPlan {
   - flightDesignator: String
   - routeName: String
+  - aircraftRegistration: String
+  - departureDateTime: LocalDateTime
   - fuelLoad: double
   - pilotEmail: String
   - status: PlanStatus
   - testStatus: PlanTestStatus
   + FlightPlan(...)
+  + validate(): void
 }
 
 }
@@ -35,8 +42,6 @@ class FlightRoute {
   - routeName: String
   - companyName: String
   - status: RouteStatus
-  - departureAirportIso: String
-  - arrivalAirportIso: String
 }
 
 }
@@ -45,7 +50,7 @@ package "eapli.aicontrol.flightplanmanagement.application" {
 
 class RegisterFlightPlanController {
   - service: RegisterFlightPlanService
-  + registerFlightPlan(routeName, flightDesignator, aircraftRegistration, departureDateTime, fuelLoad, assignedPilotEmail): FlightPlan
+  + registerFlightPlan(...): FlightPlan
 }
 
 class RegisterFlightPlanService {
@@ -56,13 +61,17 @@ class RegisterFlightPlanService {
   + registerFlightPlan(...): FlightPlan
 }
 
+class FlightPlanRepositoryProvider {
+  + {static} get(): FlightPlanRepository
+}
+
 }
 
 package "eapli.aicontrol.flightplanmanagement.repositories" {
 
 interface FlightPlanRepository {
   + existsByFlightDesignator(designator: String): boolean
-  + save(plan: FlightPlan): FlightPlan
+  + saveRegistered(plan: FlightPlan): FlightPlan
 }
 
 }
@@ -103,16 +112,53 @@ package "eapli.framework.infrastructure.authz.application" {
 class AuthorizationService
 }
 
-RegisterFlightPlanController "1" --> "1" RegisterFlightPlanService : delegates to >
-RegisterFlightPlanController "1" --> "1" AuthorizationService : checks PILOT >
-RegisterFlightPlanService "1" --> "1" FlightPlanRepository : saves >
-RegisterFlightPlanService "1" --> "1" FlightRouteRepository : validates route >
-RegisterFlightPlanService "1" --> "1" FleetAircraftRepository : validates aircraft >
-RegisterFlightPlanService "1" --> "1" DomainUserRepository : validates assigned pilot >
+package "eapli.aicontrol.infrastructure.persistence" {
+  class PersistenceContext
+  interface RepositoryFactory
+}
 
-RegisterFlightPlanService "1" ..> "1" FlightPlan : creates >
-FlightPlan "0..*" ..> "1" FlightRoute : references routeName >
-FlightPlan "0..*" ..> "1" Pilot : assignedPilotEmail >
-FlightPlan "0..*" ..> "1" FleetAircraft : aircraftRegistration >
+package "eapli.aicontrol.persistence.impl.inmemory" {
+  class InMemoryRepositoryFactory
+  class InMemoryFlightPlanRepository
+}
+
+package "eapli.aicontrol.persistence.impl.jpa" {
+  class JpaRepositoryFactory
+  class JpaFlightPlanRepository
+  class "META-INF/persistence.xml" as PersistenceXml
+  class PostgreSQL <<database>>
+}
+
+package "eapli.aicontrol.persistence.impl.jpa.dto" {
+  class RegisteredFlightPlanDTO
+}
+
+package "eapli.aicontrol.persistence.impl.jpa.mapper" {
+  class RegisteredFlightPlanMapper
+}
+
+RegisterFlightPlanController --> RegisterFlightPlanService
+RegisterFlightPlanController --> AuthorizationService : checks PILOT
+RegisterFlightPlanService --> FlightPlanRepository
+RegisterFlightPlanService --> FlightRouteRepository
+RegisterFlightPlanService --> FleetAircraftRepository
+RegisterFlightPlanService --> DomainUserRepository
+RegisterFlightPlanService ..> FlightPlan : creates DRAFT / NOT_TESTED
+
+FlightPlanRepositoryProvider ..> PersistenceContext
+PersistenceContext --> RepositoryFactory
+RepositoryFactory <|.. InMemoryRepositoryFactory
+RepositoryFactory <|.. JpaRepositoryFactory
+
+InMemoryRepositoryFactory --> InMemoryFlightPlanRepository
+JpaRepositoryFactory --> JpaFlightPlanRepository
+InMemoryFlightPlanRepository ..|> FlightPlanRepository
+JpaFlightPlanRepository ..|> FlightPlanRepository
+
+JpaFlightPlanRepository --> RegisteredFlightPlanMapper
+RegisteredFlightPlanMapper --> RegisteredFlightPlanDTO
+RegisteredFlightPlanMapper --> FlightPlan
+JpaRepositoryFactory ..> PersistenceXml
+PersistenceXml ..> PostgreSQL
 
 @enduml
