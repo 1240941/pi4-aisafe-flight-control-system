@@ -1,110 +1,135 @@
-@startuml
-skinparam style strictuml
+@startuml class-diagram
+title US073 - Create a flight route (InMemory dev/test, JPA deploy)
 skinparam linetype ortho
 hide empty members
 
-title Class Diagram (CD) - US073: Create a Flight Route
+package "eapli.aicontrol.flightroutemanagement.domain" {
 
-package "eapli.aicontrol.app.backoffice.console.presentation.flightroutemanagement" {
-    class CreateFlightRouteUI <<ui>> {
-        + doShow()
-    }
+class FlightRoute {
+  + FlightRoute(routeName, companyName, departureIata, departureIcao, arrivalIata, arrivalIcao)
+  + validate(): void
+  + routeName(): String
+  + companyName(): String
+  + status(): RouteStatus
 }
 
-package "eapli.aicontrol.app.backoffice.console.infrastructure.bootstrap" {
-    class FlightRouteBootstrapper <<bootstrap>> {
-        + execute(): boolean
-    }
+enum RouteStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+class CompanyInitials {
+  + {static} fromCompanyName(companyName: String): String
+}
+
+FlightRoute --> RouteStatus
+
 }
 
 package "eapli.aicontrol.flightroutemanagement.application" {
-    class CreateFlightRouteController <<controller>> {
-        - authz: AuthorizationService
-        - service: CreateFlightRouteService
-        + CreateFlightRouteController()
-        + createFlightRoute(routeName, departureIata, departureIcao, arrivalIata, arrivalIcao): FlightRoute
-    }
 
-    class CreateFlightRouteService <<service>> {
-        - flightRouteRepository: FlightRouteRepository
-        - airportRepository: AirportRepository
-        - domainUsers: DomainUserRepository
-        + createFlightRoute(routeName, departureIata, departureIcao, arrivalIata, arrivalIcao, collaboratorEmail): FlightRoute
-    }
-
-    class FlightRouteRepositoryProvider <<provider>> {
-        + get(): FlightRouteRepository
-    }
+class CreateFlightRouteController {
+  - authz: AuthorizationService
+  - service: CreateFlightRouteService
+  + createFlightRoute(routeName, departureIata, departureIcao, arrivalIata, arrivalIcao): FlightRoute
 }
 
-package "eapli.framework.infrastructure.authz.application" {
-    interface AuthorizationService <<framework>> {
-        + ensureAuthenticatedUserHasAnyOf(roles): void
-        + session(): Optional
-    }
+class CreateFlightRouteService {
+  - flightRouteRepository: FlightRouteRepository
+  - airportRepository: AirportRepository
+  - domainUsers: DomainUserRepository
+  + createFlightRoute(routeName, departureIata, departureIcao, arrivalIata, arrivalIcao, collaboratorEmail): FlightRoute
+}
+
 }
 
 package "eapli.aicontrol.flightroutemanagement.repositories" {
-    interface FlightRouteRepository <<repository>> {
-        + existsByRouteName(routeName: String): boolean
-        + save(route: FlightRoute): FlightRoute
-    }
+interface FlightRouteRepository {
+  + existsByRouteName(routeName: String): boolean
+  + save(route: FlightRoute): FlightRoute
+}
 }
 
 package "eapli.aicontrol.airportmanagement.repositories" {
-    interface AirportRepository <<repository>> {
-        + existsByIataCode(iataCode : String) : boolean
-        + existsByIcaoCode(icaoCode : String) : boolean
-    }
+interface AirportRepository {
+  + existsByIataCodeAndIcaoCode(iata: String, icao: String): boolean
 }
-
-package "eapli.aicontrol.usermanagement.domain" <<external aggregate>> {
-    class AirTransportCompanyCollaborator <<Entity>> {
-        + companyName(): String
-        + position(): String
-    }
 }
 
 package "eapli.aicontrol.usermanagement.repositories" {
-    interface DomainUserRepository <<repository>> {
-        + airTransportCompanyNameForUserEmail(email: String): Optional
-    }
+interface DomainUserRepository {
+  + airTransportCompanyNameForUserEmail(email: String): Optional<String>
+}
 }
 
-package "eapli.aicontrol.flightroutemanagement.domain" {
-    class FlightRoute <<Aggregate Root>> {
-        + FlightRoute(routeName, companyName, departureIata, departureIcao, arrivalIata, arrivalIcao)
-        + validate(): void
-        + routeName(): String
-        + companyName(): String
-        + status(): RouteStatus
-    }
-
-    enum RouteStatus {
-        ACTIVE
-        SUSPENDED
-    }
-
-    class CompanyInitials <<utility>> {
-        + {static} fromCompanyName(companyName: String): String
-    }
+package "eapli.framework.infrastructure.authz.application" {
+class AuthorizationService
 }
 
-CreateFlightRouteUI .> CreateFlightRouteController : delegates to >
+package "eapli.aicontrol.infrastructure.persistence" {
+  class PersistenceContext
+  interface RepositoryFactory
+}
 
-CreateFlightRouteController "1" --> "1" AuthorizationService : checks roles >
-CreateFlightRouteController --> CreateFlightRouteService : delegates to >
+package "eapli.aicontrol.persistence.impl.inmemory" {
+  class InMemoryRepositoryFactory
+  class InMemoryFlightRouteRepository
+  class InMemoryAirportRepository
+  class InMemoryDomainUserRepository
+}
 
-CreateFlightRouteService --> FlightRouteRepository : persists >
-CreateFlightRouteService --> AirportRepository : validates airports >
-CreateFlightRouteService --> DomainUserRepository : resolves company >
-DomainUserRepository ..> AirTransportCompanyCollaborator : ATCC profile >
-CreateFlightRouteService ..> FlightRoute : creates >
-CreateFlightRouteService ..> CompanyInitials : validates prefix >
+package "eapli.aicontrol.persistence.impl.jpa" {
+  class JpaRepositoryFactory
+  class JpaFlightRouteRepository
+  class JpaAirportRepository
+  class JpaDomainUserRepository
+  class "META-INF/persistence.xml" as PersistenceXml
+  class PostgreSQL <<database>>
+}
 
-FlightRouteRepositoryProvider --> FlightRouteRepository : loads >
-FlightRouteBootstrapper ..> CreateFlightRouteService : seeds via >
+package "eapli.aicontrol.persistence.impl.jpa.dto" {
+  class FlightRouteDTO
+  class DomainUserDTO
+}
 
-FlightRoute --> RouteStatus
+package "eapli.aicontrol.persistence.impl.jpa.mapper" {
+  class FlightRouteMapper
+  class DomainUserMapper
+}
+
+CreateFlightRouteController --> CreateFlightRouteService
+CreateFlightRouteController --> AuthorizationService : AIR_TRANSPORT_COMPANY_COLLABORATOR
+CreateFlightRouteService --> FlightRouteRepository : persists
+CreateFlightRouteService --> AirportRepository : validates airports
+CreateFlightRouteService --> DomainUserRepository : resolves company scope
+CreateFlightRouteService ..> FlightRoute : creates
+CreateFlightRouteService ..> CompanyInitials : validates initials
+
+PersistenceContext --> RepositoryFactory
+RepositoryFactory <|.. InMemoryRepositoryFactory
+RepositoryFactory <|.. JpaRepositoryFactory
+
+InMemoryRepositoryFactory --> InMemoryFlightRouteRepository
+InMemoryRepositoryFactory --> InMemoryAirportRepository
+InMemoryRepositoryFactory --> InMemoryDomainUserRepository
+InMemoryFlightRouteRepository ..|> FlightRouteRepository
+InMemoryAirportRepository ..|> AirportRepository
+InMemoryDomainUserRepository ..|> DomainUserRepository
+
+JpaRepositoryFactory --> JpaFlightRouteRepository
+JpaRepositoryFactory --> JpaAirportRepository
+JpaRepositoryFactory --> JpaDomainUserRepository
+JpaFlightRouteRepository ..|> FlightRouteRepository
+JpaAirportRepository ..|> AirportRepository
+JpaDomainUserRepository ..|> DomainUserRepository
+
+JpaFlightRouteRepository --> FlightRouteMapper
+FlightRouteMapper --> FlightRouteDTO
+FlightRouteMapper --> FlightRoute
+JpaDomainUserRepository --> DomainUserMapper
+DomainUserMapper --> DomainUserDTO
+
+JpaRepositoryFactory ..> PersistenceXml
+PersistenceXml ..> PostgreSQL
 
 @enduml

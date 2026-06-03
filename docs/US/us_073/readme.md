@@ -90,14 +90,14 @@ US073 realization was designed with clear boundaries:
 - `CreateFlightRouteUI` handles console input/output.
 - `CreateFlightRouteController` enforces authorization, reads session email, and delegates.
 - `CreateFlightRouteService` performs business orchestration and validation.
-- `FlightRouteRepository`/`AirportRepository`/`DomainUserRepository` provide persistence lookups.
-- `FlightRoute` aggregate enforces domain invariants.
+- `FlightRouteRepository`/`AirportRepository`/`DomainUserRepository` via configured `RepositoryFactory` (**InMemory** dev/test, **JPA** deploy).
+- `FlightRoute` aggregate enforces domain invariants; deploy writes via **`FlightRouteDTO`** + **`FlightRouteMapper`**.
 - `AirTransportCompanyCollaborator` is the domain entity whose profile supplies company scope (via repository lookup).
 
 ### 4.1. Realization
 
-![a class diagram](./design/svg/US073-CD.svg "A Class Diagram")
-![a sequence diagram](./design/svg/US073-SD.svg "A Sequence Diagram")
+![Class Diagram](./design/svg/US073-CD.svg)
+![Sequence Diagram](./design/svg/US073-SD.svg)
 
 Direct links:
 - [Domain model SVG](./analysis/svg/US073-DM.svg)

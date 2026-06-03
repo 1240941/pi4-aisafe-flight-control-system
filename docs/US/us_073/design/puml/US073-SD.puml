@@ -1,125 +1,101 @@
 @startuml
 skinparam shadowing false
 skinparam monochrome true
-autonumber
 
-title Sequence Diagram (SD) - US073: Create a Flight Route
+title US073 - Create a flight route
 
-actor "Air Transport Company\nCollaborator" as ATCC
-participant ":CreateFlightRouteUI" as UI
+actor "Air Transport Company Collaborator" as ATCC
 participant ":CreateFlightRouteController" as Ctrl
-participant ":AuthorizationService" as Authz
 participant ":CreateFlightRouteService" as Svc
+participant ":AuthorizationService" as Authz
+participant ":PersistenceContext" as Ctx
+participant ":RepositoryFactory" as Factory
 participant ":DomainUserRepository" as UserRepo
 participant ":FlightRouteRepository" as RouteRepo
 participant ":AirportRepository" as AirportRepo
 participant "route:FlightRoute" as Route
 
-activate ATCC
-ATCC -> UI : start create flight route
-activate UI
-UI --> ATCC : prompt routeName,\ndeparture IATA/ICAO, arrival IATA/ICAO
-ATCC -> UI : submit data
-
-UI -> Ctrl : createFlightRoute(routeName,\ndepartureIata, departureIcao,\narrivalIata, arrivalIcao, collaboratorEmail)
+ATCC -> Ctrl : createFlightRoute(routeName,\ndepartureIata, departureIcao,\narrivalIata, arrivalIcao)
 activate Ctrl
 
     Ctrl -> Authz : ensureAuthenticatedUserHasAnyOf(\nAIR_TRANSPORT_COMPANY_COLLABORATOR)
-    activate Authz
-    Authz --> Ctrl : ok / throws
-    deactivate Authz
+    Authz --> Ctrl : ok
 
-    alt not authorized (NFR09)
-        Ctrl --> UI : displayError("forbidden")
-        UI --> ATCC : operation denied
-    else authorized
-        Ctrl -> Authz : session()
-        activate Authz
-        Authz --> Ctrl : session
-        deactivate Authz
-        Ctrl -> Ctrl : collaboratorEmail =\nsession.authenticatedUser().email()
+    Ctrl -> Authz : session()
+    Authz --> Ctrl : session
+    Ctrl -> Ctrl : collaboratorEmail =\nsession.authenticatedUser().email()
 
-        Ctrl -> Svc : createFlightRoute(routeName,\ndepartureIata, departureIcao,\narrivalIata, arrivalIcao, collaboratorEmail)
-        activate Svc
+    Ctrl -> Svc : createFlightRoute(..., collaboratorEmail)
+    activate Svc
+
+        Svc -> Ctx : repositories()
+        Ctx --> Svc : Factory (configured)
+
+        alt local dev/test
+          Factory --> Svc : InMemoryRepositoryFactory
+        else deployment
+          Factory --> Svc : JpaRepositoryFactory
+        end
+
+        Svc -> Factory : domainUsers()
+        Factory --> Svc : UserRepo
+        Svc -> Factory : flightRoutes()
+        Factory --> Svc : RouteRepo
+        Svc -> Factory : airports()
+        Factory --> Svc : AirportRepo
 
         Svc -> UserRepo : airTransportCompanyNameForUserEmail(collaboratorEmail)
-        activate UserRepo
-            note right of UserRepo
-                Only **AirTransportCompanyCollaborator**
-                yields a company scope (companyName).
-            end note
-        UserRepo --> Svc : Optional (companyName from ATCC profile)
-        deactivate UserRepo
+        UserRepo --> Svc : Optional companyName
 
-        alt user is not ATCC / has no company scope
-            Svc --> Ctrl : error (no company scope)
-            Ctrl --> UI : displayError("no company scope")
-            UI --> ATCC : failure
+        alt no company scope
+            Svc --> Ctrl : IllegalStateException
         else company resolved
             Svc -> RouteRepo : existsByRouteName(routeName)
-            activate RouteRepo
-            RouteRepo --> Svc : exists (boolean)
-            deactivate RouteRepo
+            RouteRepo --> Svc : exists
 
             alt route name already exists
-                Svc --> Ctrl : errorDuplicateRouteName
-                Ctrl --> UI : displayError("route name already exists")
-                UI --> ATCC : failure
+                Svc --> Ctrl : IllegalArgumentException
             else route name is new
-                Svc -> AirportRepo : existsByIataCodeAndIcaoCode(\ndepartureIata, departureIcao)
-                activate AirportRepo
-                AirportRepo --> Svc : departureExists (boolean)
-                deactivate AirportRepo
+                Svc -> AirportRepo : existsByIataCodeAndIcaoCode(departure)
+                AirportRepo --> Svc : departureExists
+                Svc -> AirportRepo : existsByIataCodeAndIcaoCode(arrival)
+                AirportRepo --> Svc : arrivalExists
 
-                Svc -> AirportRepo : existsByIataCodeAndIcaoCode(\narrivalIata, arrivalIcao)
-                activate AirportRepo
-                AirportRepo --> Svc : arrivalExists (boolean)
-                deactivate AirportRepo
+                alt airport not found or same departure/arrival
+                    Svc --> Ctrl : IllegalArgumentException
+                else valid airports
+                    Svc -> Route** : new(routeName, companyName, ...)
+                    activate Route
+                    Route -> Route : validate()
+                    Route --> Svc : routeInstance
+                    deactivate Route
 
-                alt departure airport not found\nor arrival airport not found
-                    Svc --> Ctrl : errorUnknownAirport
-                    Ctrl --> UI : displayError("airport not found")
-                    UI --> ATCC : failure
-                else both airports exist
-                    alt departure and arrival are the same airport
-                        Svc --> Ctrl : errorSameAirports
-                        Ctrl --> UI : displayError("departure and arrival must differ")
-                        UI --> ATCC : failure
-                    else airports differ
-                        Svc -> Route** : new(routeName, companyName,\ndepartureIata, departureIcao,\narrivalIata, arrivalIcao)
-                        activate Route
-                            note over Route
-                                **Aggregate invariants (domain)**
-                                - routeName globally unique format.
-                                - 2 letters (company initials) + 1..4 digits.
-                                - departure != arrival.
-                                - status = ACTIVE on creation.
-                            end note
-                            Route -> Route : validate()
-                            Route --> Svc : routeInstance
-                        deactivate Route
-
-                        Svc -> RouteRepo : save(routeInstance)
-                        activate RouteRepo
-                            note right of RouteRepo
-                                Unique constraint on
-                                **route_name** as final safeguard.
-                            end note
-                            RouteRepo --> Svc : savedRoute
-                        deactivate RouteRepo
-
-                        Svc --> Ctrl : savedRoute
-                        Ctrl --> UI : displaySuccess
-                        UI --> ATCC : success
-                    end
+                    Svc -> RouteRepo : save(routeInstance)
+                    RouteRepo --> Svc : savedRoute
+                    Svc --> Ctrl : savedRoute
                 end
             end
         end
 
-        deactivate Svc
-    end
-
+    deactivate Svc
+Ctrl --> ATCC : success / error message
 deactivate Ctrl
-deactivate UI
-deactivate ATCC
+
+== Deployment persistence path (write) ==
+box "JpaFlightRouteRepository + Mapper + PostgreSQL" #DDDDDD
+participant ":JpaFlightRouteRepository" as JpaRepo
+participant ":FlightRouteMapper" as Mapper
+participant "FlightRouteDTO" as Dto
+database "PostgreSQL" as Pg
+end box
+
+RouteRepo -> JpaRepo : save(route) [when JPA mode]
+JpaRepo -> Mapper : toDto(route)
+Mapper --> JpaRepo : FlightRouteDTO
+JpaRepo -> Pg : persist(FlightRouteDTO)
+Pg --> JpaRepo : ok
+JpaRepo -> Mapper : toDomain(dto)
+Mapper --> JpaRepo : FlightRoute
+JpaRepo --> RouteRepo : savedRoute
+
 @enduml
