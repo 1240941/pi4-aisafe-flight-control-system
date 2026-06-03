@@ -31,8 +31,8 @@ class ListUsersControllerIntegrationTest {
     }
 
     @Test
-    @DisplayName("list users reads persisted users from H2 repository")
-    void listUsersReadsPersistedUsersFromH2() throws Exception {
+    @DisplayName("list users reads persisted users from configured repository")
+    void listUsersReadsPersistedUsersFromRepository() throws Exception {
         final UserRepository users = PersistenceContext.repositories().users();
         final var userSvc = AuthzRegistry.userService();
 

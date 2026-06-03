@@ -18,8 +18,7 @@ import eapli.framework.infrastructure.authz.domain.repositories.UserRepository;
 import eapli.framework.infrastructure.authz.repositories.impl.inmemory.InMemoryUserRepository;
 
 /**
- * Dev factory: domain data in Java collections; auth users in memory.
- * Legacy JDBC H2 repos remain only for aggregates not yet migrated to in-memory/JPA.
+ * Dev factory: domain aggregates in Java collections; auth users in memory.
  */
 public class InMemoryRepositoryFactory implements RepositoryFactory {
 
