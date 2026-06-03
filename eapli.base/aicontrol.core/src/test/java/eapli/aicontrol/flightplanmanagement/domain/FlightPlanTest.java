@@ -7,8 +7,6 @@ import java.time.LocalDateTime;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 class FlightPlanTest {
 
     @Test
@@ -64,10 +62,4 @@ class FlightPlanTest {
         assertDoesNotThrow(plan::validate);
     }
 
-    @Test
-    void ormConstructorCanBeInstantiatedViaReflection() throws Exception {
-        final var ctor = FlightPlan.class.getDeclaredConstructor();
-        ctor.setAccessible(true);
-        assertTrue(ctor.newInstance() instanceof FlightPlan);
-    }
 }

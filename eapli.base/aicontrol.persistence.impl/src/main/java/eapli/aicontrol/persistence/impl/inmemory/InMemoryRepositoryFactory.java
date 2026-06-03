@@ -19,7 +19,7 @@ import eapli.framework.infrastructure.authz.repositories.impl.inmemory.InMemoryU
 
 /**
  * Dev factory: domain data in Java collections; auth users in memory.
- * Unmigrated aggregates still delegate to JDBC H2 until replaced.
+ * Legacy JDBC H2 repos remain only for aggregates not yet migrated to in-memory/JPA.
  */
 public class InMemoryRepositoryFactory implements RepositoryFactory {
 

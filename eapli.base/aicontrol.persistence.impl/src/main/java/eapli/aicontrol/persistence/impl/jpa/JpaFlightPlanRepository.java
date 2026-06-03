@@ -3,23 +3,20 @@ package eapli.aicontrol.persistence.impl.jpa;
 import eapli.aicontrol.flightplanmanagement.domain.FlightPlan;
 import eapli.aicontrol.flightplanmanagement.domain.ImportedFlightPlan;
 import eapli.aicontrol.flightplanmanagement.repositories.FlightPlanRepository;
-import eapli.aicontrol.persistence.impl.h2.H2FlightPlanRepository;
 import eapli.aicontrol.persistence.impl.jpa.dto.ImportedFlightPlanDTO;
+import eapli.aicontrol.persistence.impl.jpa.dto.RegisteredFlightPlanDTO;
 import eapli.aicontrol.persistence.impl.jpa.mapper.ImportedFlightPlanMapper;
+import eapli.aicontrol.persistence.impl.jpa.mapper.RegisteredFlightPlanMapper;
 import jakarta.persistence.TypedQuery;
 
 import java.util.LinkedHashSet;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 
-/**
- * Imported plans via JPA; registered plans still on H2 until US080 persistence migration.
- */
 public class JpaFlightPlanRepository implements FlightPlanRepository {
 
     private final ImportedFlightPlanDtoJpaRepository importedJpa = new ImportedFlightPlanDtoJpaRepository();
-    private final H2FlightPlanRepository registeredDelegate = new H2FlightPlanRepository();
+    private final RegisteredFlightPlanDtoJpaRepository registeredJpa = new RegisteredFlightPlanDtoJpaRepository();
 
     @Override
     public boolean existsByFlightId(final String flightId) {
@@ -44,16 +41,21 @@ public class JpaFlightPlanRepository implements FlightPlanRepository {
 
     @Override
     public boolean existsByFlightDesignator(final String flightDesignator) {
-        return registeredDelegate.existsByFlightDesignator(flightDesignator);
+        return registeredJpa.countByFlightDesignator(flightDesignator) > 0;
     }
 
     @Override
     public FlightPlan saveRegistered(final FlightPlan plan) {
-        return registeredDelegate.saveRegistered(plan);
+        registeredJpa.save(RegisteredFlightPlanMapper.toDto(plan));
+        return plan;
     }
 
     void deleteImportedForTests() {
         importedJpa.clearAll();
+    }
+
+    void deleteRegisteredForTests() {
+        registeredJpa.clearAll();
     }
 
     private static final class ImportedFlightPlanDtoJpaRepository
@@ -98,6 +100,42 @@ public class JpaFlightPlanRepository implements FlightPlanRepository {
             em.getTransaction().begin();
             try {
                 em.createQuery("DELETE FROM ImportedFlightPlanDTO").executeUpdate();
+                em.getTransaction().commit();
+            } catch (final RuntimeException ex) {
+                if (em.getTransaction().isActive()) {
+                    em.getTransaction().rollback();
+                }
+                throw ex;
+            }
+        }
+    }
+
+    private static final class RegisteredFlightPlanDtoJpaRepository
+            extends AiControlJpaRepositoryBase<RegisteredFlightPlanDTO, String, String> {
+
+        RegisteredFlightPlanDtoJpaRepository() {
+            super("flightDesignator");
+        }
+
+        long countByFlightDesignator(final String flightDesignator) {
+            if (flightDesignator == null || flightDesignator.isBlank()) {
+                return 0;
+            }
+            final TypedQuery<Long> query = entityManager().createQuery(
+                    """
+                            SELECT COUNT(p) FROM RegisteredFlightPlanDTO p
+                            WHERE LOWER(p.flightDesignator) = LOWER(:flightDesignator)
+                            """,
+                    Long.class);
+            query.setParameter("flightDesignator", flightDesignator.trim());
+            return query.getSingleResult();
+        }
+
+        void clearAll() {
+            final var em = entityManager();
+            em.getTransaction().begin();
+            try {
+                em.createQuery("DELETE FROM RegisteredFlightPlanDTO").executeUpdate();
                 em.getTransaction().commit();
             } catch (final RuntimeException ex) {
                 if (em.getTransaction().isActive()) {
