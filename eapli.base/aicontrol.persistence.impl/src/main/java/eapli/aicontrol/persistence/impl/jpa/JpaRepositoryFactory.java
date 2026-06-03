@@ -11,7 +11,6 @@ import eapli.aicontrol.fleetmanagement.repositories.FleetAircraftRepository;
 import eapli.aicontrol.flightplanmanagement.repositories.FlightPlanRepository;
 import eapli.aicontrol.flightroutemanagement.repositories.FlightRouteRepository;
 import eapli.aicontrol.infrastructure.persistence.RepositoryFactory;
-import eapli.aicontrol.persistence.impl.h2.*;
 import eapli.aicontrol.pilotmanagement.repositories.PilotRepository;
 import eapli.aicontrol.usermanagement.repositories.DomainUserRepository;
 import eapli.aicontrol.weatherdatamanagement.repositories.WeatherDataRepository;
@@ -74,18 +73,12 @@ public class JpaRepositoryFactory implements RepositoryFactory {
         return new JpaFleetAircraftRepository();
     }
 
-    /**
-     * Weather observations for air control areas (US041). JDBC/H2 implementation, same DB URL as other H2 repos.
-     */
     public WeatherDataRepository weatherData() {
-        return new H2WeatherDataRepository();
+        return new JpaWeatherDataRepository();
     }
 
-    /**
-     * Imported flight plans (US121). JDBC/H2 implementation, same DB URL as other H2 repos.
-     */
     public FlightPlanRepository flightPlans() {
-        return new H2FlightPlanRepository();
+        return new JpaFlightPlanRepository();
     }
 
     /**

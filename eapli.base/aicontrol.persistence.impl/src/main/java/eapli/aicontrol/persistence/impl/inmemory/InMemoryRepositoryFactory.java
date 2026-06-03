@@ -10,7 +10,6 @@ import eapli.aicontrol.fleetmanagement.repositories.FleetAircraftRepository;
 import eapli.aicontrol.flightplanmanagement.repositories.FlightPlanRepository;
 import eapli.aicontrol.flightroutemanagement.repositories.FlightRouteRepository;
 import eapli.aicontrol.infrastructure.persistence.RepositoryFactory;
-import eapli.aicontrol.persistence.impl.h2.*;
 import eapli.aicontrol.pilotmanagement.repositories.PilotRepository;
 import eapli.aicontrol.usermanagement.repositories.DomainUserRepository;
 import eapli.aicontrol.weatherdatamanagement.repositories.WeatherDataRepository;
@@ -35,6 +34,8 @@ public class InMemoryRepositoryFactory implements RepositoryFactory {
     private final CustomerCollaboratorRepository customerCollaborators = new InMemoryCustomerCollaboratorRepository();
     private final DomainUserRepository domainUsers = new InMemoryDomainUserRepository();
     private final PilotRepository pilots = new InMemoryPilotRepository();
+    private final WeatherDataRepository weatherData = new InMemoryWeatherDataRepository();
+    private final FlightPlanRepository flightPlans = new InMemoryFlightPlanRepository();
 
     @Override
     public UserRepository users(final TransactionalContext tx) {
@@ -88,11 +89,11 @@ public class InMemoryRepositoryFactory implements RepositoryFactory {
     }
 
     public WeatherDataRepository weatherData() {
-        return new H2WeatherDataRepository();
+        return weatherData;
     }
 
     public FlightPlanRepository flightPlans() {
-        return new H2FlightPlanRepository();
+        return flightPlans;
     }
 
     public FlightRouteRepository flightRoutes() {
