@@ -3,7 +3,7 @@ skinparam style strictuml
 skinparam linetype ortho
 hide empty members
 
-title Class Diagram (CD) - US085: Test/validate flight plan
+title US085 - Test/validate flight plan (InMemory dev/test, JPA deploy)
 
 package "eapli.aicontrol.app.company.console.presentation.flightplan" {
     class ValidateFlightPlanUI <<ui>> {
@@ -120,6 +120,51 @@ package "eapli.aicontrol.weatherdatamanagement.repositories" {
     }
 }
 
+package "eapli.aicontrol.infrastructure.persistence" {
+    class PersistenceContext
+    interface RepositoryFactory
+}
+
+package "eapli.aicontrol.persistence.impl.inmemory" {
+    class InMemoryRepositoryFactory
+    class InMemoryFlightPlanRepository
+    class InMemoryPilotRepository
+    class InMemoryWeatherDataRepository
+    class InMemoryAirportRepository
+    class InMemoryAirControlAreaRepository
+    class InMemoryAircraftModelRepository
+}
+
+package "eapli.aicontrol.persistence.impl.jpa" {
+    class JpaRepositoryFactory
+    class JpaFlightPlanRepository
+    class JpaPilotRepository
+    class JpaWeatherDataRepository
+    class JpaAirportRepository
+    class JpaAirControlAreaRepository
+    class JpaAircraftModelRepository
+    class "META-INF/persistence.xml" as PersistenceXml
+    class PostgreSQL <<database>>
+}
+
+package "eapli.aicontrol.persistence.impl.jpa.dto" {
+    class RegisteredFlightPlanDTO
+    class PilotDTO
+    class WeatherDataDTO
+    class AirportDTO
+    class AirControlAreaDTO
+    class AircraftModelDTO
+}
+
+package "eapli.aicontrol.persistence.impl.jpa.mapper" {
+    class RegisteredFlightPlanMapper
+    class PilotMapper
+    class WeatherDataMapper
+    class AirportMapper
+    class AirControlAreaMapper
+    class AircraftModelMapper
+}
+
 ValidateFlightPlanUI .> ValidateFlightPlanController
 
 ValidateFlightPlanController --> AuthorizationService : enforces PILOT >
@@ -133,6 +178,49 @@ ValidateFlightPlanService --> WeatherDataRepository : reads weather snapshot >
 ValidateFlightPlanService --> FlightPlanImportService : lexical/syntax/semantic >
 ValidateFlightPlanService --> CPhysicsValidationAdapter : drag/lift + feasibility >
 ValidateFlightPlanService ..> FlightPlanValidationReport : returns >
+
+PersistenceContext --> RepositoryFactory
+RepositoryFactory <|.. InMemoryRepositoryFactory
+RepositoryFactory <|.. JpaRepositoryFactory
+
+InMemoryRepositoryFactory --> InMemoryFlightPlanRepository
+InMemoryRepositoryFactory --> InMemoryPilotRepository
+InMemoryRepositoryFactory --> InMemoryWeatherDataRepository
+InMemoryRepositoryFactory --> InMemoryAirportRepository
+InMemoryRepositoryFactory --> InMemoryAirControlAreaRepository
+InMemoryRepositoryFactory --> InMemoryAircraftModelRepository
+
+JpaRepositoryFactory --> JpaFlightPlanRepository
+JpaRepositoryFactory --> JpaPilotRepository
+JpaRepositoryFactory --> JpaWeatherDataRepository
+JpaRepositoryFactory --> JpaAirportRepository
+JpaRepositoryFactory --> JpaAirControlAreaRepository
+JpaRepositoryFactory --> JpaAircraftModelRepository
+
+InMemoryFlightPlanRepository ..|> FlightPlanRepository
+JpaFlightPlanRepository ..|> FlightPlanRepository
+InMemoryPilotRepository ..|> PilotRepository
+JpaPilotRepository ..|> PilotRepository
+InMemoryWeatherDataRepository ..|> WeatherDataRepository
+JpaWeatherDataRepository ..|> WeatherDataRepository
+InMemoryAirportRepository ..|> AirportRepository
+JpaAirportRepository ..|> AirportRepository
+InMemoryAirControlAreaRepository ..|> AirControlAreaRepository
+JpaAirControlAreaRepository ..|> AirControlAreaRepository
+InMemoryAircraftModelRepository ..|> AircraftModelRepository
+JpaAircraftModelRepository ..|> AircraftModelRepository
+
+JpaFlightPlanRepository --> RegisteredFlightPlanMapper
+RegisteredFlightPlanMapper --> RegisteredFlightPlanDTO
+RegisteredFlightPlanMapper --> FlightPlan
+JpaWeatherDataRepository --> WeatherDataMapper
+WeatherDataMapper --> WeatherDataDTO
+JpaPilotRepository --> PilotMapper
+JpaAirportRepository --> AirportMapper
+JpaAirControlAreaRepository --> AirControlAreaMapper
+JpaAircraftModelRepository --> AircraftModelMapper
+JpaRepositoryFactory ..> PersistenceXml
+PersistenceXml ..> PostgreSQL
 
 FlightPlanValidationReport *-- "0..*" ValidationIssue
 FlightPlanValidationReport *-- "0..*" ImportIssue : maps DSL failures >

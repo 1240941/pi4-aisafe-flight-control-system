@@ -1,15 +1,16 @@
 @startuml
 skinparam shadowing false
 skinparam monochrome true
-autonumber
 
-title Sequence Diagram (SD) - US085 Test/validate flight plan
+title US085 - Test/validate flight plan
 
 actor "Pilot" as Pilot
 participant ":ValidateFlightPlanUI" as UI
 participant ":ValidateFlightPlanController" as Ctrl
 participant ":AuthorizationService" as Authz
 participant ":ValidateFlightPlanService" as Svc
+participant ":PersistenceContext" as Ctx
+participant ":RepositoryFactory" as Factory
 participant ":FlightPlanRepository" as PlanRepo
 participant ":PilotRepository" as PilotRepo
 participant "lprog:FlightPlanImportService" as Dsl
@@ -19,7 +20,6 @@ participant ":WeatherDataRepository" as WeatherRepo
 participant ":CPhysicsValidationAdapter" as Physics
 participant "report:FlightPlanValidationReport" as Report
 
-activate Pilot
 Pilot -> UI : start test/validate flight plan
 activate UI
 UI --> Pilot : prompt flight id
@@ -29,103 +29,85 @@ UI -> Ctrl : validateFlightPlan(flightId)
 activate Ctrl
 
 Ctrl -> Authz : ensureAuthenticatedUserHasAnyOf(PILOT)
-activate Authz
 Authz --> Ctrl : ok / throws
-deactivate Authz
 
-alt not authorized (AC1)
+alt not authorized
     Ctrl --> UI : displayError("forbidden")
     UI --> Pilot : operation denied
 else authorized
     Ctrl -> Authz : session()
-    activate Authz
     Authz --> Ctrl : session
-    deactivate Authz
     Ctrl -> Ctrl : pilotEmail = session.authenticatedUser().email()
 
     Ctrl -> Svc : validate(flightId, pilotEmail)
     activate Svc
 
+    Svc -> Ctx : repositories()
+    Ctx --> Svc : Factory (configured)
+
+    alt local dev/test
+      Factory --> Svc : InMemoryRepositoryFactory
+    else deployment
+      Factory --> Svc : JpaRepositoryFactory
+    end
+
+    Svc -> Factory : flightPlans() / pilots() / airports()\n/ airControlAreas() / weatherData()
+    Factory --> Svc : PlanRepo, PilotRepo, AirportRepo,\nAreaRepo, WeatherRepo, ...
+
     Svc -> PlanRepo : findByFlightId(flightId)
-    activate PlanRepo
     PlanRepo --> Svc : flightPlan / not found
-    deactivate PlanRepo
 
     alt flight plan not found
         Svc -> Report** : failure(DATA_MISSING)
-        activate Report
         Report --> Svc : report
-        deactivate Report
         Svc --> Ctrl : report(ok = false)
         Ctrl --> UI : displayIssues(report.issues)
         UI --> Pilot : validation failed
     else flight plan exists
         Svc -> PilotRepo : findByEmail(pilotEmail)
-        activate PilotRepo
         PilotRepo --> Svc : pilotProfile / not found
-        deactivate PilotRepo
 
-        alt pilot out of scope (AC7)
+        alt pilot out of scope
             Svc -> Report** : failure(OWNERSHIP_SCOPE)
-            activate Report
             Report --> Svc : report
-            deactivate Report
             Svc --> Ctrl : report(ok = false)
             Ctrl --> UI : displayIssues(report.issues)
             UI --> Pilot : validation failed
         else pilot in scope
             Svc -> Dsl : importFromString(flightPlan.dslContent, "US085-validation")
-            activate Dsl
             Dsl --> Svc : FlightPlanImportResult (ok + issues)
-            deactivate Dsl
 
-            alt DSL invalid (AC2)
+            alt DSL invalid
                 Svc -> Report** : failure(DSL_LEXICAL / DSL_SYNTACTIC / DSL_SEMANTIC)
-                activate Report
                 Report --> Svc : report
-                deactivate Report
                 Svc --> Ctrl : report(ok = false)
                 Ctrl --> UI : displayIssues(report.issues)
                 UI --> Pilot : validation failed
             else DSL valid
                 Svc -> AirportRepo : findByIataCode(flightPlan.destinationAirport)
-                activate AirportRepo
                 AirportRepo --> Svc : destinationAirport
-                deactivate AirportRepo
 
                 Svc -> AreaRepo : findByAreaCode(destinationAirport.areaCode)
-                activate AreaRepo
                 AreaRepo --> Svc : destinationArea
-                deactivate AreaRepo
 
                 Svc -> WeatherRepo : findLatestForArea(destinationArea.areaCode)
-                activate WeatherRepo
                 WeatherRepo --> Svc : weatherSnapshot
-                deactivate WeatherRepo
 
                 Svc -> Physics : testFlight(aircraftModelData, routeProfile,\nweatherSnapshot, minFuelAtArrival)
-                activate Physics
                 Physics --> Svc : physicsResult (ok + issues)
-                deactivate Physics
 
-                alt physics/safety fails (AC3/AC4/AC7)
+                alt physics/safety fails
                     Svc -> Report** : failure(SAFETY_FUEL / SAFETY_ALTITUDE / PHYSICS_FEASIBILITY)
-                    activate Report
                     Report --> Svc : report
-                    deactivate Report
                     Svc --> Ctrl : report(ok = false)
                     Ctrl --> UI : displayIssues(report.issues)
                     UI --> Pilot : validation failed
                 else all checks pass
-                    Svc -> Svc : set flightPlan.status = VALIDATED (AC6)
+                    Svc -> Svc : set flightPlan.status = VALIDATED
                     Svc -> PlanRepo : save(flightPlan)
-                    activate PlanRepo
                     PlanRepo --> Svc : persistedPlan
-                    deactivate PlanRepo
                     Svc -> Report** : success(weatherSnapshotId)
-                    activate Report
                     Report --> Svc : report
-                    deactivate Report
                     Svc --> Ctrl : report(ok = true)
                     Ctrl --> UI : displaySuccess(report)
                     UI --> Pilot : validation succeeded
@@ -139,6 +121,27 @@ end
 
 deactivate Ctrl
 deactivate UI
-deactivate Pilot
+
+== Deployment persistence path (read/write) ==
+box "JpaRepositoryFactory + Hibernate + PostgreSQL" #DDDDDD
+participant ":JpaWeatherDataRepository" as JpaWxRepo
+participant ":WeatherDataMapper" as WxMapper
+participant "WeatherDataDTO" as WxDto
+participant ":JpaFlightPlanRepository" as JpaPlanRepo
+participant ":RegisteredFlightPlanMapper" as PlanMapper
+participant "RegisteredFlightPlanDTO" as PlanDto
+database "PostgreSQL" as Pg
+end box
+
+WeatherRepo -> JpaWxRepo : findLatestForArea(...) [when JPA mode]
+JpaWxRepo -> Pg : JPQL on WeatherDataDTO
+Pg --> JpaWxRepo : row(s)
+JpaWxRepo -> WxMapper : toDomain(WxDto)
+WxMapper --> JpaWxRepo : WeatherData
+
+PlanRepo -> JpaPlanRepo : save(flightPlan) [when JPA mode]
+JpaPlanRepo -> PlanMapper : toDto(flightPlan)
+PlanMapper --> JpaPlanRepo : PlanDto
+JpaPlanRepo -> Pg : persist(PlanDto)\n(table REGISTERED_FLIGHT_PLAN)
 
 @enduml

@@ -170,7 +170,7 @@ Direct links:
 Regenerate design SVG:
 
 ```bash
-java -jar libs/plantuml.jar -tsvg -o docs/US/us_042/design/svg docs/US/us_042/design/puml/US042-CD.puml docs/US/us_042/design/puml/US042-SD.puml
+java -jar libs/plantuml.jar -tsvg -o "docs/US/us_042/design/svg" "docs/US/us_042/design/puml/US042-CD.puml" "docs/US/us_042/design/puml/US042-SD.puml"
 ```
 
 Layering (same style as **US041** / **US043** / **US080**):
