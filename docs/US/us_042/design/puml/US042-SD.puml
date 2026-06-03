@@ -1,22 +1,21 @@
 @startuml
 skinparam shadowing false
 skinparam monochrome true
-autonumber
 
-title Sequence Diagram (SD) - US042 Import bulk weather data
+title US042 - Import bulk weather data
 
 actor "Weather Person" as WP
 participant ":BulkImportWeatherDataUI" as UI
 participant ":BulkImportWeatherDataController" as Ctrl
 participant ":AuthorizationService" as Authz
 participant ":BulkImportWeatherDataService" as Svc
-participant ":WeatherImportSource" as Source
+participant ":PersistenceContext" as Ctx
+participant ":RepositoryFactory" as Factory
 participant ":CsvWeatherImportParser" as Parser
 participant ":AirControlAreaRepository" as AreaRepo
 participant ":WeatherDataRepository" as WeatherRepo
 participant "result:BulkWeatherImportResult" as Result
 
-activate WP
 WP -> UI : start bulk import flow
 activate UI
 UI --> WP : prompt dataSourceId (provider)\nand CSV file path
@@ -26,48 +25,50 @@ UI -> Ctrl : importBulkWeatherData(dataSourceId, filePath)
 activate Ctrl
 
     Ctrl -> Authz : ensureAuthenticatedUserHasAnyOf(WEATHER_PERSON)
-    activate Authz
     Authz --> Ctrl : ok / throws
-    deactivate Authz
 
-    alt not authorized (AC1 / NFR09)
+    alt not authorized
         Ctrl --> UI : displayError("forbidden")
         UI --> WP : operation denied
     else authorized
         Ctrl -> Authz : session()
-        activate Authz
         Authz --> Ctrl : session
-        deactivate Authz
         Ctrl -> Ctrl : observerEmail = session.authenticatedUser().email()
 
         Ctrl -> Svc : importBulk(dataSourceId, filePath, observerEmail)
         activate Svc
 
-        Svc -> Source : parse(filePath)
-        activate Source
-        Source -> Parser : parseCsv(filePath)
+        Svc -> Parser : parse(filePath)
         activate Parser
-        Parser --> Source : parsedRows / structuralIssues
+        Parser --> Svc : WeatherParseOutcome\n(rows or structural issues)
         deactivate Parser
-        Source --> Svc : parseOutcome
-        deactivate Source
 
-        alt structural or lexical errors (AC6)
+        alt structural or lexical errors
             Svc -> Result** : failure(issues)
-            activate Result
             Result --> Svc : bulkWeatherImportResult
-            deactivate Result
             Svc --> Ctrl : result (ok = false)
             Ctrl --> UI : displayIssues(issues)
             UI --> WP : import failed — fix file
         else file structure ok
+            Svc -> Ctx : repositories()
+            Ctx --> Svc : Factory (configured)
+
+            alt local dev/test
+              Factory --> Svc : InMemoryRepositoryFactory
+            else deployment
+              Factory --> Svc : JpaRepositoryFactory
+            end
+
+            Svc -> Factory : airControlAreas()
+            Factory --> Svc : AreaRepo
+            Svc -> Factory : weatherData()
+            Factory --> Svc : WeatherRepo
+
             loop for each parsed row
                 Svc -> AreaRepo : findByAreaCode(areaCode)
-                activate AreaRepo
                 AreaRepo --> Svc : air control area / not found
-                deactivate AreaRepo
 
-                alt unknown ACA (AC4)
+                alt unknown ACA
                     Svc -> Svc : add ImportIssue(row, column, message)
                 else ACA exists
                     note over Svc
@@ -75,32 +76,26 @@ activate Ctrl
                         - areaCode, observationDate,
                           windDirection, windSpeed (m/s)
                         - weatherPersonEmail = observerEmail
-                        - dataSourceId = provider id (AC3)
+                        - dataSourceId = provider id
                         Domain VOs enforce invariants.
                     end note
                     Svc -> Svc : validate row / build WeatherData
                 end
             end
 
-            alt any semantic issues (AC6)\n(all-or-nothing)
+            alt any semantic issues\n(all-or-nothing)
                 Svc -> Result** : failure(issues)
-                activate Result
                 Result --> Svc : bulkWeatherImportResult
-                deactivate Result
                 Svc --> Ctrl : result (ok = false)
                 Ctrl --> UI : displayIssues(issues)
                 UI --> WP : import failed — no rows saved
-            else all rows valid (AC7)
+            else all rows valid
                 loop for each WeatherData
                     Svc -> WeatherRepo : save(weatherData)
-                    activate WeatherRepo
                     WeatherRepo --> Svc : saved
-                    deactivate WeatherRepo
                 end
                 Svc -> Result** : success(importedCount)
-                activate Result
                 Result --> Svc : bulkWeatherImportResult
-                deactivate Result
                 Svc --> Ctrl : result (ok = true)
                 Ctrl --> UI : displaySuccess(importedCount)
                 UI --> WP : import succeeded
@@ -112,6 +107,18 @@ activate Ctrl
 
 deactivate Ctrl
 deactivate UI
-deactivate WP
+
+== Deployment persistence path (save) ==
+box "JpaRepositoryFactory + Hibernate + PostgreSQL" #DDDDDD
+participant ":JpaWeatherDataRepository" as JpaRepo
+participant ":WeatherDataMapper" as Mapper
+participant "WeatherDataDTO" as Dto
+database "PostgreSQL" as Pg
+end box
+
+WeatherRepo -> JpaRepo : save(weatherData) [when JPA mode]
+JpaRepo -> Mapper : toDto(weatherData)
+Mapper --> JpaRepo : Dto (incl. data_source_id)
+JpaRepo -> Pg : persist(Dto) via Hibernate\n(table WEATHER_DATA)
 
 @enduml

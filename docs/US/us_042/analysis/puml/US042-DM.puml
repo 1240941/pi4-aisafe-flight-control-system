@@ -86,15 +86,15 @@ package "Bulk import (application process)" <<Application>> {
 
 ' Cross-aggregate references (US010 G2) — by identity only
 WeatherData ..> AirControlArea : areaCode
-WeatherData ..> WeatherPerson : weatherPersonEmail\n(from session, AC4)
+WeatherData ..> WeatherPerson : weatherPersonEmail\n(from session)
 
 note as N1
     **US042 analysis**
     ----
     * ACA must exist (US050) — import does not create ACA.
-    * Sheet 1 (Excel) validates ACA extent; optional P2.
-    * CSV (AC2) is primary transport; Excel informs columns.
+    * CSV is primary transport for initial development.
     * dataSourceId = provider provenance (e.g. HAPPY_WEATHER, CRAZY_WEATHER).
+    * Persistence (InMemory / JPA+DTO) belongs to design layer, not this domain view.
 end note
 
 @enduml

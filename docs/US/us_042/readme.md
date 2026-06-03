@@ -173,14 +173,14 @@ Regenerate design SVG:
 java -jar libs/plantuml.jar -tsvg -o docs/US/us_042/design/svg docs/US/us_042/design/puml/US042-CD.puml docs/US/us_042/design/puml/US042-SD.puml
 ```
 
-Layering (same style as **US041** / **US043**):
+Layering (same style as **US041** / **US043** / **US080**):
 
 - `BulkImportWeatherDataUI` — asks for `dataSourceId` and CSV path.
 - `BulkImportWeatherDataController` — `WEATHER_PERSON` check; observer email from session; resolves repositories via providers.
 - `BulkImportWeatherDataService` — parse, validate ACA per row, build `WeatherData`, all-or-nothing persist.
 - `WeatherImportParser` / `CsvWeatherImportParser` — file parsing (CSV now; other formats later).
 - `BulkWeatherImportResult` + `ImportIssue` — import outcome.
-- `WeatherDataRepositoryProvider` → **`InMemoryWeatherDataRepository`** or **`JpaWeatherDataRepository`** (domain stays persistence-agnostic).
+- `WeatherDataRepositoryProvider` → **`InMemoryWeatherDataRepository`** or **`JpaWeatherDataRepository`** (see CD/SD for DTO/Mapper/PostgreSQL path).
 
 ### 4.2. Acceptance Tests
 
