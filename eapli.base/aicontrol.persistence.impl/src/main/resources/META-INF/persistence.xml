@@ -7,8 +7,9 @@
     <class>eapli.framework.infrastructure.authz.domain.model.Role</class>
     <class>eapli.framework.infrastructure.authz.domain.model.RoleSet</class>
     <class>eapli.framework.infrastructure.authz.domain.model.RoleAssignment</class>
-    <class>eapli.aicontrol.fleetmanagement.domain.FleetAircraft</class>
-    <class>eapli.aicontrol.persistence.impl.jpa.dto.AirportDTO</class>
+    <class>eapli.aicontrol.persistence.impl.jpa.dto.PilotDTO</class>
+    <class>eapli.aicontrol.persistence.impl.jpa.dto.FleetAircraftDTO</class>
+    <class>eapli.aicontrol.persistence.impl.jpa.dto.OperationalFlightDTO</class>
     <class>eapli.aicontrol.persistence.impl.jpa.dto.AirportCoordinatesDTO</class>
     <class>eapli.aicontrol.persistence.impl.jpa.dto.AirControlAreaDTO</class>
     <class>eapli.aicontrol.persistence.impl.jpa.dto.AirTransportCompanyDTO</class>

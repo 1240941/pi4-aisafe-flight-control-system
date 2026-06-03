@@ -1,13 +1,5 @@
 package eapli.aicontrol.fleetmanagement.domain;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-import jakarta.persistence.Transient;
-
 import java.io.Serializable;
 import java.time.LocalDate;
 import java.time.Period;
@@ -16,58 +8,25 @@ import java.util.Objects;
 
 /**
  * Aircraft instance belonging to an air transport company's fleet (US070 / US072 family).
- * Persisted in {@code FLEET_AIRCRAFT}; {@link #maxPassengerSeats} is filled from {@code AIRCRAFT_MODEL} on read.
+ * {@link #maxPassengerSeats} is filled from {@code AIRCRAFT_MODEL} on read.
  */
-@Entity
-@Table(name = "FLEET_AIRCRAFT")
 public class FleetAircraft implements Serializable {
 
-    @Id
-    @Column(name = "registration", nullable = false, length = 32)
     private String registration;
-
-    @Column(name = "company_name", nullable = false, length = 120)
     private String companyName;
-
-    @Column(name = "model_name", nullable = false, length = 120)
     private String modelName;
-
-    @Column(name = "manufacturer_name", nullable = false, length = 120)
     private String manufacturerName;
-
-    /**
-     * Not stored on {@code FLEET_AIRCRAFT}; set when listing via join to {@code AIRCRAFT_MODEL}.
-     */
-    @Transient
     private int maxPassengerSeats;
-
-    @Column(name = "manufacture_date", nullable = false)
     private LocalDate manufactureDate;
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "operational_status", nullable = false, length = 32)
     private OperationalStatus operationalStatus;
-
-    @Column(name = "country_iso_code", nullable = false, length = 2)
     private String countryIsoCode;
-
-    @Column(name = "engine_model_name", nullable = false, length = 120)
     private String engineModelName;
-
-    @Column(name = "engine_manufacturer_name", nullable = false, length = 120)
     private String engineManufacturerName;
-
-    @Column(name = "economy_seats", nullable = false)
     private int economySeats;
-
-    @Column(name = "business_seats", nullable = false)
     private int businessSeats;
-
-    @Column(name = "first_seats", nullable = false)
     private int firstSeats;
 
     protected FleetAircraft() {
-        // JPA
     }
 
     public FleetAircraft(final String registration, final String companyName, final String modelName,

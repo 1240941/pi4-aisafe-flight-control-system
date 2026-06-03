@@ -71,7 +71,7 @@ public class JpaRepositoryFactory implements RepositoryFactory {
     }
 
     public FleetAircraftRepository fleetAircraft() {
-        return new H2FleetAircraftRepository();
+        return new JpaFleetAircraftRepository();
     }
 
     /**

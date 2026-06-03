@@ -31,6 +31,7 @@ public class InMemoryRepositoryFactory implements RepositoryFactory {
     private final FlightRouteRepository flightRoutes = new InMemoryFlightRouteRepository();
     private final EngineModelRepository engineModels = new InMemoryEngineModelRepository();
     private final AircraftModelRepository aircraftModels = new InMemoryAircraftModelRepository();
+    private final FleetAircraftRepository fleetAircraft = new InMemoryFleetAircraftRepository(aircraftModels);
     private final CustomerCollaboratorRepository customerCollaborators = new InMemoryCustomerCollaboratorRepository();
     private final DomainUserRepository domainUsers = new InMemoryDomainUserRepository();
     private final PilotRepository pilots = new InMemoryPilotRepository();
@@ -83,7 +84,7 @@ public class InMemoryRepositoryFactory implements RepositoryFactory {
     }
 
     public FleetAircraftRepository fleetAircraft() {
-        return new H2FleetAircraftRepository();
+        return fleetAircraft;
     }
 
     public WeatherDataRepository weatherData() {
