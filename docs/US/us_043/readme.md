@@ -18,6 +18,8 @@ Design:
 - `ConsultWeatherDataController` + `ConsultWeatherDataService` in `weatherdatamanagement.application`.
 - Extend `WeatherDataRepository` with query-by-area-and-day.
 - Reuse `AirControlAreaRepository.findByAreaCode` for area existence validation.
+- **`WeatherDataRepositoryProvider`** → configured **`RepositoryFactory`** (**`InMemoryWeatherDataRepository`** or **`JpaWeatherDataRepository`**).
+- Deploy reads via **`WeatherDataDTO`** + **`WeatherDataMapper`** (domain stays persistence-agnostic).
 
 Implement:
 - Add controller/service/repository query + console entry point.
@@ -66,8 +68,14 @@ The use case is realized with standard layering:
 - `ConsultWeatherDataService`: input validation + orchestration.
 - `WeatherDataRepository`: query contract for `(areaCode, day)`.
 - Existing `AirControlAreaRepository`: area existence check.
+- `WeatherDataRepositoryProvider` and dual factory strategy (in-memory collections vs JPA on PostgreSQL).
 
 ### 4.1 Realization
+
+![Class Diagram](svg/class-diagram.svg)
+![Sequence Diagram](svg/sequence-diagram.svg)
+
+Sources:
 
 - [Class diagram source](./design/class-diagram.puml)
 - [Sequence diagram source](./design/sequence-diagram.puml)
@@ -154,7 +162,8 @@ Application layer (`aicontrol.core`):
 
 Persistence (`aicontrol.persistence.impl`):
 
-- `H2WeatherDataRepository.findByAreaCodeAndDay` — SQL filter `observation_at >= day 00:00` and `< day+1 00:00`, `order by observation_at asc`.
+- `InMemoryWeatherDataRepository` / `JpaWeatherDataRepository.findByAreaCodeAndDay` — half-open day window `[day 00:00, day+1 00:00)`, exact `areaCode`, ascending time.
+- `WeatherDataDTO`, `WeatherDataMapper` — JPA table **`WEATHER_DATA`** on deploy.
 
 Presentation (`aicontrol.app.backoffice.console`):
 
@@ -166,7 +175,7 @@ Tests:
 
 - `ConsultWeatherDataServiceTest`
 - `ConsultWeatherDataControllerTest`
-- `H2WeatherDataRepositoryTest` (day window + ordering)
+- `InMemoryWeatherDataRepositoryTest`, `JpaWeatherDataRepositoryTest`, `WeatherDataMapperTest` (day window + ordering)
 
 ## 6. Integration / Demonstration
 
@@ -179,8 +188,9 @@ mvn -B -pl aicontrol.app.backoffice.console -am verify
 ## 7. Observations
 
 - US043 adds no new aggregate; it is a pure read use case.
+- Diagrams reflect **InMemory** dev + **JPA/PostgreSQL** deploy; legacy `H2WeatherDataRepository` is removed.
 - Rich weather dimensions (cell, altitude band, time window) should remain aligned with the global DM and US042 evolution.
 - Open decisions for implementation scope:
-  - whether all rich fields are already available in persistence for US043,
+  - whether all rich fields from the global DM are exposed in `WeatherData` / `WeatherDataDTO` for consultation output,
   - unit presentation policy in the consultation UI,
   - multi-row UI presentation strategy for large result sets.

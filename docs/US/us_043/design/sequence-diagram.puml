@@ -2,10 +2,14 @@
 skinparam shadowing false
 skinparam monochrome true
 
+title US043 - Consult weather data
+
 actor "Weather Person / Pilot / Flight Control Operator" as Actor
 participant ":ConsultWeatherDataController" as Ctrl
 participant ":ConsultWeatherDataService" as Svc
 participant ":AuthorizationService" as Authz
+participant ":PersistenceContext" as Ctx
+participant ":RepositoryFactory" as Factory
 participant ":AirControlAreaRepository" as AreaRepo
 participant ":WeatherDataRepository" as WxRepo
 
@@ -13,31 +17,53 @@ Actor -> Ctrl : consultWeatherData(areaCode, day)
 activate Ctrl
 
     Ctrl -> Authz : ensureAuthenticatedUserHasAnyOf(\nWEATHER_PERSON, PILOT, FLIGHT_CONTROL_OPERATOR)
-    activate Authz
     Authz --> Ctrl : ok
-    deactivate Authz
 
     Ctrl -> Svc : consultWeatherData(areaCode, day)
     activate Svc
 
+        Svc -> Ctx : repositories()
+        Ctx --> Svc : Factory (configured)
+
+        alt local dev/test
+          Factory --> Svc : InMemoryRepositoryFactory
+        else deployment
+          Factory --> Svc : JpaRepositoryFactory
+        end
+
+        Svc -> Factory : airControlAreas()
+        Factory --> Svc : AreaRepo
+        Svc -> Factory : weatherData()
+        Factory --> Svc : WxRepo
+
         Svc -> AreaRepo : findByAreaCode(areaCode)
-        activate AreaRepo
         AreaRepo --> Svc : optionalArea
-        deactivate AreaRepo
 
         alt area does not exist
-            Svc --> Ctrl : errorInvalidArea
-            Ctrl --> Actor : displayError("Air control area does not exist")
+            Svc --> Ctrl : validation error
         else area exists
             Svc -> WxRepo : findByAreaCodeAndDay(areaCode, day)
-            activate WxRepo
-            WxRepo --> Svc : observations
-            deactivate WxRepo
-
+            WxRepo --> Svc : observations (chronological)
             Svc --> Ctrl : success(observations)
-            Ctrl --> Actor : displayResults(observations)
         end
 
     deactivate Svc
+Ctrl --> Actor : displayResults / empty list
 deactivate Ctrl
+
+== Deployment persistence path (read) ==
+box "JpaRepositoryFactory + Hibernate + PostgreSQL" #DDDDDD
+participant ":JpaWeatherDataRepository" as JpaRepo
+participant ":WeatherDataMapper" as Mapper
+participant "WeatherDataDTO" as Dto
+database "PostgreSQL" as Pg
+end box
+
+WxRepo -> JpaRepo : findByAreaCodeAndDay(...) [when JPA mode]
+JpaRepo -> Pg : JPQL on WeatherDataDTO\n[day 00:00, day+1 00:00)
+Pg --> JpaRepo : rows
+JpaRepo -> Mapper : toDomain(dto)
+Mapper --> JpaRepo : WeatherData
+JpaRepo --> WxRepo : Iterable<WeatherData>
+
 @enduml
