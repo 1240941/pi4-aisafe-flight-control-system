@@ -2,6 +2,7 @@ package eapli.aicontrol.persistence.impl.jpa;
 
 import eapli.aicontrol.persistence.impl.jpa.dto.DomainUserDTO;
 import eapli.aicontrol.persistence.impl.jpa.mapper.DomainUserMapper;
+import eapli.aicontrol.usermanagement.domain.DomainClock;
 import eapli.aicontrol.usermanagement.domain.Pilot;
 import eapli.aicontrol.usermanagement.domain.User;
 import eapli.aicontrol.usermanagement.domain.UserEmail;
@@ -33,6 +34,14 @@ public class JpaDomainUserRepository implements DomainUserRepository {
     @Override
     public Optional<Pilot> findPilotByEmail(final String email) {
         return jpa.findByEmail(email).flatMap(DomainUserMapper::toPilot);
+    }
+
+    @Override
+    public boolean hasValidSecurityClearanceForUserEmail(final String email) {
+        return jpa.findByEmail(email)
+                .map(dto -> dto.securityExpiry() != null
+                        && dto.securityExpiry().isAfter(DomainClock.today()))
+                .orElse(false);
     }
 
     void deleteAllForTests() {

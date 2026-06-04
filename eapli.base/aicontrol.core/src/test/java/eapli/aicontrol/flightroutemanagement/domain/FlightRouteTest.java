@@ -3,8 +3,10 @@ package eapli.aicontrol.flightroutemanagement.domain;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FlightRouteTest {
 
@@ -139,5 +141,71 @@ class FlightRouteTest {
         final var ctor = FlightRoute.class.getDeclaredConstructor();
         ctor.setAccessible(true);
         ctor.newInstance();
+    }
+
+    @Test
+    void scheduleDeactivationSetsStatusAndDate() {
+        eapli.aicontrol.usermanagement.domain.DomainClock.setClock(
+                java.time.Clock.fixed(java.time.LocalDate.of(2026, 6, 1).atStartOfDay(java.time.ZoneOffset.UTC).toInstant(),
+                        java.time.ZoneOffset.UTC));
+        try {
+            final FlightRoute route = new FlightRoute("AL107", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ");
+            route.scheduleDeactivation(java.time.LocalDate.of(2026, 7, 1));
+            assertEquals(RouteStatus.DEACTIVATION_SCHEDULED, route.status());
+            assertEquals(java.time.LocalDate.of(2026, 7, 1), route.deactivationEffectiveDate().orElseThrow());
+        } finally {
+            eapli.aicontrol.usermanagement.domain.DomainClock.reset();
+        }
+    }
+
+    @Test
+    void isAvailableForDepartureOnHonoursDeactivationSchedule() {
+        final FlightRoute route = new FlightRoute("AL110", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ",
+                RouteStatus.DEACTIVATION_SCHEDULED, java.time.LocalDate.of(2026, 8, 1));
+        assertTrue(route.isAvailableForDepartureOn(java.time.LocalDate.of(2026, 7, 31)));
+        assertFalse(route.isAvailableForDepartureOn(java.time.LocalDate.of(2026, 8, 1)));
+    }
+
+    @Test
+    void scheduleDeactivationRejectsPastOrTodayDate() {
+        eapli.aicontrol.usermanagement.domain.DomainClock.setClock(
+                java.time.Clock.fixed(java.time.LocalDate.of(2026, 6, 1).atStartOfDay(java.time.ZoneOffset.UTC).toInstant(),
+                        java.time.ZoneOffset.UTC));
+        try {
+            final FlightRoute route = new FlightRoute("AL111", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ");
+            assertThrows(IllegalArgumentException.class, () -> route.scheduleDeactivation(java.time.LocalDate.of(2026, 6, 1)));
+            assertThrows(IllegalArgumentException.class, () -> route.scheduleDeactivation(java.time.LocalDate.of(2026, 5, 1)));
+        } finally {
+            eapli.aicontrol.usermanagement.domain.DomainClock.reset();
+        }
+    }
+
+    @Test
+    void scheduleDeactivationRejectsNonActiveRoute() {
+        eapli.aicontrol.usermanagement.domain.DomainClock.setClock(
+                java.time.Clock.fixed(java.time.LocalDate.of(2026, 6, 1).atStartOfDay(java.time.ZoneOffset.UTC).toInstant(),
+                        java.time.ZoneOffset.UTC));
+        try {
+            final FlightRoute route = new FlightRoute("AL112", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ", RouteStatus.SUSPENDED);
+            assertThrows(IllegalArgumentException.class, () -> route.scheduleDeactivation(java.time.LocalDate.of(2026, 7, 1)));
+        } finally {
+            eapli.aicontrol.usermanagement.domain.DomainClock.reset();
+        }
+    }
+
+    @Test
+    void isAvailableForDepartureOnRejectsSuspendedAndNullDate() {
+        final FlightRoute suspended = new FlightRoute("AL113", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ", RouteStatus.SUSPENDED);
+        assertFalse(suspended.isAvailableForDepartureOn(java.time.LocalDate.of(2026, 7, 1)));
+        final FlightRoute active = new FlightRoute("AL114", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ");
+        assertTrue(active.isAvailableForDepartureOn(java.time.LocalDate.of(2026, 7, 1)));
+        assertThrows(IllegalArgumentException.class, () -> active.isAvailableForDepartureOn(null));
+    }
+
+    @Test
+    void reconstitutedScheduledRouteRequiresEffectiveDate() {
+        assertThrows(IllegalStateException.class, () ->
+                new FlightRoute("AL115", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ",
+                        RouteStatus.DEACTIVATION_SCHEDULED, null));
     }
 }

@@ -50,6 +50,15 @@ public class InMemoryDomainUserRepository implements DomainUserRepository {
         return Optional.empty();
     }
 
+    @Override
+    public boolean hasValidSecurityClearanceForUserEmail(final String email) {
+        if (email == null || email.isBlank()) {
+            return false;
+        }
+        final User user = usersByEmail.get(normalizeEmail(email));
+        return user != null && user.isSecurityClearanceValid();
+    }
+
     private static String normalizeEmail(final String email) {
         return email.trim().toLowerCase(Locale.ROOT);
     }

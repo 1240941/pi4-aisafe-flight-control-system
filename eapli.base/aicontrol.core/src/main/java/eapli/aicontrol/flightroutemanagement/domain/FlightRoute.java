@@ -1,49 +1,50 @@
 package eapli.aicontrol.flightroutemanagement.domain;
 
 import eapli.aicontrol.airtransportcompanymanagement.domain.AirTransportCompanyName;
+import eapli.aicontrol.usermanagement.domain.DomainClock;
 
+import java.time.LocalDate;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
-/**
- * Flight route aggregate (US073): named connection between two airports for one air transport company.
- */
 public class FlightRoute {
 
     private static final Pattern ROUTE_NAME_PATTERN = Pattern.compile("^[A-Z]{2}\\d{1,4}$");
 
     private RouteName routeName;
-
     private AirTransportCompanyName companyName;
-
     private RouteAirportCodes departureAirport;
-
     private RouteAirportCodes arrivalAirport;
-
     private RouteStatus status;
+    private LocalDate deactivationEffectiveDate;
 
     protected FlightRoute() {
-        // for ORM
     }
 
     public FlightRoute(final String routeName, final String companyName,
                        final String departureIata, final String departureIcao,
                        final String arrivalIata, final String arrivalIcao) {
-        this(routeName, companyName, departureIata, departureIcao, arrivalIata, arrivalIcao, RouteStatus.ACTIVE);
+        this(routeName, companyName, departureIata, departureIcao, arrivalIata, arrivalIcao, RouteStatus.ACTIVE, null);
     }
 
-    /**
-     * Reconstitutes a persisted route (US080 / persistence). New routes from US073 use the 6-arg constructor.
-     */
     public FlightRoute(final String routeName, final String companyName,
                        final String departureIata, final String departureIcao,
                        final String arrivalIata, final String arrivalIcao,
                        final RouteStatus status) {
+        this(routeName, companyName, departureIata, departureIcao, arrivalIata, arrivalIcao, status, null);
+    }
+
+    public FlightRoute(final String routeName, final String companyName,
+                       final String departureIata, final String departureIcao,
+                       final String arrivalIata, final String arrivalIcao,
+                       final RouteStatus status, final LocalDate deactivationEffectiveDate) {
         this.routeName = new RouteName(routeName);
         this.companyName = new AirTransportCompanyName(companyName);
         this.departureAirport = new RouteAirportCodes(departureIata, departureIcao);
         this.arrivalAirport = new RouteAirportCodes(arrivalIata, arrivalIcao);
         this.status = Objects.requireNonNull(status, "status must not be null");
+        this.deactivationEffectiveDate = deactivationEffectiveDate;
         validate();
     }
 
@@ -71,49 +72,54 @@ public class FlightRoute {
         if (status == null) {
             throw new IllegalStateException("route status is required");
         }
+        if (status == RouteStatus.DEACTIVATION_SCHEDULED && deactivationEffectiveDate == null) {
+            throw new IllegalStateException("deactivation effective date is required when status is DEACTIVATION_SCHEDULED");
+        }
     }
 
-    public String routeName() {
-        return routeName.name();
+    public void scheduleDeactivation(final LocalDate effectiveFrom) {
+        if (effectiveFrom == null) {
+            throw new IllegalArgumentException("deactivation date is required");
+        }
+        if (!effectiveFrom.isAfter(DomainClock.today())) {
+            throw new IllegalArgumentException("deactivation date must be in the future");
+        }
+        if (status != RouteStatus.ACTIVE) {
+            throw new IllegalArgumentException("only active routes can be scheduled for deactivation");
+        }
+        this.deactivationEffectiveDate = effectiveFrom;
+        this.status = RouteStatus.DEACTIVATION_SCHEDULED;
     }
 
-    public String companyName() {
-        return companyName.name();
+    public boolean isAvailableForDepartureOn(final LocalDate departureDate) {
+        if (departureDate == null) {
+            throw new IllegalArgumentException("departure date is required");
+        }
+        if (status == RouteStatus.SUSPENDED) {
+            return false;
+        }
+        if (status == RouteStatus.DEACTIVATION_SCHEDULED) {
+            return departureDate.isBefore(deactivationEffectiveDate);
+        }
+        return status == RouteStatus.ACTIVE;
     }
 
-    public String departureIata() {
-        return departureAirport.iataCode();
-    }
-
-    public String departureIcao() {
-        return departureAirport.icaoCode();
-    }
-
-    public String arrivalIata() {
-        return arrivalAirport.iataCode();
-    }
-
-    public String arrivalIcao() {
-        return arrivalAirport.icaoCode();
-    }
-
-    public RouteStatus status() {
-        return status;
-    }
+    public String routeName() { return routeName.name(); }
+    public String companyName() { return companyName.name(); }
+    public String departureIata() { return departureAirport.iataCode(); }
+    public String departureIcao() { return departureAirport.icaoCode(); }
+    public String arrivalIata() { return arrivalAirport.iataCode(); }
+    public String arrivalIcao() { return arrivalAirport.icaoCode(); }
+    public RouteStatus status() { return status; }
+    public Optional<LocalDate> deactivationEffectiveDate() { return Optional.ofNullable(deactivationEffectiveDate); }
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) {
-            return true;
-        }
-        if (!(o instanceof FlightRoute that)) {
-            return false;
-        }
+        if (this == o) return true;
+        if (!(o instanceof FlightRoute that)) return false;
         return Objects.equals(routeName, that.routeName);
     }
 
     @Override
-    public int hashCode() {
-        return Objects.hash(routeName);
-    }
+    public int hashCode() { return Objects.hash(routeName); }
 }

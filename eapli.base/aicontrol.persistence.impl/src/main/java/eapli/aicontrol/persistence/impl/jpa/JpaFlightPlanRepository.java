@@ -9,7 +9,10 @@ import eapli.aicontrol.persistence.impl.jpa.mapper.ImportedFlightPlanMapper;
 import eapli.aicontrol.persistence.impl.jpa.mapper.RegisteredFlightPlanMapper;
 import jakarta.persistence.TypedQuery;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.LinkedHashSet;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 
@@ -48,6 +51,14 @@ public class JpaFlightPlanRepository implements FlightPlanRepository {
     public FlightPlan saveRegistered(final FlightPlan plan) {
         registeredJpa.save(RegisteredFlightPlanMapper.toDto(plan));
         return plan;
+    }
+
+    @Override
+    public boolean existsRegisteredDepartureStrictlyAfter(final String routeName, final LocalDate afterDate) {
+        if (routeName == null || routeName.isBlank() || afterDate == null) {
+            return false;
+        }
+        return registeredJpa.existsDepartureStrictlyAfter(routeName.trim().toUpperCase(Locale.ROOT), afterDate);
     }
 
     void deleteImportedForTests() {
@@ -129,6 +140,20 @@ public class JpaFlightPlanRepository implements FlightPlanRepository {
                     Long.class);
             query.setParameter("flightDesignator", flightDesignator.trim());
             return query.getSingleResult();
+        }
+
+        boolean existsDepartureStrictlyAfter(final String routeName, final LocalDate afterDate) {
+            final LocalDateTime threshold = afterDate.plusDays(1).atStartOfDay();
+            final TypedQuery<Long> query = entityManager().createQuery(
+                    """
+                            SELECT COUNT(p) FROM RegisteredFlightPlanDTO p
+                            WHERE UPPER(p.routeName) = :routeName
+                            AND p.departureDateTime >= :threshold
+                            """,
+                    Long.class);
+            query.setParameter("routeName", routeName);
+            query.setParameter("threshold", threshold);
+            return query.getSingleResult() > 0;
         }
 
         void clearAll() {

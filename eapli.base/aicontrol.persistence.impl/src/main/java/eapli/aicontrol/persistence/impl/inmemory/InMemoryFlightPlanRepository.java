@@ -56,6 +56,21 @@ public class InMemoryFlightPlanRepository implements FlightPlanRepository {
         return plan;
     }
 
+    @Override
+    public boolean existsRegisteredDepartureStrictlyAfter(final String routeName, final java.time.LocalDate afterDate) {
+        if (routeName == null || routeName.isBlank() || afterDate == null) {
+            return false;
+        }
+        final String normalizedRoute = routeName.trim().toUpperCase(Locale.ROOT);
+        return registeredByDesignator.values().stream()
+                .anyMatch(plan -> normalizedRoute.equals(plan.routeName().trim().toUpperCase(Locale.ROOT))
+                        && plan.departureDateTime().toLocalDate().isAfter(afterDate));
+    }
+
+    void clearRegisteredForTests() {
+        registeredByDesignator.clear();
+    }
+
     private static String normalizeFlightId(final String flightId) {
         return flightId.trim().toLowerCase(Locale.ROOT);
     }

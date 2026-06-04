@@ -2,6 +2,8 @@ package eapli.aicontrol.persistence.impl.jpa.dto;
 
 import eapli.aicontrol.flightroutemanagement.domain.RouteStatus;
 import jakarta.persistence.Column;
+
+import java.time.LocalDate;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -35,6 +37,9 @@ public class FlightRouteDTO {
     @Column(name = "status", nullable = false, length = 32)
     private RouteStatus status;
 
+    @Column(name = "deactivation_effective_date")
+    private LocalDate deactivationEffectiveDate;
+
     protected FlightRouteDTO() {
         // JPA
     }
@@ -47,6 +52,18 @@ public class FlightRouteDTO {
             final String arrivalIata,
             final String arrivalIcao,
             final RouteStatus status) {
+        this(routeName, companyName, departureIata, departureIcao, arrivalIata, arrivalIcao, status, null);
+    }
+
+    public FlightRouteDTO(
+            final String routeName,
+            final String companyName,
+            final String departureIata,
+            final String departureIcao,
+            final String arrivalIata,
+            final String arrivalIcao,
+            final RouteStatus status,
+            final LocalDate deactivationEffectiveDate) {
         this.routeName = routeName;
         this.companyName = companyName;
         this.departureIata = departureIata;
@@ -54,6 +71,7 @@ public class FlightRouteDTO {
         this.arrivalIata = arrivalIata;
         this.arrivalIcao = arrivalIcao;
         this.status = status;
+        this.deactivationEffectiveDate = deactivationEffectiveDate;
     }
 
     public String routeName() {
@@ -82,5 +100,9 @@ public class FlightRouteDTO {
 
     public RouteStatus status() {
         return status;
+    }
+
+    public LocalDate deactivationEffectiveDate() {
+        return deactivationEffectiveDate;
     }
 }

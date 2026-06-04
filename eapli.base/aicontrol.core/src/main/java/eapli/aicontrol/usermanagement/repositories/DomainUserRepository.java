@@ -17,4 +17,6 @@ public interface DomainUserRepository {
     Optional<String> airTransportCompanyNameForUserEmail(String email);
 
     Optional<Pilot> findPilotByEmail(String email);
+
+    boolean hasValidSecurityClearanceForUserEmail(String email);
 }

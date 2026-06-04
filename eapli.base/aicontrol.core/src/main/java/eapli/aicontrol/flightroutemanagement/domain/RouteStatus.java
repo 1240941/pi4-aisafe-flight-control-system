@@ -5,5 +5,6 @@ package eapli.aicontrol.flightroutemanagement.domain;
  */
 public enum RouteStatus {
     ACTIVE,
-    SUSPENDED
+    SUSPENDED,
+    DEACTIVATION_SCHEDULED
 }

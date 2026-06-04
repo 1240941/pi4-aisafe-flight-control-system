@@ -8,8 +8,9 @@ class RouteStatusTest {
 
     @Test
     void exposesExpectedValues() {
-        assertEquals(2, RouteStatus.values().length);
+        assertEquals(3, RouteStatus.values().length);
         assertEquals(RouteStatus.ACTIVE, RouteStatus.valueOf("ACTIVE"));
         assertEquals(RouteStatus.SUSPENDED, RouteStatus.valueOf("SUSPENDED"));
+        assertEquals(RouteStatus.DEACTIVATION_SCHEDULED, RouteStatus.valueOf("DEACTIVATION_SCHEDULED"));
     }
 }

@@ -19,7 +19,8 @@ public final class FlightRouteMapper {
                 dto.departureIcao(),
                 dto.arrivalIata(),
                 dto.arrivalIcao(),
-                dto.status());
+                dto.status(),
+                dto.deactivationEffectiveDate());
     }
 
     public static FlightRouteDTO toDto(final FlightRoute route) {
@@ -33,6 +34,7 @@ public final class FlightRouteMapper {
                 route.departureIcao(),
                 route.arrivalIata(),
                 route.arrivalIcao(),
-                route.status());
+                route.status(),
+                route.deactivationEffectiveDate().orElse(null));
     }
 }

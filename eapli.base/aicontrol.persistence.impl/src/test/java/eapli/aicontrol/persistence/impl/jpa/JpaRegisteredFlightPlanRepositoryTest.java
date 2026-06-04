@@ -6,6 +6,7 @@ import eapli.aicontrol.flightplanmanagement.domain.PlanTestStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -36,5 +37,21 @@ class JpaRegisteredFlightPlanRepositoryTest {
                 PlanTestStatus.NOT_TESTED));
 
         assertTrue(repository.existsByFlightDesignator("ai-jpa"));
+    }
+
+    @Test
+    void existsRegisteredDepartureStrictlyAfterUsesRegisteredPlans() {
+        repository.saveRegistered(new FlightPlan(
+                "AI9003",
+                "AL201",
+                "CS-ALS01",
+                LocalDateTime.of(2026, 8, 2, 9, 0),
+                1000,
+                "pilot@alsafe.com",
+                PlanStatus.DRAFT,
+                PlanTestStatus.NOT_TESTED));
+
+        assertTrue(repository.existsRegisteredDepartureStrictlyAfter("AL201", LocalDate.of(2026, 8, 1)));
+        assertFalse(repository.existsRegisteredDepartureStrictlyAfter("AL201", LocalDate.of(2026, 8, 2)));
     }
 }

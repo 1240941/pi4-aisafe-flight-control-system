@@ -6,7 +6,6 @@ import eapli.aicontrol.flightplanmanagement.domain.PlanStatus;
 import eapli.aicontrol.flightplanmanagement.domain.PlanTestStatus;
 import eapli.aicontrol.flightplanmanagement.repositories.FlightPlanRepository;
 import eapli.aicontrol.flightroutemanagement.domain.FlightRoute;
-import eapli.aicontrol.flightroutemanagement.domain.RouteStatus;
 import eapli.aicontrol.flightroutemanagement.repositories.FlightRouteRepository;
 import eapli.aicontrol.usermanagement.domain.Pilot;
 import eapli.aicontrol.usermanagement.domain.PilotStatus;
@@ -53,8 +52,8 @@ public class RegisterFlightPlanService {
 
         final FlightRoute route = flightRouteRepository.findByRouteName(normalizedRoute)
                 .orElseThrow(() -> new IllegalArgumentException("flight route not found"));
-        if (route.status() != RouteStatus.ACTIVE) {
-            throw new IllegalArgumentException("flight route is not active");
+        if (!route.isAvailableForDepartureOn(departureDateTime.toLocalDate())) {
+            throw new IllegalArgumentException("flight route is not available for departure on that date");
         }
 
         if (fleetAircraftRepository.findByRegistrationAndCompany(normalizedRegistration, route.companyName())

@@ -34,7 +34,7 @@ public class InMemoryRepositoryFactory implements RepositoryFactory {
     private final DomainUserRepository domainUsers = new InMemoryDomainUserRepository();
     private final PilotRepository pilots = new InMemoryPilotRepository();
     private final WeatherDataRepository weatherData = new InMemoryWeatherDataRepository();
-    private final FlightPlanRepository flightPlans = new InMemoryFlightPlanRepository();
+    private final InMemoryFlightPlanRepository flightPlans = new InMemoryFlightPlanRepository();
 
     @Override
     public UserRepository users(final TransactionalContext tx) {

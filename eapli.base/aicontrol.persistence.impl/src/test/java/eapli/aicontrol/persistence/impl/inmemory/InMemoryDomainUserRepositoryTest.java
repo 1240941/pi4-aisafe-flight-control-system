@@ -60,4 +60,14 @@ class InMemoryDomainUserRepositoryTest {
         assertTrue(company.isPresent());
         assertEquals("TAP", company.orElseThrow());
     }
+
+    @Test
+    void hasValidSecurityClearanceForUserEmail() {
+        repository.save(new AirTransportCompanyCollaborator(
+                new UserEmail("atcc@alsafe.com"), "ATCC", new PhoneNumber("+351900000003"),
+                new SecurityClearance(LocalDate.now().plusYears(2)), new SkillsAssessment(LocalDate.now().minusMonths(1)),
+                UserStatus.ACTIVE, "ALSafe", "Dispatcher"));
+        assertTrue(repository.hasValidSecurityClearanceForUserEmail("atcc@alsafe.com"));
+        assertFalse(repository.hasValidSecurityClearanceForUserEmail("missing@alsafe.com"));
+    }
 }

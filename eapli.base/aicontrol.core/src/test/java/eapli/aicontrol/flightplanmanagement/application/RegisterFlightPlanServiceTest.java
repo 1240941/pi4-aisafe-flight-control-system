@@ -126,6 +126,33 @@ class RegisterFlightPlanServiceTest {
     }
 
     @Test
+    void registerRejectsDepartureOnOrAfterDeactivationDate() {
+        when(routeRepo.findByRouteName(ROUTE)).thenReturn(Optional.of(
+                new FlightRoute(ROUTE, COMPANY, "OPO", "LPPR", "VSE", "LPVZ",
+                        RouteStatus.DEACTIVATION_SCHEDULED, LocalDate.of(2026, 9, 1))));
+        assertThrows(IllegalArgumentException.class, () ->
+                service.registerFlightPlan(ROUTE, "AI0801", AIRCRAFT,
+                        LocalDateTime.of(2026, 9, 1, 10, 0), 1000, "pilot@alsafe.com"));
+    }
+
+    @Test
+    void registerAllowsDepartureBeforeDeactivationDate() {
+        when(routeRepo.findByRouteName(ROUTE)).thenReturn(Optional.of(
+                new FlightRoute(ROUTE, COMPANY, "OPO", "LPPR", "VSE", "LPVZ",
+                        RouteStatus.DEACTIVATION_SCHEDULED, LocalDate.of(2026, 9, 1))));
+        stubAircraft(AIRCRAFT);
+        stubPilot("pilot@alsafe.com", PilotStatus.ACTIVE);
+        when(planRepo.existsByFlightDesignator("AI0801")).thenReturn(false);
+        when(planRepo.existsByFlightId("AI0801")).thenReturn(false);
+        when(planRepo.saveRegistered(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        service.registerFlightPlan(ROUTE, "AI0801", AIRCRAFT,
+                LocalDateTime.of(2026, 8, 31, 10, 0), 1000, "pilot@alsafe.com");
+
+        verify(planRepo).saveRegistered(any());
+    }
+
+    @Test
     void registerRejectsUnknownAircraft() {
         stubActiveRoute();
         when(fleetRepo.findByRegistrationAndCompany("CS-UNK", COMPANY)).thenReturn(Optional.empty());

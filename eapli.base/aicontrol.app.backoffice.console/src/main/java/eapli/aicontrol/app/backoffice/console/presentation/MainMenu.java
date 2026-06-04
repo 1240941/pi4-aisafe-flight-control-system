@@ -15,6 +15,7 @@ import eapli.aicontrol.app.backoffice.console.presentation.enginemodel.RegisterE
 import eapli.aicontrol.app.backoffice.console.presentation.flightplan.RegisterFlightPlanUI;
 import eapli.aicontrol.app.backoffice.console.presentation.flightplan.ImportFlightPlanUI;
 import eapli.aicontrol.app.backoffice.console.presentation.flightroutemanagement.CreateFlightRouteUI;
+import eapli.aicontrol.app.backoffice.console.presentation.flightroutemanagement.DeactivateFlightRouteUI;
 import eapli.aicontrol.app.backoffice.console.presentation.fleet.AddFleetAircraftUI;
 import eapli.aicontrol.app.backoffice.console.presentation.fleet.DecommissionFleetUI;
 import eapli.aicontrol.app.backoffice.console.presentation.fleet.ListFleetUI;
@@ -158,6 +159,7 @@ public class MainMenu extends AbstractUI {
     private static Menu buildFlightRoutesMenu() {
         final Menu menu = new Menu("Flight Routes >");
         menu.addItem(1, "Create flight route", new CreateFlightRouteUI()::show);
+        menu.addItem(2, "Deactivate flight route", new DeactivateFlightRouteUI()::show);
         menu.addItem(0, "Return", Actions.SUCCESS);
         return menu;
     }

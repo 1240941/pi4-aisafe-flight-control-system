@@ -123,5 +123,10 @@ class ImportFlightPlanServiceTest {
         public FlightPlan saveRegistered(final FlightPlan plan) {
             throw new UnsupportedOperationException("not used in import tests");
         }
+
+        @Override
+        public boolean existsRegisteredDepartureStrictlyAfter(final String routeName, final java.time.LocalDate afterDate) {
+            return false;
+        }
     }
 }

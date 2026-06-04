@@ -3,6 +3,7 @@ package eapli.aicontrol.flightplanmanagement.repositories;
 import eapli.aicontrol.flightplanmanagement.domain.FlightPlan;
 import eapli.aicontrol.flightplanmanagement.domain.ImportedFlightPlan;
 
+import java.time.LocalDate;
 import java.util.Optional;
 import java.util.Set;
 
@@ -19,4 +20,6 @@ public interface FlightPlanRepository {
     boolean existsByFlightDesignator(String flightDesignator);
 
     FlightPlan saveRegistered(FlightPlan plan);
+
+    boolean existsRegisteredDepartureStrictlyAfter(String routeName, LocalDate afterDate);
 }
