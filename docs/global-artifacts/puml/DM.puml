@@ -626,6 +626,92 @@ package "User Identity Aggregate" <<Aggregate>> {
     AirTransportCompanyCollaborator *-- "1" AirTransportCompanyName : has
 }
 
+package "Report Aggregate" <<Aggregate>> {
+
+   enum ReportType {
+       MONTHLY_STATISTICS
+       COMPLIANCE
+       INCIDENT
+   }
+
+   class Report <<Aggregate Root>> {
+       + type: ReportType
+   }
+
+   class ReportId <<Value Object>> {
+       + value: String <<unique>>
+   }
+
+   class ReportPeriod <<Value Object>> {
+       + year: Integer
+       + month: Integer
+   }
+
+   class GeneratedAt <<Value Object>> {
+       + year : Integer
+       + month : Integer
+       + day : Integer
+       + time : String
+   }
+
+   class ReportBranding <<Value Object>> {
+       + organizationName: String
+       + logoResource: String
+       + footerText: String
+   }
+
+   class ReportSection <<Value Object>> {
+   }
+
+   class ReportSectionTitle <<Value Object>> {
+       + value: String
+   }
+
+   class ReportNarrative <<Value Object>> {
+       + text: String
+   }
+
+   class ReportMetric <<Value Object>> {
+       + code: String
+       + label: String
+       + value: String
+   }
+
+   class ReportChart <<Value Object>> {
+       + type: ChartType
+   }
+
+   class ChartTitle <<Value Object>> {
+       + value: String
+   }
+   class ChartLabels <<Value Object>> {
+       + values: List<String>
+   }
+   class ChartValues <<Value Object>> {
+       + values: List<Double>
+   }
+
+   enum ChartType {
+       BAR
+       PIE
+       LINE
+       SCATTER
+   }
+
+    Report *-- "1" ReportId
+    Report *-- "1" ReportPeriod : covers
+    Report *-- "1" GeneratedAt : producedAt
+    Report *-- "1" ReportBranding : branding
+    Report *-- "1..*" ReportSection : sections
+    ReportSection *-- "1" ReportSectionTitle : has
+    ReportSection *-- "0..1" ReportNarrative : has
+    ReportSection *-- "0..*" ReportMetric : metrics
+    ReportSection *-- "0..*" ReportChart : graphics
+    ReportChart *--- "1" ChartTitle : has
+    ReportChart *--- "1" ChartLabels : has
+    ReportChart *-- "1" ChartValues : has
+}
+
 Manufacturer "0..*" ..> "1" Country
 
 AirTransportCompany "0..*" ..> "1" Country
@@ -672,6 +758,7 @@ Pilot "0..*" ..> "1" AirTransportCompany
 Pilot "0..*" ..> "1..*" AircraftModel
 
 FlightControlOperator "0..*" ..> "1" AirControlArea
+FlightControlOperator "1" ..> "0..*" Report : generates
 
 AirControlAreaCollaborator "0..*" ..> "1" AirControlArea
 
@@ -680,5 +767,10 @@ WeatherData "0..*" ..> "1" WeatherPerson
 
 AirTransportCompany "1" ..> "0..*" AirTransportCompanyCollaborator
 
+Report ..> ReportPeriod : scoped by
+Report "1" ..> "0..*" FlightPlan : monthly statistics\n(collect by type)
+Report "1" ..> "0..*" FlightRoute : monthly statistics
+Report "1" ..> "0..*" Pilot : monthly statistics
+Report "0..*" ..> "1" AirControlArea : contextualized in
 
 @enduml
