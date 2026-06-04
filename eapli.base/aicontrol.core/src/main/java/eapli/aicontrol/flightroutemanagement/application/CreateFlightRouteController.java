@@ -8,6 +8,8 @@ import eapli.framework.application.UseCaseController;
 import eapli.framework.infrastructure.authz.application.AuthorizationService;
 import eapli.framework.infrastructure.authz.application.AuthzRegistry;
 
+import java.util.Objects;
+
 @UseCaseController
 public class CreateFlightRouteController {
 
@@ -23,8 +25,8 @@ public class CreateFlightRouteController {
     }
 
     CreateFlightRouteController(final AuthorizationService authz, final CreateFlightRouteService service) {
-        this.authz = authz;
-        this.service = service;
+        this.authz = Objects.requireNonNull(authz, "authz must not be null");
+        this.service = Objects.requireNonNull(service, "service must not be null");
     }
 
     public FlightRoute createFlightRoute(final String routeName,

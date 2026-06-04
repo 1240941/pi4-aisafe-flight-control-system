@@ -5,6 +5,7 @@ import eapli.aicontrol.flightroutemanagement.domain.FlightRoute;
 import eapli.aicontrol.flightroutemanagement.repositories.FlightRouteRepository;
 import eapli.aicontrol.usermanagement.repositories.DomainUserRepository;
 
+import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -60,14 +61,14 @@ public class CreateFlightRouteService {
         if (routeName == null || routeName.isBlank()) {
             throw new IllegalArgumentException("route name is required");
         }
-        return routeName.trim();
+        return routeName.trim().toUpperCase(Locale.ROOT);
     }
 
     private static String requireAirportCode(final String code, final int size, final String field) {
         if (code == null || code.isBlank()) {
             throw new IllegalArgumentException(field + " is required");
         }
-        final String normalized = code.trim();
+        final String normalized = code.trim().toUpperCase(Locale.ROOT);
         if (normalized.length() != size) {
             throw new IllegalArgumentException(field + " must have " + size + " characters");
         }

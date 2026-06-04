@@ -1,4 +1,4 @@
-@startuml class-diagram
+@startuml US073-CD
 title US073 - Create a flight route (InMemory dev/test, JPA deploy)
 skinparam linetype ortho
 hide empty members
@@ -39,6 +39,14 @@ class CreateFlightRouteService {
   - airportRepository: AirportRepository
   - domainUsers: DomainUserRepository
   + createFlightRoute(routeName, departureIata, departureIcao, arrivalIata, arrivalIcao, collaboratorEmail): FlightRoute
+}
+
+class FlightRouteRepositoryProvider {
+  + {static} get(): FlightRouteRepository
+}
+
+class AirportRepositoryProvider {
+  + {static} get(): AirportRepository
 }
 
 }
@@ -98,13 +106,15 @@ package "eapli.aicontrol.persistence.impl.jpa.mapper" {
 }
 
 CreateFlightRouteController --> CreateFlightRouteService
-CreateFlightRouteController --> AuthorizationService : AIR_TRANSPORT_COMPANY_COLLABORATOR
+CreateFlightRouteController --> AuthorizationService : checks ATCC
 CreateFlightRouteService --> FlightRouteRepository : persists
 CreateFlightRouteService --> AirportRepository : validates airports
 CreateFlightRouteService --> DomainUserRepository : resolves company scope
 CreateFlightRouteService ..> FlightRoute : creates
 CreateFlightRouteService ..> CompanyInitials : validates initials
 
+FlightRouteRepositoryProvider ..> PersistenceContext
+AirportRepositoryProvider ..> PersistenceContext
 PersistenceContext --> RepositoryFactory
 RepositoryFactory <|.. InMemoryRepositoryFactory
 RepositoryFactory <|.. JpaRepositoryFactory

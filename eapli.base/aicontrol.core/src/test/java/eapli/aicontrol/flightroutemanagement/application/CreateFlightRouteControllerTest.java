@@ -61,6 +61,18 @@ class CreateFlightRouteControllerTest {
     }
 
     @Test
+    void constructorRejectsNullAuthz() {
+        assertThrows(NullPointerException.class,
+                () -> new CreateFlightRouteController(null, mock(CreateFlightRouteService.class)));
+    }
+
+    @Test
+    void constructorRejectsNullService() {
+        assertThrows(NullPointerException.class,
+                () -> new CreateFlightRouteController(mock(AuthorizationService.class), null));
+    }
+
+    @Test
     void createFailsWhenSessionMissing() {
         final AuthorizationService authz = mock(AuthorizationService.class);
         final CreateFlightRouteService service = mock(CreateFlightRouteService.class);

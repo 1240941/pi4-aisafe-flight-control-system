@@ -85,6 +85,38 @@ class FlightRouteTest {
     }
 
     @Test
+    void reconstitutesWithExplicitStatus() {
+        final FlightRoute route = new FlightRoute("AL107", "ALSafe",
+                "OPO", "LPPR", "VSE", "LPVZ", RouteStatus.SUSPENDED);
+        assertEquals(RouteStatus.SUSPENDED, route.status());
+        assertEquals("AL107", route.routeName());
+    }
+
+    @Test
+    void sevenArgConstructorRejectsNullStatus() {
+        assertThrows(NullPointerException.class,
+                () -> new FlightRoute("AL108", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ", null));
+    }
+
+    @Test
+    void validateRejectsNullCompanyNameViaReflection() throws Exception {
+        final FlightRoute route = new FlightRoute("AL109", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ");
+        final var field = FlightRoute.class.getDeclaredField("companyName");
+        field.setAccessible(true);
+        field.set(route, null);
+        assertThrows(IllegalArgumentException.class, route::validate);
+    }
+
+    @Test
+    void validateRejectsInvalidRouteNamePatternViaReflection() throws Exception {
+        final FlightRoute route = new FlightRoute("AL110", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ");
+        final var field = FlightRoute.class.getDeclaredField("routeName");
+        field.setAccessible(true);
+        field.set(route, new RouteName("BADNAME"));
+        assertThrows(IllegalArgumentException.class, route::validate);
+    }
+
+    @Test
     void validateRejectsNullRouteNameViaReflection() throws Exception {
         final FlightRoute route = new FlightRoute("AL105", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ");
         final var field = FlightRoute.class.getDeclaredField("routeName");

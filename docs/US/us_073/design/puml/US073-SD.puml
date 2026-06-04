@@ -1,10 +1,11 @@
-@startuml
+@startuml US073-SD
 skinparam shadowing false
 skinparam monochrome true
 
 title US073 - Create a flight route
 
 actor "Air Transport Company Collaborator" as ATCC
+participant ":CreateFlightRouteUI" as UI
 participant ":CreateFlightRouteController" as Ctrl
 participant ":CreateFlightRouteService" as Svc
 participant ":AuthorizationService" as Authz
@@ -15,7 +16,10 @@ participant ":FlightRouteRepository" as RouteRepo
 participant ":AirportRepository" as AirportRepo
 participant "route:FlightRoute" as Route
 
-ATCC -> Ctrl : createFlightRoute(routeName,\ndepartureIata, departureIcao,\narrivalIata, arrivalIcao)
+ATCC -> UI : create flight route\n(routeName, departure/arrival IATA+ICAO)
+activate UI
+
+UI -> Ctrl : createFlightRoute(routeName,\ndepartureIata, departureIcao,\narrivalIata, arrivalIcao)
 activate Ctrl
 
     Ctrl -> Authz : ensureAuthenticatedUserHasAnyOf(\nAIR_TRANSPORT_COMPANY_COLLABORATOR)
@@ -37,12 +41,8 @@ activate Ctrl
           Factory --> Svc : JpaRepositoryFactory
         end
 
-        Svc -> Factory : domainUsers()
-        Factory --> Svc : UserRepo
-        Svc -> Factory : flightRoutes()
-        Factory --> Svc : RouteRepo
-        Svc -> Factory : airports()
-        Factory --> Svc : AirportRepo
+        Svc -> Factory : domainUsers() / flightRoutes() / airports()
+        Factory --> Svc : UserRepo, RouteRepo, AirportRepo
 
         Svc -> UserRepo : airTransportCompanyNameForUserEmail(collaboratorEmail)
         UserRepo --> Svc : Optional companyName
@@ -66,6 +66,11 @@ activate Ctrl
                 else valid airports
                     Svc -> Route** : new(routeName, companyName, ...)
                     activate Route
+                        note over Route
+                            CompanyInitials prefix,
+                            departure != arrival,
+                            status = ACTIVE
+                        end note
                     Route -> Route : validate()
                     Route --> Svc : routeInstance
                     deactivate Route
@@ -78,11 +83,13 @@ activate Ctrl
         end
 
     deactivate Svc
-Ctrl --> ATCC : success / error message
+Ctrl --> UI : result
 deactivate Ctrl
+UI --> ATCC : success / error message
+deactivate UI
 
 == Deployment persistence path (write) ==
-box "JpaFlightRouteRepository + Mapper + PostgreSQL" #DDDDDD
+box "JpaFlightRouteRepository + FlightRouteMapper + PostgreSQL" #DDDDDD
 participant ":JpaFlightRouteRepository" as JpaRepo
 participant ":FlightRouteMapper" as Mapper
 participant "FlightRouteDTO" as Dto
