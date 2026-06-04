@@ -1,0 +1,51 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "Air Transport Company\nCollaborator" as Atcc
+
+participant ":ListPilotRosterController" as Ctrl
+participant ":ListPilotRosterService" as Svc
+participant ":AuthorizationService" as Authz
+participant ":DomainUserRepository" as UserRepo
+participant ":PilotRepository" as PilotRepo
+
+Atcc -> Ctrl : listPilotRoster()
+activate Ctrl
+
+    Ctrl -> Authz : ensureAuthenticatedUserHasAnyOf(ATCC)
+    activate Authz
+    Authz --> Ctrl
+    deactivate Authz
+
+    Ctrl -> Authz : session()
+    activate Authz
+    Authz --> Ctrl : authenticatedUser
+    deactivate Authz
+
+    Ctrl -> UserRepo : airTransportCompanyNameForUserEmail(email)
+    activate UserRepo
+    UserRepo --> Ctrl : companyName
+    deactivate UserRepo
+
+    Ctrl -> Svc : listPilotRoster(companyName)
+    activate Svc
+
+        Svc -> PilotRepo : findByCompanyName(companyName)
+        activate PilotRepo
+        PilotRepo --> Svc : pilots
+        deactivate PilotRepo
+
+        alt no pilots found
+            Svc --> Ctrl : empty list
+            Ctrl --> Atcc : displayNoPilotsFound()
+        else pilots found
+            Svc --> Ctrl : roster
+            Ctrl --> Atcc : displayRoster(roster)
+        end
+
+    deactivate Svc
+
+deactivate Ctrl
+
+@enduml

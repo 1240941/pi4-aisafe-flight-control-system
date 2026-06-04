@@ -1,0 +1,70 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+
+title Class Diagram (CD) - US076 List Pilot Roster
+
+package "eapli.aicontrol.pilotmanagement.domain" {
+
+    class Pilot {
+        - email : UserEmail
+        - name : String
+        - phone : PhoneNumber
+        - companyName : String
+        - certifiedAircraftModels : CertifiedAircraftModelNames
+        - status : PilotStatus
+
+        + email()
+        + name()
+        + phone()
+        + companyName()
+        + certifiedAircraftModels()
+        + status()
+    }
+
+    enum PilotStatus {
+        ACTIVE
+        INACTIVE
+    }
+
+    class CertifiedAircraftModelNames{
+    AircraftModelNames
+    }
+}
+
+package "eapli.aicontrol.pilotmanagement.application" {
+
+    class ListPilotRosterController {
+        - authz : AuthorizationService
+        - service : ListPilotRosterService
+
+        + listPilotRoster() : Iterable<Pilot>
+    }
+
+    class ListPilotRosterService {
+        - repository : PilotRepository
+
+        + listPilotRoster(companyName : String) : Iterable<Pilot>
+    }
+}
+
+package "eapli.aicontrol.pilotmanagement.repositories" {
+
+    interface PilotRepository {
+        + findByCompanyName(companyName : String) : Iterable<Pilot>
+    }
+}
+
+package "eapli.aicontrol.usermanagement.repositories" {
+
+    interface DomainUserRepository {
+        + airTransportCompanyNameForUserEmail(email : String) : Optional<String>
+    }
+}
+
+ListPilotRosterController --> ListPilotRosterService
+ListPilotRosterService --> PilotRepository
+ListPilotRosterController --> DomainUserRepository
+
+@enduml

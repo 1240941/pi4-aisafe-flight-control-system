@@ -29,11 +29,11 @@ The functionality is available through the Air Transport Company App and communi
 
 ### Implementation
 
-- pending.
+- Fully implemented.
 
 ### Test
 
-- pending.
+- All variables tested.
 
 ---
 
@@ -109,11 +109,9 @@ Meaningful error messages must be returned.
 - A Pilot belongs to the User Identity Aggregate;
 - Pilot references exactly one Air Transport Company;
 - Pilot certifications reference one or more Aircraft Models;
-- Aircraft models must already exist before pilot creation;
 - Email uniqueness is enforced globally;
 - Pilot creation is a write operation only;
 - Initial pilot status is ACTIVE;
-- Security clearance validation is required before creation.
 
 ---
 
@@ -131,10 +129,11 @@ Meaningful error messages must be returned.
 ## Adopted Solution
 
 - Controller validates authentication and collaborator role;
-- Service validates business rules;
-- Repository layer persists Pilot aggregate;
-- AircraftModelRepository validates certifications;
-- CollaboratorRepository resolves collaborator company context;
+- Controller resolves the collaborator company from the authenticated session;
+- Service validates duplicate pilot emails;
+- Service creates and persists the Pilot aggregate;
+- PilotRepository stores pilot information;
+- DomainUserRepositoryProvider resolves company ownership;
 - Client communicates only through TCP with server-side application services.
 
 ---
@@ -151,11 +150,12 @@ hide empty members
 
 title Class Diagram (CD) - US075 Add Pilot
 
-package "eapli.aicontrol.usermanagement.domain" {
+package "eapli.aicontrol.pilotmanagement.domain" {
 
     class Pilot {
         - email: UserEmail
-        - companyName: AirTransportCompanyName
+        - companyName: String
+        - position: String
         - certifiedAircraftModels: CertifiedAircraftModelNames
         - status: PilotStatus
         + Pilot(...)
@@ -166,74 +166,64 @@ package "eapli.aicontrol.usermanagement.domain" {
         INACTIVE
     }
 
-    class UserEmail
-    class PhoneNumber
-    class AirTransportCompanyName
     class CertifiedAircraftModelNames
-    class AircraftModelName
-    class SecurityClearance
-
-    Pilot *-- "1" UserEmail
-    Pilot *-- "1" AirTransportCompanyName
-    Pilot *-- "1" CertifiedAircraftModelNames
-}
-
-package "eapli.aicontrol.aircraftmodelmanagement.domain" {
-
-    class AircraftModel {
-        + modelName(): AircraftModelName
-    }
-
-}
-
-package "eapli.aicontrol.usermanagement.application" {
-
-    class AddPilotController {
-        - service: AddPilotService
-        + AddPilotController(...)
-        + addPilot(...): Pilot
-    }
-
-    class AddPilotService {
-        - pilotRepository: PilotRepository
-        - aircraftModelRepository: AircraftModelRepository
-        - collaboratorRepository: AirTransportCompanyCollaboratorRepository
-        + AddPilotService(...)
-        + addPilot(...): Pilot
-    }
-
-}
-
-package "eapli.aicontrol.usermanagement.repositories" {
-
-    interface PilotRepository {
-        + existsByEmail(email: String): boolean
-        + save(pilot: Pilot): Pilot
-    }
-
-    interface AircraftModelRepository {
-        + findByModelName(name: String): Optional<AircraftModel>
-    }
-
-    interface AirTransportCompanyCollaboratorRepository {
-        + findByEmail(email: String): Optional<AirTransportCompanyCollaborator>
-    }
-
 }
 
 package "eapli.aicontrol.usermanagement.domain" {
 
-    class AirTransportCompanyCollaborator {
-        + companyName(): AirTransportCompanyName
-        + securityClearance(): SecurityClearance
+    class UserEmail
+    class PhoneNumber
+    class SecurityClearance
+    class SkillsAssessment
+
+    enum UserStatus {
+        ACTIVE
+        INACTIVE
+    }
+}
+
+package "eapli.aicontrol.pilotmanagement.application" {
+
+    class AddPilotController {
+        - authz: AuthorizationService
+        - service: AddPilotService
+        - companyName: String
+        + addPilot(...): Pilot
     }
 
+    class AddPilotService {
+        - repository: PilotRepository
+        + addPilot(...): Pilot
+    }
+
+    class PilotRepositoryProvider
+}
+
+package "eapli.aicontrol.pilotmanagement.repositories" {
+
+    interface PilotRepository {
+        + existsByEmail(email: UserEmail): boolean
+        + save(pilot: Pilot): Pilot
+    }
+}
+
+package "eapli.aicontrol.usermanagement.repositories" {
+
+    class DomainUserRepositoryProvider {
+        + airTransportCompanyNameForUserEmail(email)
+    }
 }
 
 AddPilotController --> AddPilotService : delegates to >
+AddPilotController --> DomainUserRepositoryProvider : resolves company >
 AddPilotService --> PilotRepository : persists >
-AddPilotService --> AircraftModelRepository : validates models >
-AddPilotService --> AirTransportCompanyCollaboratorRepository : validates collaborator >
-AircraftModelRepository ..> AircraftModel
+PilotRepositoryProvider ..> PilotRepository
+
+Pilot *-- UserEmail
+Pilot *-- PhoneNumber
+Pilot *-- SecurityClearance
+Pilot *-- SkillsAssessment
+Pilot *-- CertifiedAircraftModelNames
 
 @enduml
+```
