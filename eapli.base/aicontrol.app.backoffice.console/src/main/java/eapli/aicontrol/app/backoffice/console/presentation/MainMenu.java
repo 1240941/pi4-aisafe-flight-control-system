@@ -6,6 +6,7 @@ import eapli.aicontrol.app.backoffice.console.presentation.authz.ListUsersUI;
 import eapli.aicontrol.app.backoffice.console.presentation.authz.LogoutAction;
 import eapli.aicontrol.app.backoffice.console.presentation.costumerscollaborator.ListCustomerCollaboratorsUI;
 import eapli.aicontrol.app.backoffice.console.presentation.pilot.AddPilotUI;
+import eapli.aicontrol.app.backoffice.console.presentation.pilot.ListPilotRosterUI;
 import eapli.aicontrol.app.backoffice.console.presentation.usermanagement.RegisterUserUI;
 import eapli.aicontrol.app.backoffice.console.presentation.airtransportcompany.RegisterAirTransportCompanyUI;
 import eapli.aicontrol.app.backoffice.console.presentation.airport.RegisterAirportUI;
@@ -152,6 +153,7 @@ public class MainMenu extends AbstractUI {
     private static Menu buildPilotMenu() {
         final Menu menu = new Menu("Pilots >");
         menu.addItem(1, "Add pilot", new AddPilotUI()::show);
+        menu.addItem(2, "List pilot roster", new ListPilotRosterUI()::show);
         menu.addItem(0, "Return", Actions.SUCCESS);
         return menu;
     }
