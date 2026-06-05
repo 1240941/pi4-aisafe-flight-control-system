@@ -1,70 +1,119 @@
-@startuml
-skinparam style strictuml
+@startuml Class Diagram US076
+title US076 - List Pilot Roster (InMemory dev/test, JPA deploy)
+
 skinparam linetype ortho
 hide empty members
 
-title Class Diagram (CD) - US076 List Pilot Roster
-
 package "eapli.aicontrol.pilotmanagement.domain" {
 
-    class Pilot {
-        - email : UserEmail
-        - name : String
-        - phone : PhoneNumber
-        - companyName : String
-        - certifiedAircraftModels : CertifiedAircraftModelNames
-        - status : PilotStatus
+enum PilotStatus {
+  ACTIVE
+  INACTIVE
+}
 
-        + email()
-        + name()
-        + phone()
-        + companyName()
-        + certifiedAircraftModels()
-        + status()
-    }
+class Pilot {
+  - email: UserEmail
+  - name: String
+  - phoneNumber: PhoneNumber
+  - companyName: AirTransportCompanyName
+  - certifiedAircraftModels: CertifiedAircraftModelNames
+  - status: PilotStatus
+}
 
-    enum PilotStatus {
-        ACTIVE
-        INACTIVE
-    }
+class UserEmail
+class PhoneNumber
+class AirTransportCompanyName
+class CertifiedAircraftModelNames
+class AircraftModelName
+class SecurityClearance
 
-    class CertifiedAircraftModelNames{
-    AircraftModelNames
-    }
+Pilot *-- "1" UserEmail
+Pilot *-- "1" PhoneNumber
+Pilot *-- "1" AirTransportCompanyName
+Pilot *-- "1" CertifiedAircraftModelNames
 }
 
 package "eapli.aicontrol.pilotmanagement.application" {
 
-    class ListPilotRosterController {
-        - authz : AuthorizationService
-        - service : ListPilotRosterService
+class ListPilotRosterController {
+  - service: ListPilotRosterService
+  + listRoster(): List<Pilot>
+}
 
-        + listPilotRoster() : Iterable<Pilot>
-    }
+class ListPilotRosterService {
+  - pilotRepository: PilotRepository
+  - collaboratorRepository: AirTransportCompanyCollaboratorRepository
+  + listRoster(companyName: String): List<Pilot>
+}
 
-    class ListPilotRosterService {
-        - repository : PilotRepository
+class PilotRepositoryProvider {
+  + {static} get(): PilotRepository
+}
 
-        + listPilotRoster(companyName : String) : Iterable<Pilot>
-    }
 }
 
 package "eapli.aicontrol.pilotmanagement.repositories" {
 
-    interface PilotRepository {
-        + findByCompanyName(companyName : String) : Iterable<Pilot>
-    }
+interface PilotRepository {
+  + findByCompanyName(companyName: String): List<Pilot>
+}
+
 }
 
 package "eapli.aicontrol.usermanagement.repositories" {
 
-    interface DomainUserRepository {
-        + airTransportCompanyNameForUserEmail(email : String) : Optional<String>
-    }
+interface AirTransportCompanyCollaboratorRepository {
+  + findByEmail(email: String): Optional<AirTransportCompanyCollaborator>
+}
+
+}
+
+package "eapli.aicontrol.usermanagement.domain" {
+
+class AirTransportCompanyCollaborator {
+  + companyName(): AirTransportCompanyName
+  + securityClearance(): SecurityClearance
+}
+}
+
+package "eapli.framework.infrastructure.authz.application" {
+class AuthorizationService
+}
+
+package "eapli.aicontrol.infrastructure.persistence" {
+class PersistenceContext
+interface RepositoryFactory
+}
+
+package "eapli.aicontrol.persistence.impl.inmemory" {
+class InMemoryRepositoryFactory
+class InMemoryPilotRepository
+}
+
+package "eapli.aicontrol.persistence.impl.jpa" {
+class JpaRepositoryFactory
+class JpaPilotRepository
+class "META-INF/persistence.xml" as PersistenceXml
+class PostgreSQL <<database>>
 }
 
 ListPilotRosterController --> ListPilotRosterService
+ListPilotRosterController --> AuthorizationService : checks ATCC
+
 ListPilotRosterService --> PilotRepository
-ListPilotRosterController --> DomainUserRepository
+ListPilotRosterService --> AirTransportCompanyCollaboratorRepository
+
+PilotRepositoryProvider ..> PersistenceContext
+PersistenceContext --> RepositoryFactory
+RepositoryFactory <|.. InMemoryRepositoryFactory
+RepositoryFactory <|.. JpaRepositoryFactory
+
+InMemoryRepositoryFactory --> InMemoryPilotRepository
+JpaRepositoryFactory --> JpaPilotRepository
+InMemoryPilotRepository ..|> PilotRepository
+JpaPilotRepository ..|> PilotRepository
+
+JpaRepositoryFactory ..> PersistenceXml
+PersistenceXml ..> PostgreSQL
 
 @enduml

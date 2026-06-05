@@ -2,50 +2,65 @@
 skinparam shadowing false
 skinparam monochrome true
 
-actor "Air Transport Company\nCollaborator" as Atcc
+title US076 - List Pilot Roster
 
+actor "Air Transport Company\nCollaborator" as Actor
+participant ":ListPilotRosterUI" as UI
 participant ":ListPilotRosterController" as Ctrl
-participant ":ListPilotRosterService" as Svc
 participant ":AuthorizationService" as Authz
-participant ":DomainUserRepository" as UserRepo
+participant ":ListPilotRosterService" as Svc
+participant ":PersistenceContext" as Ctx
+participant ":RepositoryFactory" as Factory
+participant ":AirTransportCompanyCollaboratorRepository" as CollabRepo
 participant ":PilotRepository" as PilotRepo
 
-Atcc -> Ctrl : listPilotRoster()
+Actor -> UI : request pilot roster
+activate UI
+
+UI -> Ctrl : listRoster()
 activate Ctrl
 
-    Ctrl -> Authz : ensureAuthenticatedUserHasAnyOf(ATCC)
-    activate Authz
-    Authz --> Ctrl
-    deactivate Authz
+Ctrl -> Authz : ensureAuthenticatedUserHasAnyOf(ATCC)
+Authz --> Ctrl : ok
 
-    Ctrl -> Authz : session()
-    activate Authz
-    Authz --> Ctrl : authenticatedUser
-    deactivate Authz
+Ctrl -> Svc : listRoster()
+activate Svc
 
-    Ctrl -> UserRepo : airTransportCompanyNameForUserEmail(email)
-    activate UserRepo
-    UserRepo --> Ctrl : companyName
-    deactivate UserRepo
+Svc -> Ctx : repositories()
+Ctx --> Svc : RepositoryFactory
 
-    Ctrl -> Svc : listPilotRoster(companyName)
-    activate Svc
+alt dev/test
+    Factory --> Svc : InMemoryRepositoryFactory
+else deploy
+    Factory --> Svc : JpaRepositoryFactory
+end
 
-        Svc -> PilotRepo : findByCompanyName(companyName)
-        activate PilotRepo
-        PilotRepo --> Svc : pilots
-        deactivate PilotRepo
+Svc -> Factory : pilotRepository() / collaboratorRepository()
+Factory --> Svc : PilotRepo, CollabRepo
 
-        alt no pilots found
-            Svc --> Ctrl : empty list
-            Ctrl --> Atcc : displayNoPilotsFound()
-        else pilots found
-            Svc --> Ctrl : roster
-            Ctrl --> Atcc : displayRoster(roster)
-        end
+Svc -> CollabRepo : findByEmail(authenticatedUser)
+CollabRepo --> Svc : collaborator
 
-    deactivate Svc
+alt no collaborator or no clearance
+    Svc --> Ctrl : authorization error
+    Ctrl --> UI : displayError("Unauthorized")
+else valid collaborator
 
+    Svc -> PilotRepo : findByCompanyName(collaborator.companyName)
+    PilotRepo --> Svc : pilots
+
+    alt empty list
+        Svc --> Ctrl : empty result
+        Ctrl --> UI : showMessage("No pilots found")
+    else pilots found
+        Svc --> Ctrl : pilot list
+        Ctrl --> UI : display table(pilots)
+    end
+
+end
+
+deactivate Svc
 deactivate Ctrl
+deactivate UI
 
 @enduml
