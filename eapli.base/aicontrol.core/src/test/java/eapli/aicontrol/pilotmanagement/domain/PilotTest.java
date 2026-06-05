@@ -474,6 +474,44 @@ class PilotTest {
     }
 
     @Test
+    void deactivateSetsStatusToInactive() {
+        final Pilot pilot = new Pilot(
+                email(),
+                "John Doe",
+                phone(),
+                security(),
+                skills(),
+                UserStatus.ACTIVE,
+                "AirPortugal",
+                "Captain",
+                models(),
+                PilotStatus.ACTIVE
+        );
+
+        pilot.deactivate();
+
+        assertEquals(PilotStatus.INACTIVE, pilot.pilotStatus());
+    }
+
+    @Test
+    void deactivateRejectsAlreadyInactivePilot() {
+        final Pilot pilot = new Pilot(
+                email(),
+                "John Doe",
+                phone(),
+                security(),
+                skills(),
+                UserStatus.ACTIVE,
+                "AirPortugal",
+                "Captain",
+                models(),
+                PilotStatus.INACTIVE
+        );
+
+        assertThrows(IllegalStateException.class, pilot::deactivate);
+    }
+
+    @Test
     void pilotStatusDefaultsOnlyWhenNull() {
         Pilot p1 = new Pilot(email(), "John", phone(), security(), skills(),
                 UserStatus.ACTIVE, "AirPortugal", "Captain", models(), null);

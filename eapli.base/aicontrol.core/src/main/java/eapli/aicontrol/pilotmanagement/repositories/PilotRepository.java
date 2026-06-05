@@ -15,4 +15,6 @@ public interface PilotRepository {
     boolean existsByEmail(UserEmail email);
 
     Optional<Pilot> findByEmail(UserEmail email);
+
+    Pilot update(Pilot pilot);
 }

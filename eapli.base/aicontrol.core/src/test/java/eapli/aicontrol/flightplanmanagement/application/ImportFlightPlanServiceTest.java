@@ -128,5 +128,10 @@ class ImportFlightPlanServiceTest {
         public boolean existsRegisteredDepartureStrictlyAfter(final String routeName, final java.time.LocalDate afterDate) {
             return false;
         }
+
+        @Override
+        public boolean existsAssignedToPilotEmail(final String pilotEmail) {
+            return false;
+        }
     }
 }

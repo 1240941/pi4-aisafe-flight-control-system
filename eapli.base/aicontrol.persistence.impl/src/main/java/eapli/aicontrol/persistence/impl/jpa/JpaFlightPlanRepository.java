@@ -61,6 +61,11 @@ public class JpaFlightPlanRepository implements FlightPlanRepository {
         return registeredJpa.existsDepartureStrictlyAfter(routeName.trim().toUpperCase(Locale.ROOT), afterDate);
     }
 
+    @Override
+    public boolean existsAssignedToPilotEmail(final String pilotEmail) {
+        return registeredJpa.countByPilotEmail(pilotEmail) > 0;
+    }
+
     void deleteImportedForTests() {
         importedJpa.clearAll();
     }
@@ -139,6 +144,20 @@ public class JpaFlightPlanRepository implements FlightPlanRepository {
                             """,
                     Long.class);
             query.setParameter("flightDesignator", flightDesignator.trim());
+            return query.getSingleResult();
+        }
+
+        long countByPilotEmail(final String pilotEmail) {
+            if (pilotEmail == null || pilotEmail.isBlank()) {
+                return 0;
+            }
+            final TypedQuery<Long> query = entityManager().createQuery(
+                    """
+                            SELECT COUNT(p) FROM RegisteredFlightPlanDTO p
+                            WHERE LOWER(p.pilotEmail) = LOWER(:pilotEmail)
+                            """,
+                    Long.class);
+            query.setParameter("pilotEmail", pilotEmail.trim());
             return query.getSingleResult();
         }
 

@@ -45,6 +45,11 @@ public class InMemoryPilotRepository implements PilotRepository {
         return Optional.ofNullable(pilotsByEmail.get(normalizeEmail(email.address())));
     }
 
+    @Override
+    public Pilot update(final Pilot pilot) {
+        return save(pilot);
+    }
+
     private static String normalizeEmail(final String email) {
         return email.trim().toLowerCase(Locale.ROOT);
     }

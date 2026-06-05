@@ -54,4 +54,28 @@ class JpaRegisteredFlightPlanRepositoryTest {
         assertTrue(repository.existsRegisteredDepartureStrictlyAfter("AL201", LocalDate.of(2026, 8, 1)));
         assertFalse(repository.existsRegisteredDepartureStrictlyAfter("AL201", LocalDate.of(2026, 8, 2)));
     }
+
+    @Test
+    void existsAssignedToPilotEmailChecksRegisteredPlans() {
+        assertFalse(repository.existsAssignedToPilotEmail("pilot@alsafe.com"));
+
+        repository.saveRegistered(new FlightPlan(
+                "AI-JPA2",
+                "AI101",
+                "CS-ALS01",
+                LocalDateTime.of(2026, 6, 1, 14, 0),
+                3500,
+                "pilot@alsafe.com",
+                PlanStatus.DRAFT,
+                PlanTestStatus.NOT_TESTED));
+
+        assertTrue(repository.existsAssignedToPilotEmail("PILOT@ALSAFE.COM"));
+        assertFalse(repository.existsAssignedToPilotEmail("other@alsafe.com"));
+    }
+
+    @Test
+    void existsAssignedToPilotEmailReturnsFalseForBlankEmail() {
+        assertFalse(repository.existsAssignedToPilotEmail(null));
+        assertFalse(repository.existsAssignedToPilotEmail("   "));
+    }
 }

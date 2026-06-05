@@ -64,4 +64,14 @@ public class Pilot extends User {
     public PilotStatus pilotStatus() {
         return pilotStatus;
     }
+
+    /**
+     * Marks the pilot inactive in the company roster (US077).
+     */
+    public void deactivate() {
+        if (pilotStatus == PilotStatus.INACTIVE) {
+            throw new IllegalStateException("pilot is already inactive");
+        }
+        this.pilotStatus = PilotStatus.INACTIVE;
+    }
 }

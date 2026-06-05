@@ -34,6 +34,11 @@ public class JpaPilotRepository implements PilotRepository {
         return jpa.findByEmail(email.address()).map(PilotMapper::toDomain);
     }
 
+    @Override
+    public Pilot update(final Pilot pilot) {
+        return save(pilot);
+    }
+
     void deleteAllForTests() {
         jpa.clearAll();
     }
