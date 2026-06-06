@@ -28,6 +28,11 @@ public class AppSettings {
     private static final String ALLOWED_EMAIL_DOMAINS_KEY = "usermanagement.allowedEmailDomains";
     private static final String DEFAULT_ALLOWED_EMAIL_DOMAINS = "aicontrol.local,alsafe.com";
 
+    private static final String SIMULATOR_ENABLED_KEY = "simulator.enabled";
+    private static final String SIMULATOR_EXECUTABLE_KEY = "simulator.executable";
+    private static final String SIMULATOR_TIMEOUT_SECONDS_KEY = "simulator.timeoutSeconds";
+    private static final int DEFAULT_SIMULATOR_TIMEOUT_SECONDS = 120;
+
     private static final String JDBC_URL_KEY = "persistence.jdbc.url";
     private static final String JDBC_USER_KEY = "persistence.jdbc.user";
     private static final String JDBC_PASSWORD_KEY = "persistence.jdbc.password";
@@ -152,6 +157,25 @@ public class AppSettings {
                 .filter(s -> !s.isEmpty())
                 .map(String::toLowerCase)
                 .collect(Collectors.toUnmodifiableSet());
+    }
+
+    public boolean isSimulatorEnabled() {
+        return Boolean.parseBoolean(applicationProperties.getProperty(SIMULATOR_ENABLED_KEY, "false"));
+    }
+
+    public String getSimulatorExecutable() {
+        return applicationProperties.getProperty(SIMULATOR_EXECUTABLE_KEY, "").trim();
+    }
+
+    public int getSimulatorTimeoutSeconds() {
+        final String raw = applicationProperties.getProperty(
+                SIMULATOR_TIMEOUT_SECONDS_KEY, String.valueOf(DEFAULT_SIMULATOR_TIMEOUT_SECONDS));
+        try {
+            final int value = Integer.parseInt(raw.trim());
+            return value > 0 ? value : DEFAULT_SIMULATOR_TIMEOUT_SECONDS;
+        } catch (final NumberFormatException ex) {
+            return DEFAULT_SIMULATOR_TIMEOUT_SECONDS;
+        }
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
