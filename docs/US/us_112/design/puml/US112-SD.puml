@@ -1,0 +1,94 @@
+@startuml US112-SD
+skinparam shadowing false
+skinparam monochrome true
+
+title US112 - Monthly statistics report
+
+actor "Flight Control Operator" as FCO
+participant ":GenerateMonthlyStatisticsReportUI" as UI
+participant ":GenerateMonthlyStatisticsReportController" as Ctrl
+participant ":GenerateMonthlyStatisticsReportService" as Svc
+participant ":AuthorizationService" as Authz
+participant ":PersistenceContext" as Ctx
+participant ":RepositoryFactory" as Factory
+participant ":MonthlyStatisticsRepository" as StatsRepo
+participant ":MonthlyStatisticsReportGenerator" as Generator
+participant ":ReportTemplate" as Template
+participant ":ReportRenderer" as Renderer
+participant "report:Report" as Report
+
+FCO -> UI : generate monthly statistics report\n(year, month)
+activate UI
+
+UI -> Ctrl : generate(year, month)
+activate Ctrl
+
+    Ctrl -> Authz : ensureAuthenticatedUserHasAnyOf(\nFLIGHT_CONTROL_OPERATOR)
+    Authz --> Ctrl : ok
+
+    Ctrl -> Svc : generate(year, month)
+    activate Svc
+
+        Svc -> Ctx : repositories()
+        Ctx --> Svc : Factory (configured)
+
+        alt local dev/test
+          Factory --> Svc : InMemoryRepositoryFactory
+        else deployment
+          Factory --> Svc : JpaRepositoryFactory
+        end
+
+        Svc -> Factory : monthlyStatistics()
+        Factory --> Svc : StatsRepo
+
+        Svc -> Generator : collect(ReportPeriod)
+        activate Generator
+
+            Generator -> StatsRepo : countRegisteredPlansByStatusInPeriod(year, month)
+            StatsRepo --> Generator : plansByStatus
+            Generator -> StatsRepo : countDeparturesInPeriod(year, month)
+            StatsRepo --> Generator : departures
+            Generator -> StatsRepo : countPilotsByRosterStatus()
+            StatsRepo --> Generator : pilotsByStatus
+            Generator -> StatsRepo : countActiveRoutes()
+            StatsRepo --> Generator : activeRoutes
+
+            Generator -> Generator : build sections,\nmetrics and charts
+            Generator --> Svc : draftReport (ReportType.MONTHLY_STATISTICS)
+        deactivate Generator
+
+        Svc -> Template : applyBranding(draftReport)
+        Template --> Svc : brandedReport
+
+        Svc -> Renderer : render(brandedReport)
+        activate Renderer
+        Renderer --> Svc : formattedOutput
+        deactivate Renderer
+
+        Svc --> Ctrl : formattedOutput
+    deactivate Svc
+
+Ctrl --> UI : result
+deactivate Ctrl
+UI --> FCO : display report
+deactivate UI
+
+== Deployment persistence path (read aggregates) ==
+box "JpaMonthlyStatisticsRepository + Hibernate + PostgreSQL" #DDDDDD
+participant ":JpaMonthlyStatisticsRepository" as JpaStats
+participant "RegisteredFlightPlanDTO" as PlanDto
+participant "PilotDTO" as PilotDto
+participant "FlightRouteDTO" as RouteDto
+database "PostgreSQL" as Pg
+end box
+
+StatsRepo -> JpaStats : aggregate queries [when JPA mode]
+JpaStats -> Pg : JPQL on RegisteredFlightPlanDTO\n(period + planStatus)
+Pg --> JpaStats : plan counts
+JpaStats -> Pg : JPQL on PilotDTO\n(roster status)
+Pg --> JpaStats : pilot counts
+JpaStats -> Pg : JPQL on FlightRouteDTO\n(status = ACTIVE)
+Pg --> JpaStats : route count
+JpaStats --> StatsRepo : statistics maps
+
+@enduml

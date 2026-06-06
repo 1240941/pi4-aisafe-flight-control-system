@@ -1,0 +1,207 @@
+@startuml US112-CD
+title US112 - Monthly statistics report (InMemory dev/test, JPA deploy)
+skinparam linetype ortho
+hide empty members
+
+package "eapli.aicontrol.reporting.domain" {
+    enum ReportType {
+        MONTHLY_STATISTICS
+        COMPLIANCE
+        INCIDENT
+    }
+
+    class Report {
+        - type: ReportType
+        - period: ReportPeriod
+        - generatedAt: Instant
+        - branding: ReportBranding
+        - sections: List<ReportSection>
+    }
+
+    class ReportPeriod {
+        - year: int
+        - month: int
+    }
+
+    class ReportBranding {
+        - organizationName: String
+        - logoResource: String
+        - footerText: String
+    }
+
+    class ReportSection {
+        - title: String
+        - narrative: String
+        - metrics: List<ReportMetric>
+        - charts: List<ReportChart>
+    }
+
+    class ReportMetric {
+        - code: String
+        - label: String
+        - value: String
+    }
+
+    class ReportChart {
+        - chartType: String
+        - title: String
+        - labels: List<String>
+        - values: List<Double>
+    }
+
+    interface ReportGenerator {
+        + supportedType(): ReportType
+        + collect(period: ReportPeriod): Report
+    }
+
+    class MonthlyStatisticsReportGenerator {
+        - statisticsRepository: MonthlyStatisticsRepository
+        + supportedType(): ReportType
+        + collect(period: ReportPeriod): Report
+    }
+
+    interface ReportRenderer {
+        + render(report: Report): String
+    }
+
+    class ConsoleReportRenderer {
+        + render(report: Report): String
+    }
+
+    class ReportTemplate {
+        + {static} applyBranding(report: Report): Report
+    }
+
+Report *-- ReportType
+Report *-- ReportPeriod
+Report *-- ReportBranding
+Report *-- "1..*" ReportSection
+ReportSection *-- "0..*" ReportMetric
+ReportSection *-- "0..*" ReportChart
+MonthlyStatisticsReportGenerator ..|> ReportGenerator
+ConsoleReportRenderer ..|> ReportRenderer
+
+}
+
+package "eapli.aicontrol.flightplanmanagement.domain" {
+    enum PlanStatus {
+        DRAFT
+        VALIDATED
+    }
+
+    class FlightPlan {
+        - departureDateTime: LocalDateTime
+        - pilotEmail: String
+        - status: PlanStatus
+    }
+}
+
+package "eapli.aicontrol.flightroutemanagement.domain" {
+    enum RouteStatus {
+        ACTIVE
+        SUSPENDED
+    }
+
+    class FlightRoute {
+        - status: RouteStatus
+    }
+}
+
+package "eapli.aicontrol.pilotmanagement.domain" {
+    enum PilotStatus {
+        ACTIVE
+        INACTIVE
+    }
+
+    class Pilot {
+        - pilotStatus: PilotStatus
+    }
+}
+
+package "eapli.aicontrol.reporting.application" {
+    class GenerateMonthlyStatisticsReportController {
+        - authz: AuthorizationService
+        - service: GenerateMonthlyStatisticsReportService
+        + generate(year: int, month: int): Report
+    }
+
+    class GenerateMonthlyStatisticsReportService {
+        - statisticsRepository: MonthlyStatisticsRepository
+        - reportGenerator: MonthlyStatisticsReportGenerator
+        - reportRenderer: ReportRenderer
+        + generate(year: int, month: int): String
+    }
+
+    class MonthlyStatisticsRepositoryProvider {
+        + {static} get(): MonthlyStatisticsRepository
+    }
+}
+
+package "eapli.aicontrol.reporting.repositories" {
+    interface MonthlyStatisticsRepository {
+        + countRegisteredPlansByStatusInPeriod(year: int, month: int): Map<PlanStatus, Long>
+        + countDeparturesInPeriod(year: int, month: int): long
+        + countPilotsByRosterStatus(): Map<PilotStatus, Long>
+        + countActiveRoutes(): long
+    }
+}
+
+package "eapli.framework.infrastructure.authz.application" {
+    class AuthorizationService
+    }
+
+    package "eapli.aicontrol.infrastructure.persistence" {
+    class PersistenceContext
+    interface RepositoryFactory
+    }
+
+    package "eapli.aicontrol.persistence.impl.inmemory" {
+    class InMemoryRepositoryFactory
+    class InMemoryMonthlyStatisticsRepository
+    }
+
+package "eapli.aicontrol.persistence.impl.jpa" {
+  class JpaRepositoryFactory
+  class JpaMonthlyStatisticsRepository
+  class "META-INF/persistence.xml" as PersistenceXml
+  class PostgreSQL <<database>>
+}
+
+package "eapli.aicontrol.persistence.impl.jpa.dto" {
+  class RegisteredFlightPlanDTO
+  class PilotDTO
+  class FlightRouteDTO
+}
+
+GenerateMonthlyStatisticsReportController --> GenerateMonthlyStatisticsReportService
+GenerateMonthlyStatisticsReportController --> AuthorizationService : checks FCO
+GenerateMonthlyStatisticsReportService --> MonthlyStatisticsRepository
+GenerateMonthlyStatisticsReportService --> MonthlyStatisticsReportGenerator
+GenerateMonthlyStatisticsReportService --> ReportRenderer
+GenerateMonthlyStatisticsReportService ..> ReportTemplate : applies branding
+GenerateMonthlyStatisticsReportService ..> Report : assembles MONTHLY_STATISTICS
+
+MonthlyStatisticsReportGenerator --> MonthlyStatisticsRepository
+MonthlyStatisticsReportGenerator ..> FlightPlan : reads monthly activity
+MonthlyStatisticsReportGenerator ..> FlightRoute : reads active routes
+MonthlyStatisticsReportGenerator ..> Pilot : reads roster snapshot
+
+MonthlyStatisticsRepositoryProvider ..> PersistenceContext
+PersistenceContext --> RepositoryFactory
+RepositoryFactory <|.. InMemoryRepositoryFactory
+RepositoryFactory <|.. JpaRepositoryFactory
+
+InMemoryRepositoryFactory --> InMemoryMonthlyStatisticsRepository
+JpaRepositoryFactory --> JpaMonthlyStatisticsRepository
+InMemoryMonthlyStatisticsRepository ..|> MonthlyStatisticsRepository
+JpaMonthlyStatisticsRepository ..|> MonthlyStatisticsRepository
+
+JpaMonthlyStatisticsRepository --> RegisteredFlightPlanDTO : period / status queries
+JpaMonthlyStatisticsRepository --> PilotDTO : roster counts
+JpaMonthlyStatisticsRepository --> FlightRouteDTO : active routes
+
+JpaRepositoryFactory ..> PersistenceXml
+PersistenceXml ..> PostgreSQL
+
+
+@enduml
