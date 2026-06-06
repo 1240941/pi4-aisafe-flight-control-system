@@ -1,0 +1,259 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+left to right direction
+title Domain Model - US082 Add weather data to flight plan (analysis)
+
+' Excerpt from the global domain model (docs/global-artifacts/puml/DM.puml)
+' showing aggregates and cross-aggregate references relevant to US082.
+
+package "FlightPlan Aggregate" <<Aggregate>> {
+    enum PlanStatus {
+        DRAFT
+        VALIDATED
+    }
+
+    enum PlanTestStatus {
+        NOT_TESTED
+        TESTED
+        VOIDED_BY_WEATHER
+    }
+
+    class FlightPlan <<Aggregate Root>> {
+        + status: PlanStatus
+        + testStatus: PlanTestStatus
+    }
+
+    class WeatherDataRefs <<Value Object>> {
+        + listOfReferences: List<WeatherData>
+    }
+
+    class FuelLoad <<Value Object>> {
+        + fuel: Double
+    }
+
+    class PilotEmail <<Value Object>> {
+        + email: String
+    }
+
+    class SimulationResult <<Value Object>> {
+        + simulationResult: String
+    }
+
+    class RouteName <<Value Object>> {
+        + route: String
+    }
+
+    class FlightDesignator <<Value Object>> {
+        + designator: String
+    }
+
+    FlightPlan *-- "1" SimulationResult : has
+    FlightPlan *-- "1..*" FlightDesignator : has
+    FlightPlan *-- "1..*" RouteName : has
+    FlightPlan *-- "1" PilotEmail : has
+    FlightPlan *-- "1" WeatherDataRefs : has
+    FlightPlan *-- "1" FuelLoad : has
+}
+
+package "WeatherData Aggregate" <<Aggregate>> {
+    class WeatherData <<Aggregate Root>> {
+    }
+
+    class AreaCode <<Value Object>> {
+        + code: String
+    }
+
+    class RectangularExtent <<Value Object>> {
+        + cornerOne: GeoCoordinates
+        + cornerTwo: GeoCoordinates
+    }
+
+    class GeoCoordinates <<Value Object>> {
+        + latitude: Double
+        + longitude: Double
+    }
+
+    class AltitudeLower <<Value Object>> {
+        + value: Double
+    }
+
+    class AltitudeHigher <<Value Object>> {
+        + value: Double
+    }
+
+    class WindDirectionDegrees <<Value Object>> {
+        + value: Double
+    }
+
+    class WindSpeedKnots <<Value Object>> {
+        + value: Double
+    }
+
+    class ObservationDate <<Value Object>> {
+        + date: String
+    }
+
+    class StartTime <<Value Object>> {
+        + hour: String
+    }
+
+    class EndTime <<Value Object>> {
+        + hour: String
+    }
+
+    class WeatherPersonEmail <<Value Object>> {
+        + email: String
+    }
+
+    RectangularExtent *-- "1" GeoCoordinates
+    RectangularExtent *-- "1" GeoCoordinates
+
+    WeatherData *-- "1" AreaCode : has
+    WeatherData *-- "1" RectangularExtent : has
+    WeatherData *-- "1" AltitudeLower : has
+    WeatherData *-- "1" AltitudeHigher : has
+    WeatherData *-- "1" WindDirectionDegrees : has
+    WeatherData *-- "1" WindSpeedKnots : has
+    WeatherData *-- "1" ObservationDate : has
+    WeatherData *-- "1" StartTime : has
+    WeatherData *-- "1" EndTime : has
+    WeatherData *-- "1" WeatherPersonEmail : has
+}
+
+package "Air Control Area Aggregate" <<Aggregate>> {
+    class AirControlArea <<Aggregate Root>> {
+    }
+
+    class AreaCode <<Value Object>> {
+        + code: String <<unique>>
+    }
+
+    class RectangularExtent <<Value Object>> {
+        + cornerOne: GeoCoordinates
+        + cornerTwo: GeoCoordinates
+    }
+
+    class GeoCoordinates <<Value Object>> {
+        + latitude: Double
+        + longitude: Double
+    }
+
+    class MinFuelAtArrival <<Value Object>> {
+        + value: Double
+    }
+
+    RectangularExtent *-- "1" GeoCoordinates
+    RectangularExtent *-- "1" GeoCoordinates
+
+    AirControlArea *-- "1" RectangularExtent : geographicExtent
+    AirControlArea *-- "1" AreaCode : has
+    AirControlArea *-- "1" MinFuelAtArrival : has
+}
+
+package "FlightRoute Aggregate" <<Aggregate>> {
+    enum RouteStatus {
+        ACTIVE
+        SUSPENDED
+        DEACTIVATION_SCHEDULED
+    }
+
+    class FlightRoute <<Aggregate Root>> {
+        + status: RouteStatus
+    }
+
+    class RouteName <<Value Object>> {
+        + name: String <<unique>>
+    }
+
+    class AirTransportCompanyName <<Value Object>> {
+        + name: String
+    }
+
+    FlightRoute *-- "1" AirTransportCompanyName : has
+    FlightRoute *-- "1" RouteName : has
+}
+
+package "User Identity Aggregate" <<Aggregate>> {
+    enum UserStatus {
+        ACTIVE
+        INACTIVE
+    }
+
+    enum PilotStatus {
+        ACTIVE
+        INACTIVE
+    }
+
+    class User <<Aggregate Root>> {
+        + name: String
+        + status: UserStatus
+    }
+
+    class UserEmail <<Value Object>> {
+        + address: String
+    }
+
+    class PhoneNumber <<Value Object>> {
+        + number: String
+    }
+
+    class SecurityClearance <<Value Object>> {
+        + expiryDate: String
+    }
+
+    class SkillsAssessment <<Value Object>> {
+        + lastAssessmentDate: String
+    }
+
+    class AirTransportCompanyName <<Value Object>> {
+        + companyName: String
+    }
+
+    class Pilot <<Entity>> {
+        + status: PilotStatus
+    }
+
+    class CertifiedAircraftModelNames <<Value Object>> {
+        + listOfNames: List<AircraftModelName>
+    }
+
+    class AircraftModelName <<Value Object>> {
+        + name: String
+    }
+
+    class Position <<Value Object>> {
+        + name: String
+    }
+
+    class WeatherPerson <<Entity>> {
+    }
+
+    User *-- "1" UserEmail : has
+    User *-- "1" PhoneNumber : has
+    User *-- "1" SecurityClearance : has
+    User *-- "1" SkillsAssessment : has
+    Pilot --|> User
+    WeatherPerson --|> User
+    Pilot *-- "1..*" CertifiedAircraftModelNames : has
+    Pilot *-- "1" AirTransportCompanyName : has
+    Pilot *-- "1" Position : has
+}
+
+' --- Cross-aggregate references (global DM) ---
+
+FlightPlan "0..*" ..> "0..*" WeatherData : references via WeatherDataRefs
+FlightPlan "0..*" ..> "1" Pilot : assigned pilot\n(ownership — AC2)
+FlightPlan "0..*" ..> "1" FlightRoute : route context
+
+WeatherData "0..*" ..> "1" AirControlArea : areaCode
+WeatherData "0..*" ..> "1" WeatherPerson : recorded by
+
+Pilot "0..*" ..> "1" AirTransportCompanyName
+
+Pilot ..> FlightPlan : owns / assigned to
+
+
+
+@enduml

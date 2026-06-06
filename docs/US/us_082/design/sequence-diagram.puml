@@ -1,0 +1,103 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+title US082 - Add weather data to flight plan
+
+actor Pilot as Actor
+participant ":AddWeatherDataToFlightPlanUI" as UI
+participant ":AddWeatherDataToFlightPlanController" as Ctrl
+participant ":AddWeatherDataToFlightPlanService" as Svc
+participant ":AuthorizationService" as Authz
+participant ":RemoteAccessAuditLog" as Audit
+participant ":FlightPlanRepository" as PlanRepo
+participant ":WeatherDataRepository" as WeatherRepo
+participant ":DomainUserRepository" as UserRepo
+participant "plan:FlightPlan" as Plan
+participant "weather:WeatherData" as Weather
+
+Actor -> UI : add weather to my plan\n(flight designator,\nweather id OR wind params)
+activate UI
+
+UI -> Ctrl : addWeatherData(...)
+activate Ctrl
+
+    Ctrl -> Authz : ensureAuthenticatedUserHasAnyOf(PILOT)
+    Authz --> Ctrl : ok
+
+    Ctrl -> Ctrl : currentUserEmail()
+    Ctrl -> Audit : logRemoteRequest(email, operation, details)
+    Audit --> Ctrl : ok
+
+    Ctrl -> Svc : addWeatherDataForMyPlan(..., pilotEmail)
+    activate Svc
+
+        Svc -> UserRepo : hasValidSecurityClearanceForUserEmail(pilotEmail)
+        UserRepo --> Svc : clearance ok?
+
+        alt no active clearance
+            Svc --> Ctrl : validation error (AC1)
+        else clearance valid
+            Svc -> PlanRepo : findRegisteredByFlightDesignator(designator)
+            PlanRepo --> Svc : optionalPlan
+
+            alt plan not found
+                Svc --> Ctrl : validation error (AC7)
+            else plan found
+                alt pilotEmail != plan.pilotEmail()
+                    Svc --> Ctrl : validation error — not owner (AC2, AC7)
+                else owner confirmed
+                    alt reference existing WeatherData by id
+                        Svc -> WeatherRepo : findById(weatherDataId)
+                        WeatherRepo --> Svc : optionalWeather
+                        alt weather not found
+                            Svc --> Ctrl : validation error (AC7)
+                        else weather found
+                            Svc -> Weather : validate()
+                        end
+                    else inline wind parameters
+                        Svc -> Weather** : new WeatherData(area, date,\nwindDirection, windSpeed, ...)
+                        Weather -> Weather : validate()
+                        alt invalid format / invariants
+                            Weather --> Svc : domain error (AC7)
+                        else valid snapshot
+                            Svc -> WeatherRepo : save(weather) [optional persist]
+                            WeatherRepo --> Svc : savedWeather
+                        end
+                    end
+
+                    alt weather resolved
+                        Svc -> Plan : voidTestDueToWeatherChange()
+                        Plan --> Svc : planWithVoidedTest (AC4)
+
+                        Svc -> Plan : associateWeather(weather)
+                        Plan --> Svc : updatedPlan (AC3)
+
+                        Svc -> PlanRepo : saveRegistered(updatedPlan)
+                        PlanRepo --> Svc : persistedPlan (AC6)
+                        Svc --> Ctrl : success(persistedPlan)
+                    end
+                end
+            end
+        end
+
+    deactivate Svc
+Ctrl --> UI : result
+deactivate Ctrl
+deactivate UI
+
+== Deployment persistence path (saveRegistered) ==
+box "JpaRepositoryFactory + Hibernate + PostgreSQL" #DDDDDD
+participant ":JpaFlightPlanRepository" as JpaPlanRepo
+participant ":RegisteredFlightPlanMapper" as PlanMapper
+participant "RegisteredFlightPlanDTO" as PlanDto
+participant "FlightPlanWeatherRefDTO" as RefDto
+database "PostgreSQL" as Pg
+end box
+
+PlanRepo -> JpaPlanRepo : saveRegistered(plan) [when JPA mode]
+JpaPlanRepo -> PlanMapper : toDto(plan)
+PlanMapper --> JpaPlanRepo : PlanDto + RefDto list
+JpaPlanRepo -> Pg : persist plan + weather refs\n(REGISTERED_FLIGHT_PLAN,\nFLIGHT_PLAN_WEATHER_REF)
+
+@enduml

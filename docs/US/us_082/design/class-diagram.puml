@@ -1,0 +1,166 @@
+@startuml Class Diagram US082
+title US082 - Add weather data to flight plan (InMemory dev/test, JPA deploy)
+skinparam linetype ortho
+hide empty members
+
+package "eapli.aicontrol.flightplanmanagement.application" {
+
+class AddWeatherDataToFlightPlanController {
+  - service: AddWeatherDataToFlightPlanService
+  - authorizationService: AuthorizationService
+  - auditLog: RemoteAccessAuditLog
+  + addWeatherData(flightDesignator, request): FlightPlan
+}
+
+class AddWeatherDataToFlightPlanService {
+  - flightPlanRepository: FlightPlanRepository
+  - weatherDataRepository: WeatherDataRepository
+  - domainUsers: DomainUserRepository
+  + addWeatherDataForMyPlan(...): FlightPlan
+}
+
+class FlightPlanRepositoryProvider {
+  + {static} get(): FlightPlanRepository
+}
+
+interface RemoteAccessAuditLog
+}
+
+package "eapli.aicontrol.flightplanmanagement.domain" {
+
+class FlightPlan {
+  - flightDesignator: String
+  - pilotEmail: String
+  - status: PlanStatus
+  - testStatus: PlanTestStatus
+  - weatherRefs: WeatherDataRefs
+  + associateWeather(data: WeatherData): FlightPlan
+  + voidTestDueToWeatherChange(): FlightPlan
+}
+
+class WeatherDataRefs {
+  + entries: List<WeatherDataRef>
+}
+
+class WeatherDataRef {
+  + weatherDataId: Long
+  + areaCode: String
+  + observationAt: LocalDateTime
+  + windDirectionDeg: double
+  + windSpeedMps: double
+}
+
+enum PlanStatus {
+  DRAFT
+  VALIDATED
+}
+
+enum PlanTestStatus {
+  NOT_TESTED
+  TESTED
+  VOIDED_BY_WEATHER
+}
+}
+
+package "eapli.aicontrol.weatherdatamanagement.domain" {
+class WeatherData
+}
+
+package "eapli.aicontrol.flightplanmanagement.repositories" {
+interface FlightPlanRepository {
+  + findRegisteredByFlightDesignator(designator: String): Optional<FlightPlan>
+  + saveRegistered(plan: FlightPlan): FlightPlan
+}
+}
+
+package "eapli.aicontrol.weatherdatamanagement.repositories" {
+interface WeatherDataRepository {
+  + findById(id: Long): Optional<WeatherData>
+  + save(data: WeatherData): WeatherData
+}
+}
+
+package "eapli.aicontrol.usermanagement.repositories" {
+interface DomainUserRepository {
+  + hasValidSecurityClearanceForUserEmail(email: String): boolean
+}
+}
+
+package "eapli.framework.infrastructure.authz.application" {
+class AuthorizationService
+}
+
+package "eapli.aicontrol.infrastructure.persistence" {
+  class PersistenceContext
+  interface RepositoryFactory
+}
+
+package "eapli.aicontrol.persistence.impl.inmemory" {
+  class InMemoryRepositoryFactory
+  class InMemoryFlightPlanRepository
+  class InMemoryWeatherDataRepository
+}
+
+package "eapli.aicontrol.persistence.impl.jpa" {
+  class JpaRepositoryFactory
+  class JpaFlightPlanRepository
+  class JpaWeatherDataRepository
+  class "META-INF/persistence.xml" as PersistenceXml
+  class PostgreSQL <<database>>
+}
+
+package "eapli.aicontrol.persistence.impl.jpa.dto" {
+  class RegisteredFlightPlanDTO
+  class FlightPlanWeatherRefDTO
+  class WeatherDataDTO
+}
+
+package "eapli.aicontrol.persistence.impl.jpa.mapper" {
+  class RegisteredFlightPlanMapper
+  class WeatherDataMapper
+}
+
+AddWeatherDataToFlightPlanController --> AddWeatherDataToFlightPlanService
+AddWeatherDataToFlightPlanController --> AuthorizationService : checks PILOT\n(AC1)
+AddWeatherDataToFlightPlanController --> RemoteAccessAuditLog : logRemoteRequest()\n(AC5)
+AddWeatherDataToFlightPlanService --> FlightPlanRepository : load/save plan\n(AC6, AC7)
+AddWeatherDataToFlightPlanService --> WeatherDataRepository : resolve/create weather\n(AC3)
+AddWeatherDataToFlightPlanService --> DomainUserRepository : clearance check\n(AC1)
+AddWeatherDataToFlightPlanService ..> FlightPlan : associateWeather()\nvoidTestDueToWeatherChange()\n(AC4)
+
+FlightPlan *-- WeatherDataRefs
+FlightPlan ..> WeatherData
+
+FlightPlanRepositoryProvider ..> PersistenceContext
+PersistenceContext --> RepositoryFactory
+RepositoryFactory <|.. InMemoryRepositoryFactory
+RepositoryFactory <|.. JpaRepositoryFactory
+
+InMemoryRepositoryFactory --> InMemoryFlightPlanRepository
+InMemoryRepositoryFactory --> InMemoryWeatherDataRepository
+JpaRepositoryFactory --> JpaFlightPlanRepository
+JpaRepositoryFactory --> JpaWeatherDataRepository
+
+JpaFlightPlanRepository --> RegisteredFlightPlanMapper
+JpaFlightPlanRepository --> FlightPlanWeatherRefDTO
+RegisteredFlightPlanMapper --> RegisteredFlightPlanDTO
+JpaWeatherDataRepository --> WeatherDataMapper
+WeatherDataMapper --> WeatherDataDTO
+JpaRepositoryFactory ..> PersistenceXml
+PersistenceXml ..> PostgreSQL
+
+note right of FlightPlan
+Domain model has business rules only.
+Persistence via DTO + Mapper; no JPA
+annotations on domain classes.
+end note
+
+note bottom of AddWeatherDataToFlightPlanService
+Ownership (AC2): plan.pilotEmail must match
+authenticated pilot email (case-insensitive).
+Two input modes (AC3): reference existing
+WeatherData by id OR supply wind parameters
+(area, date/time, direction, speed).
+end note
+
+@enduml
