@@ -133,5 +133,10 @@ class ImportFlightPlanServiceTest {
         public boolean existsAssignedToPilotEmail(final String pilotEmail) {
             return false;
         }
+
+        @Override
+        public Optional<FlightPlan> findRegisteredByFlightDesignator(final String flightDesignator) {
+            return Optional.empty();
+        }
     }
 }

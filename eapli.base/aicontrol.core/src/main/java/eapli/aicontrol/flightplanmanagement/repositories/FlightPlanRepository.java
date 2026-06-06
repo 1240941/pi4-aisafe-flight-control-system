@@ -24,4 +24,6 @@ public interface FlightPlanRepository {
     boolean existsRegisteredDepartureStrictlyAfter(String routeName, LocalDate afterDate);
 
     boolean existsAssignedToPilotEmail(String pilotEmail);
+
+    Optional<FlightPlan> findRegisteredByFlightDesignator(String flightDesignator);
 }

@@ -77,6 +77,18 @@ public class FlightPlan implements Serializable {
         return testStatus;
     }
 
+    public FlightPlan withStatus(final PlanStatus newStatus, final PlanTestStatus newTestStatus) {
+        return new FlightPlan(
+                flightDesignator,
+                routeName,
+                aircraftRegistration,
+                departureDateTime,
+                fuelLoad,
+                pilotEmail,
+                newStatus,
+                newTestStatus);
+    }
+
     private static String requireNonBlank(final String value, final String field) {
         if (value == null || value.isBlank()) {
             throw new IllegalArgumentException(field + " must not be blank");

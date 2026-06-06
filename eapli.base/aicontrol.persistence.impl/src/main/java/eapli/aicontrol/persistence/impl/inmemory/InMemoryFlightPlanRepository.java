@@ -81,6 +81,14 @@ public class InMemoryFlightPlanRepository implements FlightPlanRepository {
                 .anyMatch(plan -> plan.pilotEmail().toLowerCase(Locale.ROOT).equals(normalized));
     }
 
+    @Override
+    public Optional<FlightPlan> findRegisteredByFlightDesignator(final String flightDesignator) {
+        if (flightDesignator == null || flightDesignator.isBlank()) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(registeredByDesignator.get(normalizeDesignator(flightDesignator)));
+    }
+
     private static String normalizeFlightId(final String flightId) {
         return flightId.trim().toLowerCase(Locale.ROOT);
     }

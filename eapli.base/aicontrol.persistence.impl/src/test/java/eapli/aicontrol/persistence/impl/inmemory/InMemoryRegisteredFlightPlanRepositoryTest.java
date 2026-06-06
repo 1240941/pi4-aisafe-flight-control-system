@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -76,5 +77,25 @@ class InMemoryRegisteredFlightPlanRepositoryTest {
     void existsAssignedToPilotEmailReturnsFalseForBlankEmail() {
         assertFalse(repository.existsAssignedToPilotEmail(null));
         assertFalse(repository.existsAssignedToPilotEmail("   "));
+    }
+
+    @Test
+    void findRegisteredByFlightDesignatorReturnsSavedPlan() {
+        assertTrue(repository.findRegisteredByFlightDesignator("AI0801").isEmpty());
+
+        final FlightPlan saved = repository.saveRegistered(new FlightPlan(
+                "AI0801",
+                "AI101",
+                "CS-ALS01",
+                LocalDateTime.of(2026, 6, 1, 14, 0),
+                3500,
+                "pilot@alsafe.com",
+                PlanStatus.DRAFT,
+                PlanTestStatus.NOT_TESTED));
+
+        assertEquals(saved, repository.findRegisteredByFlightDesignator("ai0801").orElseThrow());
+        assertTrue(repository.findRegisteredByFlightDesignator("UNKNOWN").isEmpty());
+        assertTrue(repository.findRegisteredByFlightDesignator(null).isEmpty());
+        assertTrue(repository.findRegisteredByFlightDesignator("  ").isEmpty());
     }
 }

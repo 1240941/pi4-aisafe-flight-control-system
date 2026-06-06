@@ -66,6 +66,11 @@ public class JpaFlightPlanRepository implements FlightPlanRepository {
         return registeredJpa.countByPilotEmail(pilotEmail) > 0;
     }
 
+    @Override
+    public Optional<FlightPlan> findRegisteredByFlightDesignator(final String flightDesignator) {
+        return registeredJpa.findByFlightDesignator(flightDesignator).map(RegisteredFlightPlanMapper::toDomain);
+    }
+
     void deleteImportedForTests() {
         importedJpa.clearAll();
     }
@@ -173,6 +178,21 @@ public class JpaFlightPlanRepository implements FlightPlanRepository {
             query.setParameter("routeName", routeName);
             query.setParameter("threshold", threshold);
             return query.getSingleResult() > 0;
+        }
+
+        Optional<RegisteredFlightPlanDTO> findByFlightDesignator(final String flightDesignator) {
+            if (flightDesignator == null || flightDesignator.isBlank()) {
+                return Optional.empty();
+            }
+            final TypedQuery<RegisteredFlightPlanDTO> query = entityManager().createQuery(
+                    """
+                            SELECT p FROM RegisteredFlightPlanDTO p
+                            WHERE LOWER(p.flightDesignator) = LOWER(:flightDesignator)
+                            """,
+                    RegisteredFlightPlanDTO.class);
+            query.setParameter("flightDesignator", flightDesignator.trim());
+            query.setMaxResults(1);
+            return query.getResultList().stream().findFirst();
         }
 
         void clearAll() {

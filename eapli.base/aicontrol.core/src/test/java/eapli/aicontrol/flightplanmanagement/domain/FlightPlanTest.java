@@ -62,4 +62,17 @@ class FlightPlanTest {
         assertDoesNotThrow(plan::validate);
     }
 
+    @Test
+    void withStatusReturnsNewInstanceWithUpdatedStatuses() {
+        final FlightPlan plan = new FlightPlan(
+                "AI0802", "OPO-VSE", "CS-ALS01", LocalDateTime.now(), 100,
+                "pilot@alsafe.com", PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED);
+        final FlightPlan updated = plan.withStatus(PlanStatus.VALIDATED, PlanTestStatus.TESTED);
+
+        assertEquals(PlanStatus.DRAFT, plan.status());
+        assertEquals(PlanStatus.VALIDATED, updated.status());
+        assertEquals(PlanTestStatus.TESTED, updated.testStatus());
+        assertEquals(plan.flightDesignator(), updated.flightDesignator());
+    }
+
 }
