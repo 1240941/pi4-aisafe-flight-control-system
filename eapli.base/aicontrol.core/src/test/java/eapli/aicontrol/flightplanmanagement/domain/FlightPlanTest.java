@@ -75,4 +75,45 @@ class FlightPlanTest {
         assertEquals(plan.flightDesignator(), updated.flightDesignator());
     }
 
+    @Test
+    void voidTestDueToWeatherChangeVoidsTestedPlanAndRevertsValidatedStatus() {
+        final FlightPlan tested = new FlightPlan(
+                "AI9001", "AI101", "CS-ALS01", LocalDateTime.now(), 100,
+                "pilot@alsafe.com", PlanStatus.VALIDATED, PlanTestStatus.TESTED);
+        final FlightPlan updated = tested.voidTestDueToWeatherChange();
+
+        assertEquals(PlanStatus.DRAFT, updated.status());
+        assertEquals(PlanTestStatus.VOIDED_BY_WEATHER, updated.testStatus());
+    }
+
+    @Test
+    void voidTestDueToWeatherChangeLeavesDraftUntestedUnchanged() {
+        final FlightPlan plan = new FlightPlan(
+                "AI9002", "AI101", "CS-ALS01", LocalDateTime.now(), 100,
+                "pilot@alsafe.com", PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED);
+        final FlightPlan updated = plan.voidTestDueToWeatherChange();
+
+        assertEquals(PlanStatus.DRAFT, updated.status());
+        assertEquals(PlanTestStatus.NOT_TESTED, updated.testStatus());
+    }
+
+    @Test
+    void associateWeatherDataIdAppendsReference() {
+        final FlightPlan plan = new FlightPlan(
+                "AI9003", "AI101", "CS-ALS01", LocalDateTime.now(), 100,
+                "pilot@alsafe.com", PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED);
+        final FlightPlan updated = plan.associateWeatherDataId(42L);
+
+        assertEquals(java.util.List.of(42L), updated.weatherDataIds());
+        assertEquals(java.util.List.of(), plan.weatherDataIds());
+    }
+
+    @Test
+    void associateWeatherDataIdRejectsNonPositiveId() {
+        final FlightPlan plan = new FlightPlan(
+                "AI9004", "AI101", "CS-ALS01", LocalDateTime.now(), 100,
+                "pilot@alsafe.com", PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED);
+        assertThrows(IllegalArgumentException.class, () -> plan.associateWeatherDataId(0));
+    }
+
 }

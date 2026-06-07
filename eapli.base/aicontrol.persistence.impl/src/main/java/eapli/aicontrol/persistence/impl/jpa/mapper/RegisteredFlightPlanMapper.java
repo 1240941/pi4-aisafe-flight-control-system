@@ -3,12 +3,18 @@ package eapli.aicontrol.persistence.impl.jpa.mapper;
 import eapli.aicontrol.flightplanmanagement.domain.FlightPlan;
 import eapli.aicontrol.persistence.impl.jpa.dto.RegisteredFlightPlanDTO;
 
+import java.util.List;
+
 public final class RegisteredFlightPlanMapper {
 
     private RegisteredFlightPlanMapper() {
     }
 
     public static FlightPlan toDomain(final RegisteredFlightPlanDTO dto) {
+        return toDomain(dto, List.of());
+    }
+
+    public static FlightPlan toDomain(final RegisteredFlightPlanDTO dto, final List<Long> weatherDataIds) {
         if (dto == null) {
             return null;
         }
@@ -20,7 +26,8 @@ public final class RegisteredFlightPlanMapper {
                 dto.fuelLoad(),
                 dto.pilotEmail(),
                 dto.planStatus(),
-                dto.planTestStatus());
+                dto.planTestStatus(),
+                weatherDataIds);
     }
 
     public static RegisteredFlightPlanDTO toDto(final FlightPlan plan) {

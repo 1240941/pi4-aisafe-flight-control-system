@@ -10,6 +10,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 public class JpaWeatherDataRepository implements WeatherDataRepository {
 
@@ -19,6 +20,19 @@ public class JpaWeatherDataRepository implements WeatherDataRepository {
     public WeatherData save(final WeatherData data) {
         jpa.save(WeatherDataMapper.toDto(data));
         return data;
+    }
+
+    @Override
+    public long saveReturningId(final WeatherData data) {
+        return jpa.saveReturningId(WeatherDataMapper.toDto(data));
+    }
+
+    @Override
+    public Optional<WeatherData> findById(final Long id) {
+        if (id == null || id <= 0) {
+            return Optional.empty();
+        }
+        return jpa.findById(id).map(WeatherDataMapper::toDomain);
     }
 
     @Override
@@ -64,6 +78,23 @@ public class JpaWeatherDataRepository implements WeatherDataRepository {
             query.setParameter("dayStart", dayStart);
             query.setParameter("dayEnd", dayEnd);
             return query.getResultList();
+        }
+
+        long saveReturningId(final WeatherDataDTO dto) {
+            final var em = entityManager();
+            em.getTransaction().begin();
+            try {
+                em.persist(dto);
+                em.flush();
+                final long id = dto.id();
+                em.getTransaction().commit();
+                return id;
+            } catch (final RuntimeException ex) {
+                if (em.getTransaction().isActive()) {
+                    em.getTransaction().rollback();
+                }
+                throw ex;
+            }
         }
 
         void clearAll() {

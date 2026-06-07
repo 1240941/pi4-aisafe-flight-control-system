@@ -13,6 +13,7 @@
     <class>eapli.aicontrol.persistence.impl.jpa.dto.WeatherDataDTO</class>
     <class>eapli.aicontrol.persistence.impl.jpa.dto.ImportedFlightPlanDTO</class>
     <class>eapli.aicontrol.persistence.impl.jpa.dto.RegisteredFlightPlanDTO</class>
+    <class>eapli.aicontrol.persistence.impl.jpa.dto.FlightPlanWeatherRefDTO</class>
     <class>eapli.aicontrol.persistence.impl.jpa.dto.AirportCoordinatesDTO</class>
     <class>eapli.aicontrol.persistence.impl.jpa.dto.AirControlAreaDTO</class>
     <class>eapli.aicontrol.persistence.impl.jpa.dto.AirTransportCompanyDTO</class>

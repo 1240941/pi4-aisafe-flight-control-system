@@ -3,6 +3,7 @@ package eapli.aicontrol.persistence.impl.jpa;
 import eapli.aicontrol.flightplanmanagement.domain.FlightPlan;
 import eapli.aicontrol.flightplanmanagement.domain.ImportedFlightPlan;
 import eapli.aicontrol.flightplanmanagement.repositories.FlightPlanRepository;
+import eapli.aicontrol.persistence.impl.jpa.dto.FlightPlanWeatherRefDTO;
 import eapli.aicontrol.persistence.impl.jpa.dto.ImportedFlightPlanDTO;
 import eapli.aicontrol.persistence.impl.jpa.dto.RegisteredFlightPlanDTO;
 import eapli.aicontrol.persistence.impl.jpa.mapper.ImportedFlightPlanMapper;
@@ -11,7 +12,9 @@ import jakarta.persistence.TypedQuery;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
@@ -20,6 +23,7 @@ public class JpaFlightPlanRepository implements FlightPlanRepository {
 
     private final ImportedFlightPlanDtoJpaRepository importedJpa = new ImportedFlightPlanDtoJpaRepository();
     private final RegisteredFlightPlanDtoJpaRepository registeredJpa = new RegisteredFlightPlanDtoJpaRepository();
+    private final FlightPlanWeatherRefDtoJpaRepository weatherRefJpa = new FlightPlanWeatherRefDtoJpaRepository();
 
     @Override
     public boolean existsByFlightId(final String flightId) {
@@ -50,6 +54,7 @@ public class JpaFlightPlanRepository implements FlightPlanRepository {
     @Override
     public FlightPlan saveRegistered(final FlightPlan plan) {
         registeredJpa.save(RegisteredFlightPlanMapper.toDto(plan));
+        weatherRefJpa.replaceRefs(plan.flightDesignator(), plan.weatherDataIds());
         return plan;
     }
 
@@ -68,7 +73,9 @@ public class JpaFlightPlanRepository implements FlightPlanRepository {
 
     @Override
     public Optional<FlightPlan> findRegisteredByFlightDesignator(final String flightDesignator) {
-        return registeredJpa.findByFlightDesignator(flightDesignator).map(RegisteredFlightPlanMapper::toDomain);
+        return registeredJpa.findByFlightDesignator(flightDesignator)
+                .map(dto -> RegisteredFlightPlanMapper.toDomain(
+                        dto, weatherRefJpa.weatherIdsForDesignator(dto.flightDesignator())));
     }
 
     void deleteImportedForTests() {
@@ -76,7 +83,71 @@ public class JpaFlightPlanRepository implements FlightPlanRepository {
     }
 
     void deleteRegisteredForTests() {
+        weatherRefJpa.clearAll();
         registeredJpa.clearAll();
+    }
+
+    private static final class FlightPlanWeatherRefDtoJpaRepository
+            extends AiControlJpaRepositoryBase<FlightPlanWeatherRefDTO, FlightPlanWeatherRefDTO, String> {
+
+        FlightPlanWeatherRefDtoJpaRepository() {
+            super("flightDesignator");
+        }
+
+        List<Long> weatherIdsForDesignator(final String flightDesignator) {
+            if (flightDesignator == null || flightDesignator.isBlank()) {
+                return List.of();
+            }
+            final TypedQuery<Long> query = entityManager().createQuery(
+                    """
+                            SELECT r.weatherDataId FROM FlightPlanWeatherRefDTO r
+                            WHERE LOWER(r.flightDesignator) = LOWER(:flightDesignator)
+                            ORDER BY r.weatherDataId
+                            """,
+                    Long.class);
+            query.setParameter("flightDesignator", flightDesignator.trim());
+            return new ArrayList<>(query.getResultList());
+        }
+
+        void replaceRefs(final String flightDesignator, final List<Long> weatherDataIds) {
+            if (flightDesignator == null || flightDesignator.isBlank()) {
+                return;
+            }
+            final var em = entityManager();
+            em.getTransaction().begin();
+            try {
+                em.createQuery(
+                                """
+                                        DELETE FROM FlightPlanWeatherRefDTO r
+                                        WHERE LOWER(r.flightDesignator) = LOWER(:flightDesignator)
+                                        """)
+                        .setParameter("flightDesignator", flightDesignator.trim())
+                        .executeUpdate();
+                for (final Long weatherId : weatherDataIds) {
+                    em.persist(new FlightPlanWeatherRefDTO(flightDesignator.trim(), weatherId));
+                }
+                em.getTransaction().commit();
+            } catch (final RuntimeException ex) {
+                if (em.getTransaction().isActive()) {
+                    em.getTransaction().rollback();
+                }
+                throw ex;
+            }
+        }
+
+        void clearAll() {
+            final var em = entityManager();
+            em.getTransaction().begin();
+            try {
+                em.createQuery("DELETE FROM FlightPlanWeatherRefDTO").executeUpdate();
+                em.getTransaction().commit();
+            } catch (final RuntimeException ex) {
+                if (em.getTransaction().isActive()) {
+                    em.getTransaction().rollback();
+                }
+                throw ex;
+            }
+        }
     }
 
     private static final class ImportedFlightPlanDtoJpaRepository
