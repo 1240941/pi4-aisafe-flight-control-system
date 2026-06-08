@@ -4,6 +4,7 @@ import eapli.aicontrol.aircontrolareamanagement.application.AirControlAreaReposi
 import eapli.aicontrol.aircontrolareamanagement.repositories.AirControlAreaRepository;
 import eapli.aicontrol.usermanagement.domain.AiControlRoles;
 import eapli.aicontrol.weatherdatamanagement.domain.WeatherData;
+import eapli.aicontrol.weatherdatamanagement.domain.WeatherDataEntry;
 import eapli.aicontrol.weatherdatamanagement.repositories.WeatherDataRepository;
 import eapli.framework.application.UseCaseController;
 import eapli.framework.infrastructure.authz.application.AuthorizationService;
@@ -40,5 +41,13 @@ public class ConsultWeatherDataController {
                 AiControlRoles.PILOT,
                 AiControlRoles.FLIGHT_CONTROL_OPERATOR);
         return service.consultWeatherData(areaCode, day);
+    }
+
+    public Iterable<WeatherDataEntry> consultWeatherDataEntries(final String areaCode, final LocalDate day) {
+        authz.ensureAuthenticatedUserHasAnyOf(
+                AiControlRoles.WEATHER_PERSON,
+                AiControlRoles.PILOT,
+                AiControlRoles.FLIGHT_CONTROL_OPERATOR);
+        return service.consultWeatherDataEntries(areaCode, day);
     }
 }

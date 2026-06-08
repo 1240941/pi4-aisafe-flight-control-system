@@ -2,6 +2,7 @@ package eapli.aicontrol.weatherdatamanagement.application;
 
 import eapli.aicontrol.aircontrolareamanagement.repositories.AirControlAreaRepository;
 import eapli.aicontrol.weatherdatamanagement.domain.WeatherData;
+import eapli.aicontrol.weatherdatamanagement.domain.WeatherDataEntry;
 import eapli.aicontrol.weatherdatamanagement.repositories.WeatherDataRepository;
 
 import java.time.LocalDate;
@@ -19,6 +20,16 @@ public class ConsultWeatherDataService {
     }
 
     public Iterable<WeatherData> consultWeatherData(final String areaCode, final LocalDate day) {
+        requireRegisteredAreaAndDay(areaCode, day);
+        return weatherRepository.findByAreaCodeAndDay(areaCode.trim(), day);
+    }
+
+    public Iterable<WeatherDataEntry> consultWeatherDataEntries(final String areaCode, final LocalDate day) {
+        requireRegisteredAreaAndDay(areaCode, day);
+        return weatherRepository.findEntriesByAreaCodeAndDay(areaCode.trim(), day);
+    }
+
+    private void requireRegisteredAreaAndDay(final String areaCode, final LocalDate day) {
         if (areaCode == null || areaCode.isBlank()) {
             throw new IllegalArgumentException("area code must not be blank");
         }
@@ -28,6 +39,5 @@ public class ConsultWeatherDataService {
         if (areaRepository.findByAreaCode(areaCode.trim()).isEmpty()) {
             throw new IllegalArgumentException("air control area not found");
         }
-        return weatherRepository.findByAreaCodeAndDay(areaCode.trim(), day);
     }
 }

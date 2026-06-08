@@ -18,8 +18,6 @@ import eapli.aicontrol.usermanagement.repositories.DomainUserRepositoryProvider;
 import eapli.aicontrol.weatherdatamanagement.application.WeatherDataRepositoryProvider;
 import eapli.aicontrol.weatherdatamanagement.domain.WeatherData;
 import eapli.aicontrol.weatherdatamanagement.repositories.WeatherDataRepository;
-import eapli.aicontrol.aircontrolareamanagement.application.AirControlAreaRepositoryProvider;
-import eapli.aicontrol.aircontrolareamanagement.repositories.AirControlAreaRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,7 +35,6 @@ class AddWeatherDataToFlightPlanIntegrationTest {
     private FlightPlanRepository plans;
     private WeatherDataRepository weather;
     private DomainUserRepository users;
-    private AirControlAreaRepository areas;
     private AddWeatherDataToFlightPlanService service;
 
     @BeforeEach
@@ -46,14 +43,13 @@ class AddWeatherDataToFlightPlanIntegrationTest {
         plans = FlightPlanRepositoryProvider.get();
         weather = WeatherDataRepositoryProvider.get();
         users = DomainUserRepositoryProvider.get();
-        areas = AirControlAreaRepositoryProvider.get();
         if (plans instanceof InMemoryFlightPlanRepository inMemoryPlans) {
             inMemoryPlans.clearRegisteredForTests();
         }
         if (weather instanceof InMemoryWeatherDataRepository inMemoryWeather) {
             inMemoryWeather.clearForTests();
         }
-        service = new AddWeatherDataToFlightPlanService(plans, weather, areas, users);
+        service = new AddWeatherDataToFlightPlanService(plans, weather, users);
         users.save(new AirTransportCompanyCollaborator(
                 new UserEmail("pilot@alsafe.com"), "Pilot", new PhoneNumber("+351900000003"),
                 new SecurityClearance(LocalDate.of(2027, 1, 1)), new SkillsAssessment(LocalDate.of(2026, 1, 1)),

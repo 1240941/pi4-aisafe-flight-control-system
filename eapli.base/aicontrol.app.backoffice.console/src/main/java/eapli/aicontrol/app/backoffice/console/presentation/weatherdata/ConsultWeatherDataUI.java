@@ -1,7 +1,7 @@
 package eapli.aicontrol.app.backoffice.console.presentation.weatherdata;
 
 import eapli.aicontrol.weatherdatamanagement.application.ConsultWeatherDataController;
-import eapli.aicontrol.weatherdatamanagement.domain.WeatherData;
+import eapli.aicontrol.weatherdatamanagement.domain.WeatherDataEntry;
 import eapli.framework.infrastructure.authz.application.exceptions.UnauthorizedException;
 import eapli.framework.io.util.Console;
 import eapli.framework.presentation.console.AbstractUI;
@@ -18,7 +18,7 @@ public class ConsultWeatherDataUI extends AbstractUI {
         final LocalDate day = readDay();
 
         try {
-            final Iterable<WeatherData> rows = controller.consultWeatherData(areaCode, day);
+            final Iterable<WeatherDataEntry> rows = controller.consultWeatherDataEntries(areaCode, day);
             printResults(areaCode, day, rows);
         } catch (final UnauthorizedException ex) {
             System.out.println("Not authorized (WEATHER_PERSON, PILOT, or FLIGHT_CONTROL_OPERATOR required).");
@@ -40,13 +40,16 @@ public class ConsultWeatherDataUI extends AbstractUI {
         }
     }
 
-    private static void printResults(final String areaCode, final LocalDate day, final Iterable<WeatherData> rows) {
+    private static void printResults(final String areaCode, final LocalDate day, final Iterable<WeatherDataEntry> rows) {
         System.out.printf("Weather data for area %s on %s:%n", areaCode.trim(), day);
         boolean any = false;
-        for (final WeatherData w : rows) {
+        for (final WeatherDataEntry entry : rows) {
             any = true;
-            System.out.printf("  %s | windDir=%.1f deg | windSpeed=%.2f m/s | recordedBy=%s%n",
-                    w.date(), w.windDirection(), w.windSpeed(), w.weatherPersonEmail());
+            final var w = entry.weatherData();
+            final String source = w.dataSourceId().filter(id -> !id.isBlank()).orElse("(manual)");
+            System.out.printf(
+                    "  id=%d | %s | windDir=%.1f deg | windSpeed=%.2f m/s | dataSourceId=%s | recordedBy=%s%n",
+                    entry.id(), w.date(), w.windDirection(), w.windSpeed(), source, w.weatherPersonEmail());
         }
         if (!any) {
             System.out.println("  (no observations for this area and day)");

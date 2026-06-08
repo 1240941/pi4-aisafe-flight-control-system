@@ -41,7 +41,7 @@ class AddWeatherDataToFlightPlanControllerTest {
     }
 
     @Test
-    void addWeatherInlineDelegatesWhenAuthorized() {
+    void addWeatherByReferenceDelegatesWhenAuthorized() {
         final AuthorizationService authz = mock(AuthorizationService.class);
         final AddWeatherDataToFlightPlanService service = mock(AddWeatherDataToFlightPlanService.class);
         final RemoteAccessAuditLog auditLog = mock(RemoteAccessAuditLog.class);
@@ -62,15 +62,14 @@ class AddWeatherDataToFlightPlanControllerTest {
         final FlightPlan saved = new FlightPlan(
                 "AI9001", "AI101", "CS-ALS01", at, 100, "pilot@alsafe.com",
                 PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED, List.of(3L));
-        when(service.addWeatherInline("AI9001", "PT_NORTH", at, 270, 5.0, "pilot@alsafe.com"))
-                .thenReturn(saved);
+        when(service.addWeatherByReference("AI9001", 3L, "pilot@alsafe.com")).thenReturn(saved);
 
         final AddWeatherDataToFlightPlanController controller =
                 new AddWeatherDataToFlightPlanController(authz, service, auditLog);
-        final FlightPlan result = controller.addWeatherInline("AI9001", "PT_NORTH", at, 270, 5.0);
+        final FlightPlan result = controller.addWeatherByReference("AI9001", 3L);
 
         assertEquals(saved, result);
         verify(auditLog).logRemoteRequest("pilot@alsafe.com", "addWeatherDataToFlightPlan",
-                "designator=AI9001, area=PT_NORTH, at=2026-06-01T10:00");
+                "designator=AI9001, weatherDataId=3");
     }
 }

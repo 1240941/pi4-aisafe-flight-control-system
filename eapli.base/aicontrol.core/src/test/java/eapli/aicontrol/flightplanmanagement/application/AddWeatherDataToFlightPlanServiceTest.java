@@ -1,7 +1,5 @@
 package eapli.aicontrol.flightplanmanagement.application;
 
-import eapli.aicontrol.aircontrolareamanagement.domain.AirControlArea;
-import eapli.aicontrol.aircontrolareamanagement.repositories.AirControlAreaRepository;
 import eapli.aicontrol.flightplanmanagement.domain.FlightPlan;
 import eapli.aicontrol.flightplanmanagement.domain.PlanStatus;
 import eapli.aicontrol.flightplanmanagement.domain.PlanTestStatus;
@@ -31,7 +29,6 @@ class AddWeatherDataToFlightPlanServiceTest {
 
     private FlightPlanRepository planRepo;
     private WeatherDataRepository weatherRepo;
-    private AirControlAreaRepository areaRepo;
     private DomainUserRepository userRepo;
     private AddWeatherDataToFlightPlanService service;
 
@@ -39,9 +36,8 @@ class AddWeatherDataToFlightPlanServiceTest {
     void setUp() {
         planRepo = mock(FlightPlanRepository.class);
         weatherRepo = mock(WeatherDataRepository.class);
-        areaRepo = mock(AirControlAreaRepository.class);
         userRepo = mock(DomainUserRepository.class);
-        service = new AddWeatherDataToFlightPlanService(planRepo, weatherRepo, areaRepo, userRepo);
+        service = new AddWeatherDataToFlightPlanService(planRepo, weatherRepo, userRepo);
     }
 
     @Test
@@ -58,21 +54,6 @@ class AddWeatherDataToFlightPlanServiceTest {
         assertEquals(PlanTestStatus.VOIDED_BY_WEATHER, result.testStatus());
         assertEquals(List.of(7L), result.weatherDataIds());
         verify(planRepo).saveRegistered(any());
-    }
-
-    @Test
-    void addWeatherInlinePersistsObservationAndUpdatesPlan() {
-        when(userRepo.hasValidSecurityClearanceForUserEmail(PILOT)).thenReturn(true);
-        when(planRepo.findRegisteredByFlightDesignator(DESIGNATOR)).thenReturn(Optional.of(draftPlan()));
-        when(areaRepo.findByAreaCode("PT_NORTH")).thenReturn(Optional.of(mock(AirControlArea.class)));
-        when(weatherRepo.saveReturningId(any())).thenReturn(99L);
-        when(planRepo.saveRegistered(any())).thenAnswer(inv -> inv.getArgument(0));
-
-        final FlightPlan result = service.addWeatherInline(
-                DESIGNATOR, "PT_NORTH", LocalDateTime.of(2026, 6, 1, 10, 0), 270, 5.5, PILOT);
-
-        assertEquals(List.of(99L), result.weatherDataIds());
-        verify(weatherRepo).saveReturningId(any());
     }
 
     @Test
@@ -108,15 +89,6 @@ class AddWeatherDataToFlightPlanServiceTest {
         when(weatherRepo.findById(5L)).thenReturn(Optional.empty());
         assertThrows(IllegalArgumentException.class,
                 () -> service.addWeatherByReference(DESIGNATOR, 5L, PILOT));
-    }
-
-    @Test
-    void rejectsUnknownAreaForInlineWeather() {
-        when(userRepo.hasValidSecurityClearanceForUserEmail(PILOT)).thenReturn(true);
-        when(planRepo.findRegisteredByFlightDesignator(DESIGNATOR)).thenReturn(Optional.of(draftPlan()));
-        when(areaRepo.findByAreaCode("XX")).thenReturn(Optional.empty());
-        assertThrows(IllegalArgumentException.class, () -> service.addWeatherInline(
-                DESIGNATOR, "XX", LocalDateTime.now(), 180, 3.0, PILOT));
     }
 
     private static FlightPlan draftPlan() {
