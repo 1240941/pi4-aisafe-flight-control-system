@@ -25,6 +25,7 @@ public final class RegisteredFlightPlanMapper {
                 dto.departureDateTime(),
                 dto.fuelLoad(),
                 dto.pilotEmail(),
+                dto.dslContent(),
                 dto.planStatus(),
                 dto.planTestStatus(),
                 weatherDataIds);
@@ -41,6 +42,7 @@ public final class RegisteredFlightPlanMapper {
                 plan.departureDateTime(),
                 plan.fuelLoad(),
                 plan.pilotEmail(),
+                plan.dslContent(),
                 plan.status(),
                 plan.testStatus());
     }

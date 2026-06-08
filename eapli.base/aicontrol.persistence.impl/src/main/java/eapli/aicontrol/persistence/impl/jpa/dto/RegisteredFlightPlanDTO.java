@@ -34,6 +34,9 @@ public class RegisteredFlightPlanDTO {
     @Column(name = "pilot_email", nullable = false, length = 255)
     private String pilotEmail;
 
+    @Column(name = "dsl_content", columnDefinition = "TEXT")
+    private String dslContent;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "plan_status", nullable = false, length = 32)
     private PlanStatus planStatus;
@@ -53,6 +56,7 @@ public class RegisteredFlightPlanDTO {
             final LocalDateTime departureDateTime,
             final double fuelLoad,
             final String pilotEmail,
+            final String dslContent,
             final PlanStatus planStatus,
             final PlanTestStatus planTestStatus) {
         this.flightDesignator = flightDesignator;
@@ -61,6 +65,7 @@ public class RegisteredFlightPlanDTO {
         this.departureDateTime = departureDateTime;
         this.fuelLoad = fuelLoad;
         this.pilotEmail = pilotEmail;
+        this.dslContent = dslContent;
         this.planStatus = planStatus;
         this.planTestStatus = planTestStatus;
     }
@@ -87,6 +92,10 @@ public class RegisteredFlightPlanDTO {
 
     public String pilotEmail() {
         return pilotEmail;
+    }
+
+    public String dslContent() {
+        return dslContent;
     }
 
     public PlanStatus planStatus() {

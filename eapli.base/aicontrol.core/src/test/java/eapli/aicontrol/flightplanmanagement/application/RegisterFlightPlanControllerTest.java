@@ -44,7 +44,7 @@ class RegisterFlightPlanControllerTest {
         final FlightPlan expected = new FlightPlan(
                 "AI0801", "AI101", "CS-ALS01", departure, 2000,
                 "pilot@alsafe.com", PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED);
-        when(service.registerFlightPlan("AI101", "AI0801", "CS-ALS01", departure, 2000, "pilot@alsafe.com"))
+        when(service.registerFlightPlan("AI101", "AI0801", "CS-ALS01", departure, 2000, "pilot@alsafe.com", null))
                 .thenReturn(expected);
 
         final FlightPlan result = controller.registerFlightPlan(

@@ -12,6 +12,7 @@ import eapli.aicontrol.usermanagement.domain.PilotStatus;
 import eapli.aicontrol.usermanagement.repositories.DomainUserRepository;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
@@ -40,6 +41,19 @@ public class RegisterFlightPlanService {
             final LocalDateTime departureDateTime,
             final double fuelLoad,
             final String assignedPilotEmail) {
+        return registerFlightPlan(
+                routeName, flightDesignator, aircraftRegistration, departureDateTime, fuelLoad,
+                assignedPilotEmail, null);
+    }
+
+    public FlightPlan registerFlightPlan(
+            final String routeName,
+            final String flightDesignator,
+            final String aircraftRegistration,
+            final LocalDateTime departureDateTime,
+            final double fuelLoad,
+            final String assignedPilotEmail,
+            final String dslContent) {
 
         final String normalizedRoute = normalizeRouteName(routeName);
         final String normalizedDesignator = requireNonBlank(flightDesignator, "flight designator");
@@ -82,8 +96,10 @@ public class RegisterFlightPlanService {
                 departureDateTime,
                 fuelLoad,
                 normalizedPilotEmail,
+                dslContent,
                 PlanStatus.DRAFT,
-                PlanTestStatus.NOT_TESTED);
+                PlanTestStatus.NOT_TESTED,
+                List.of());
 
         return flightPlanRepository.saveRegistered(plan);
     }

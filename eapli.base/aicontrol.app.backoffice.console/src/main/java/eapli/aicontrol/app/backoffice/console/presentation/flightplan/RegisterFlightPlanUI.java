@@ -30,6 +30,7 @@ public class RegisterFlightPlanUI extends AbstractUI {
         final double fuelLoad = readFuelLoad();
         final String pilotEmail = Console.readNonEmptyLine(
                 "Assigned pilot email:", "Assigned pilot email is mandatory");
+        final String dslContent = readOptionalDslContent();
 
         try {
             final FlightPlan plan = controller.registerFlightPlan(
@@ -38,7 +39,8 @@ public class RegisterFlightPlanUI extends AbstractUI {
                     aircraftRegistration,
                     departure,
                     fuelLoad,
-                    pilotEmail);
+                    pilotEmail,
+                    dslContent);
             printSuccess(plan);
         } catch (final UnauthorizedException ex) {
             System.out.println("Not authorized (PILOT role required).");
@@ -58,6 +60,22 @@ public class RegisterFlightPlanUI extends AbstractUI {
                 System.out.println("Invalid date/time. Use yyyy-MM-ddTHH:mm (e.g. 2026-06-01T14:30).");
             }
         }
+    }
+
+    private static String readOptionalDslContent() {
+        System.out.println("Flight plan DSL (optional). Paste lines; empty line to finish:");
+        final StringBuilder builder = new StringBuilder();
+        while (true) {
+            final String line = Console.readLine("");
+            if (line == null || line.isBlank()) {
+                break;
+            }
+            if (!builder.isEmpty()) {
+                builder.append(System.lineSeparator());
+            }
+            builder.append(line);
+        }
+        return builder.isEmpty() ? null : builder.toString();
     }
 
     private static double readFuelLoad() {
@@ -86,6 +104,9 @@ public class RegisterFlightPlanUI extends AbstractUI {
         System.out.println("  Pilot      : " + plan.pilotEmail());
         System.out.println("  Status     : " + plan.status() + " (expected " + PlanStatus.DRAFT + ")");
         System.out.println("  Test status: " + plan.testStatus() + " (expected " + PlanTestStatus.NOT_TESTED + ")");
+        if (plan.dslContent() != null) {
+            System.out.println("  DSL stored  : yes (" + plan.dslContent().length() + " chars, not validated at registration)");
+        }
     }
 
     @Override

@@ -40,6 +40,19 @@ public class RegisterFlightPlanController {
             final LocalDateTime departureDateTime,
             final double fuelLoad,
             final String assignedPilotEmail) {
+        return registerFlightPlan(
+                routeName, flightDesignator, aircraftRegistration, departureDateTime, fuelLoad,
+                assignedPilotEmail, null);
+    }
+
+    public FlightPlan registerFlightPlan(
+            final String routeName,
+            final String flightDesignator,
+            final String aircraftRegistration,
+            final LocalDateTime departureDateTime,
+            final double fuelLoad,
+            final String assignedPilotEmail,
+            final String dslContent) {
         authz.ensureAuthenticatedUserHasAnyOf(AiControlRoles.PILOT);
         return service.registerFlightPlan(
                 routeName,
@@ -47,6 +60,7 @@ public class RegisterFlightPlanController {
                 aircraftRegistration,
                 departureDateTime,
                 fuelLoad,
-                assignedPilotEmail);
+                assignedPilotEmail,
+                dslContent);
     }
 }
