@@ -1,6 +1,7 @@
 package eapli.aicontrol.weatherdatamanagement.repositories;
 
 import eapli.aicontrol.weatherdatamanagement.domain.WeatherData;
+import eapli.aicontrol.weatherdatamanagement.domain.WeatherDataEntry;
 
 import java.time.LocalDate;
 import java.util.Optional;
@@ -15,4 +16,6 @@ public interface WeatherDataRepository {
     Iterable<WeatherData> findAll();
 
     Iterable<WeatherData> findByAreaCodeAndDay(String areaCode, LocalDate day);
+
+    Iterable<WeatherDataEntry> findEntriesByAreaCodeAndDay(String areaCode, LocalDate day);
 }

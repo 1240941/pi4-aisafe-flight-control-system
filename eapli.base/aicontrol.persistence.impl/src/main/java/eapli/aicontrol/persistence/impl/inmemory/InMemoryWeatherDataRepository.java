@@ -1,6 +1,7 @@
 package eapli.aicontrol.persistence.impl.inmemory;
 
 import eapli.aicontrol.weatherdatamanagement.domain.WeatherData;
+import eapli.aicontrol.weatherdatamanagement.domain.WeatherDataEntry;
 import eapli.aicontrol.weatherdatamanagement.repositories.WeatherDataRepository;
 
 import java.time.LocalDate;
@@ -53,6 +54,18 @@ public class InMemoryWeatherDataRepository implements WeatherDataRepository {
                 .filter(w -> areaCode.equals(w.areaCode()))
                 .filter(w -> !w.date().isBefore(dayStart) && w.date().isBefore(dayEnd))
                 .sorted(Comparator.comparing(WeatherData::date))
+                .toList();
+    }
+
+    @Override
+    public Iterable<WeatherDataEntry> findEntriesByAreaCodeAndDay(final String areaCode, final LocalDate day) {
+        final LocalDateTime dayStart = day.atStartOfDay();
+        final LocalDateTime dayEnd = day.plusDays(1).atStartOfDay();
+        return byId.entrySet().stream()
+                .filter(e -> areaCode.equals(e.getValue().areaCode()))
+                .filter(e -> !e.getValue().date().isBefore(dayStart) && e.getValue().date().isBefore(dayEnd))
+                .sorted(Comparator.comparing(e -> e.getValue().date()))
+                .map(e -> new WeatherDataEntry(e.getKey(), e.getValue()))
                 .toList();
     }
 

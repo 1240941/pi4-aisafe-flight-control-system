@@ -24,6 +24,8 @@ public class AppSettings {
     private static final String PERSISTENCE_UNIT_KEY = "persistence.persistenceUnit";
     /** JPA datasource only ({@code inmemory} = H2 mem; {@code remote} = PostgreSQL). Unused when {@code InMemoryRepositoryFactory} is configured. */
     private static final String PERSISTENCE_MODE_KEY = "persistence.mode";
+    private static final String WEATHER_TCP_ENABLED_KEY = "weather.tcp.enabled";
+    private static final String WEATHER_TCP_PORT_KEY = "weather.tcp.port";
     private static final String SCHEMA_GENERATION_KEY = "jakarta.persistence.schema-generation.database.action";
     private static final String ALLOWED_EMAIL_DOMAINS_KEY = "usermanagement.allowedEmailDomains";
     private static final String DEFAULT_ALLOWED_EMAIL_DOMAINS = "aicontrol.local,alsafe.com";
@@ -109,6 +111,14 @@ public class AppSettings {
 
     public String getRepositoryFactory() {
         return this.applicationProperties.getProperty(REPOSITORY_FACTORY_KEY);
+    }
+
+    public boolean isWeatherTcpServerEnabled() {
+        return Boolean.parseBoolean(applicationProperties.getProperty(WEATHER_TCP_ENABLED_KEY, "true"));
+    }
+
+    public int getWeatherTcpPort() {
+        return Integer.parseInt(applicationProperties.getProperty(WEATHER_TCP_PORT_KEY, "10100"));
     }
 
     public boolean isRemotePersistence() {

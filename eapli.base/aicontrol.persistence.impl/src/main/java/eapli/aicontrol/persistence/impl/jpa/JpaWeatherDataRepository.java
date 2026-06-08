@@ -3,6 +3,7 @@ package eapli.aicontrol.persistence.impl.jpa;
 import eapli.aicontrol.persistence.impl.jpa.dto.WeatherDataDTO;
 import eapli.aicontrol.persistence.impl.jpa.mapper.WeatherDataMapper;
 import eapli.aicontrol.weatherdatamanagement.domain.WeatherData;
+import eapli.aicontrol.weatherdatamanagement.domain.WeatherDataEntry;
 import eapli.aicontrol.weatherdatamanagement.repositories.WeatherDataRepository;
 import jakarta.persistence.TypedQuery;
 
@@ -43,6 +44,13 @@ public class JpaWeatherDataRepository implements WeatherDataRepository {
     @Override
     public Iterable<WeatherData> findByAreaCodeAndDay(final String areaCode, final LocalDate day) {
         return jpa.findByAreaCodeAndDay(areaCode, day).stream().map(WeatherDataMapper::toDomain).toList();
+    }
+
+    @Override
+    public Iterable<WeatherDataEntry> findEntriesByAreaCodeAndDay(final String areaCode, final LocalDate day) {
+        return jpa.findByAreaCodeAndDay(areaCode, day).stream()
+                .map(dto -> new WeatherDataEntry(dto.id(), WeatherDataMapper.toDomain(dto)))
+                .toList();
     }
 
     void deleteAllForTests() {
