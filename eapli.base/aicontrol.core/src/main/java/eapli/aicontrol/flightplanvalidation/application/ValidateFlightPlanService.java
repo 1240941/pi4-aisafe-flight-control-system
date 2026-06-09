@@ -23,7 +23,7 @@ import eapli.aicontrol.flightroutemanagement.domain.FlightRoute;
 import eapli.aicontrol.flightroutemanagement.repositories.FlightRouteRepository;
 import eapli.aicontrol.usermanagement.domain.Pilot;
 import eapli.aicontrol.usermanagement.repositories.DomainUserRepository;
-import eapli.aicontrol.weatherdatamanagement.domain.WeatherData;
+import eapli.aicontrol.weatherdatamanagement.domain.WeatherDataEntry;
 import eapli.aicontrol.weatherdatamanagement.repositories.WeatherDataRepository;
 import pt.isep.sem4pi.coreflightdsl.FlightPlanImportResult;
 import pt.isep.sem4pi.coreflightdsl.FlightPlanImportService;
@@ -80,32 +80,32 @@ public class ValidateFlightPlanService {
 
     public FlightPlanValidationReport validate(final String flightDesignator, final String pilotEmail) {
         final String designator = requireNonBlank(flightDesignator, "flight designator");
-        final String normalizedPilotEmail = requireNonBlank(pilotEmail, "pilot email");
+        final String normalizedPilotEmail = normalizeEmail(requireNonBlank(pilotEmail, "pilot email"));
 
         final FlightPlan plan = flightPlanRepository.findRegisteredByFlightDesignator(designator)
                 .orElseThrow(() -> new IllegalArgumentException("registered flight plan not found"));
 
         final List<ValidationIssue> issues = new ArrayList<>();
-        Optional<String> weatherSnapshotId = Optional.empty();
+        Optional<WeatherSnapshot> weatherSnapshot = Optional.empty();
 
         final FlightRoute route = flightRouteRepository.findByRouteName(plan.routeName())
                 .orElse(null);
         if (route == null) {
             issues.add(ValidationIssue.of("DATA_MISSING", "Flight route not found: " + plan.routeName(), "DATA_MISSING"));
-            return failureReport(designator, issues, weatherSnapshotId);
+            return failureReport(designator, issues, weatherSnapshot);
         }
 
         final Pilot actor = resolvePilot(normalizedPilotEmail, issues);
         if (actor == null) {
-            return failureReport(designator, issues, weatherSnapshotId);
+            return failureReport(designator, issues, weatherSnapshot);
         }
         if (!hasOwnership(plan, route, actor, issues)) {
-            return failureReport(designator, issues, weatherSnapshotId);
+            return failureReport(designator, issues, weatherSnapshot);
         }
 
         runDslGate(plan, issues);
         if (!issues.isEmpty()) {
-            return failureReport(designator, issues, weatherSnapshotId);
+            return failureReport(designator, issues, weatherSnapshot);
         }
 
         final FleetAircraft aircraft = fleetAircraftRepository
@@ -116,7 +116,7 @@ public class ValidateFlightPlanService {
                     "DATA_MISSING",
                     "Aircraft not found in route company fleet: " + plan.aircraftRegistration(),
                     "DATA_MISSING"));
-            return failureReport(designator, issues, weatherSnapshotId);
+            return failureReport(designator, issues, weatherSnapshot);
         }
 
         final AircraftModel model = aircraftModelRepository
@@ -128,14 +128,14 @@ public class ValidateFlightPlanService {
                     "DATA_MISSING",
                     "Aircraft model not found: " + aircraft.modelName(),
                     "DATA_MISSING"));
-            return failureReport(designator, issues, weatherSnapshotId);
+            return failureReport(designator, issues, weatherSnapshot);
         }
 
         runAircraftConsistencyGate(plan, actor, aircraft, model, issues);
         runFuelAndAltitudeGate(plan, route, model, issues);
-        weatherSnapshotId = runWeatherGate(plan, route, issues);
+        weatherSnapshot = runWeatherGate(plan, route, issues);
         if (!issues.isEmpty()) {
-            return failureReport(designator, issues, weatherSnapshotId);
+            return failureReport(designator, issues, weatherSnapshot);
         }
 
         final PhysicsValidationResult physicsResult = runPhysicsGate(plan, route);
@@ -143,16 +143,20 @@ public class ValidateFlightPlanService {
         if (!physicsResult.ok()) {
             final FlightPlan tested = plan.withStatus(plan.status(), PlanTestStatus.TESTED);
             flightPlanRepository.saveRegistered(tested);
-            return failureReport(designator, issues, weatherSnapshotId);
+            return failureReport(designator, issues, weatherSnapshot);
         }
 
-        final FlightPlan validated = plan.withStatus(PlanStatus.VALIDATED, PlanTestStatus.TESTED);
+        FlightPlan validated = plan.withStatus(PlanStatus.VALIDATED, PlanTestStatus.TESTED);
+        final long weatherDataId = weatherSnapshot.orElseThrow().weatherDataId();
+        if (!validated.weatherDataIds().contains(weatherDataId)) {
+            validated = validated.associateWeatherDataId(weatherDataId);
+        }
         final FlightPlan saved = flightPlanRepository.saveRegistered(validated);
         return new FlightPlanValidationReport(
                 true,
                 designator,
                 Instant.now(),
-                weatherSnapshotId,
+                weatherSnapshot.map(WeatherSnapshot::label),
                 List.of(),
                 Optional.of(saved));
     }
@@ -296,10 +300,21 @@ public class ValidateFlightPlanService {
                     "SAFETY_ALTITUDE",
                     "Aircraft model service ceiling is not configured.",
                     "SAFETY_ALTITUDE"));
+            return;
+        }
+
+        if (FlightPlanSimulatorJsonWriter.MAX_PROFILE_ALTITUDE_METERS > model.serviceCeiling()) {
+            issues.add(ValidationIssue.of(
+                    "SAFETY_ALTITUDE",
+                    "Planned simulator profile altitude ("
+                            + FlightPlanSimulatorJsonWriter.MAX_PROFILE_ALTITUDE_METERS
+                            + " m) exceeds aircraft service ceiling ("
+                            + model.serviceCeiling() + " m).",
+                    "SAFETY_ALTITUDE"));
         }
     }
 
-    private Optional<String> runWeatherGate(
+    private Optional<WeatherSnapshot> runWeatherGate(
             final FlightPlan plan,
             final FlightRoute route,
             final List<ValidationIssue> issues) {
@@ -314,8 +329,8 @@ public class ValidateFlightPlanService {
 
         final LocalDate day = plan.departureDateTime().toLocalDate();
         final String areaCode = arrivalAirport.get().airControlAreaId();
-        final List<WeatherData> rows = new ArrayList<>();
-        for (final WeatherData row : weatherDataRepository.findByAreaCodeAndDay(areaCode, day)) {
+        final List<WeatherDataEntry> rows = new ArrayList<>();
+        for (final WeatherDataEntry row : weatherDataRepository.findEntriesByAreaCodeAndDay(areaCode, day)) {
             rows.add(row);
         }
         if (rows.isEmpty()) {
@@ -326,8 +341,21 @@ public class ValidateFlightPlanService {
             return Optional.empty();
         }
 
-        final WeatherData snapshot = rows.getFirst();
-        return snapshot.dataSourceId().or(() -> Optional.of(snapshot.date().toString()));
+        final WeatherDataEntry entry = rows.getFirst();
+        if (plan.status() == PlanStatus.VALIDATED
+                && !plan.weatherDataIds().isEmpty()
+                && !plan.weatherDataIds().contains(entry.id())) {
+            issues.add(ValidationIssue.of(
+                    "WEATHER_STALE",
+                    "Weather context changed since the plan was validated; re-test required.",
+                    "WEATHER_STALE"));
+            return Optional.empty();
+        }
+
+        final String label = entry.weatherData().dataSourceId()
+                .or(() -> Optional.of(entry.weatherData().date().toString()))
+                .orElse(String.valueOf(entry.id()));
+        return Optional.of(new WeatherSnapshot(entry.id(), label));
     }
 
     private PhysicsValidationResult runPhysicsGate(final FlightPlan plan, final FlightRoute route) {
@@ -361,14 +389,17 @@ public class ValidateFlightPlanService {
     private static FlightPlanValidationReport failureReport(
             final String designator,
             final List<ValidationIssue> issues,
-            final Optional<String> weatherSnapshotId) {
+            final Optional<WeatherSnapshot> weatherSnapshot) {
         return new FlightPlanValidationReport(
                 false,
                 designator,
                 Instant.now(),
-                weatherSnapshotId,
+                weatherSnapshot.map(WeatherSnapshot::label),
                 List.copyOf(issues),
                 Optional.empty());
+    }
+
+    private record WeatherSnapshot(long weatherDataId, String label) {
     }
 
     private static String requireNonBlank(final String value, final String field) {
@@ -376,6 +407,16 @@ public class ValidateFlightPlanService {
             throw new IllegalArgumentException(field + " must not be blank");
         }
         return value.trim();
+    }
+
+    /** Accepts plain emails and legacy {@code UserEmail[address=...]} session values. */
+    static String normalizeEmail(final String email) {
+        final String trimmed = email.trim();
+        final String prefix = "UserEmail[address=";
+        if (trimmed.startsWith(prefix) && trimmed.endsWith("]")) {
+            return trimmed.substring(prefix.length(), trimmed.length() - 1);
+        }
+        return trimmed;
     }
 
     private static void deleteQuietly(final Path dir) {

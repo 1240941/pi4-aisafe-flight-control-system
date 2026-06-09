@@ -17,6 +17,9 @@ import java.time.format.DateTimeFormatter;
  */
 public final class FlightPlanSimulatorJsonWriter {
 
+    /** Max climb altitude in {@link #TEMPLATE_RESOURCE} (metres); used for AC4 service-ceiling gate. */
+    public static final int MAX_PROFILE_ALTITUDE_METERS = 12_000;
+
     private static final String TEMPLATE_RESOURCE = "flightplanvalidation/simulator_plan_template.json";
     private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
 

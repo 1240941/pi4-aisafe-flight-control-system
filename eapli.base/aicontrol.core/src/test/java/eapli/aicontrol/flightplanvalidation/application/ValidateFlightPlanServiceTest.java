@@ -32,6 +32,7 @@ import eapli.aicontrol.usermanagement.domain.UserEmail;
 import eapli.aicontrol.usermanagement.domain.UserStatus;
 import eapli.aicontrol.usermanagement.repositories.DomainUserRepository;
 import eapli.aicontrol.weatherdatamanagement.domain.WeatherData;
+import eapli.aicontrol.weatherdatamanagement.domain.WeatherDataEntry;
 import eapli.aicontrol.weatherdatamanagement.repositories.WeatherDataRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -88,6 +89,12 @@ class ValidateFlightPlanServiceTest {
         physicsAdapter = mock(CPhysicsValidationAdapter.class);
         service = new ValidateFlightPlanService(
                 planRepo, routeRepo, fleetRepo, modelRepo, airportRepo, areaRepo, weatherRepo, userRepo, physicsAdapter);
+    }
+
+    @Test
+    void normalizesLegacyUserEmailSessionValue() {
+        assertEquals("pilot@alsafe.com",
+                ValidateFlightPlanService.normalizeEmail("UserEmail[address=pilot@alsafe.com]"));
     }
 
     @Test
@@ -191,6 +198,44 @@ class ValidateFlightPlanServiceTest {
     }
 
     @Test
+    void failsWhenValidatedPlanWeatherContextIsStale(@TempDir final Path tempDir) throws Exception {
+        stubThroughDslGate(tempDir);
+        stubFleetAndModel();
+        stubAirportAndArea();
+        stubWeather(LocalDate.of(2026, 6, 15));
+
+        when(planRepo.findRegisteredByFlightDesignator(DESIGNATOR)).thenReturn(Optional.of(
+                new FlightPlan(
+                        DESIGNATOR, ROUTE, AIRCRAFT,
+                        LocalDateTime.of(2026, 6, 15, 10, 30),
+                        4200.0, PILOT, PlanStatus.VALIDATED, PlanTestStatus.TESTED, List.of(99L))));
+
+        final FlightPlanValidationReport report = service.validate(DESIGNATOR, PILOT);
+
+        assertFalse(report.ok());
+        assertTrue(report.issues().stream().anyMatch(i -> "WEATHER_STALE".equals(i.code())));
+    }
+
+    @Test
+    void failsWhenProfileAltitudeExceedsServiceCeiling(@TempDir final Path tempDir) throws Exception {
+        stubThroughDslGate(tempDir);
+        when(fleetRepo.findByRegistrationAndCompany(AIRCRAFT, COMPANY)).thenReturn(Optional.of(
+                new FleetAircraft(AIRCRAFT, COMPANY, "737-800", "Boeing", 189,
+                        LocalDate.of(2015, 1, 1), OperationalStatus.ACTIVE,
+                        "PT", "CFM56-7B", "CFM International", 189, 0, 0)));
+        when(modelRepo.findByNameAndManufacturer("737-800", "Boeing")).thenReturn(Optional.of(
+                new AircraftModel("737-800", "Boeing", AircraftType.PASSENGER,
+                        189, 20_000, 5_000, 40_000, 79_000, 66_000,
+                        0.35, 0.02, 125, 8_000, 830, List.of())));
+        stubAirportAndArea();
+
+        final FlightPlanValidationReport report = service.validate(DESIGNATOR, PILOT);
+
+        assertFalse(report.ok());
+        assertTrue(report.issues().stream().anyMatch(i -> "SAFETY_ALTITUDE".equals(i.code())));
+    }
+
+    @Test
     void failsWhenWeatherDataMissing(@TempDir final Path tempDir) throws Exception {
         final Path dslFile = tempDir.resolve("plan.flight");
         Files.writeString(dslFile, minimalValidPlan());
@@ -200,7 +245,7 @@ class ValidateFlightPlanServiceTest {
         stubImportedPlan(dslFile);
         stubFleetAndModel();
         stubAirportAndArea();
-        when(weatherRepo.findByAreaCodeAndDay(AREA, LocalDate.of(2026, 6, 15))).thenReturn(List.of());
+        when(weatherRepo.findEntriesByAreaCodeAndDay(AREA, LocalDate.of(2026, 6, 15))).thenReturn(List.of());
 
         final FlightPlanValidationReport report = service.validate(DESIGNATOR, PILOT);
 
@@ -384,6 +429,7 @@ class ValidateFlightPlanServiceTest {
         assertTrue(report.updatedPlan().isPresent());
         assertEquals(PlanStatus.VALIDATED, report.updatedPlan().orElseThrow().status());
         assertEquals(PlanTestStatus.TESTED, report.updatedPlan().orElseThrow().testStatus());
+        assertEquals(List.of(42L), report.updatedPlan().orElseThrow().weatherDataIds());
         verify(physicsAdapter).testFlight(any(PhysicsValidationInput.class));
     }
 
@@ -427,10 +473,11 @@ class ValidateFlightPlanServiceTest {
     }
 
     private void stubWeather(final LocalDate day) {
-        when(weatherRepo.findByAreaCodeAndDay(AREA, day)).thenReturn(List.of(
-                new WeatherData(
-                        LocalDateTime.of(2026, 6, 15, 9, 0),
-                        180, 10, AREA, "wx@alsafe.com", "wx-bootstrap")));
+        final WeatherData data = new WeatherData(
+                LocalDateTime.of(2026, 6, 15, 9, 0),
+                180, 10, AREA, "wx@alsafe.com", "wx-bootstrap");
+        when(weatherRepo.findEntriesByAreaCodeAndDay(AREA, day)).thenReturn(List.of(
+                new WeatherDataEntry(42L, data)));
     }
 
     private void stubThroughDslGate(final Path tempDir) throws Exception {

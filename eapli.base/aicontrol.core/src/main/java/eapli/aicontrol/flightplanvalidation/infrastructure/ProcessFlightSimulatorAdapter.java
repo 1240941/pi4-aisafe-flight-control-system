@@ -9,7 +9,9 @@ import eapli.aicontrol.flightplanvalidation.ports.PhysicsValidationResult;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -49,10 +51,10 @@ public final class ProcessFlightSimulatorAdapter implements CPhysicsValidationAd
         }
 
         try {
-            final ProcessBuilder builder = new ProcessBuilder(
-                    executable.trim(),
-                    input.flightPlanJson().toAbsolutePath().toString());
-            builder.directory(input.workingDirectory().toFile());
+            final ProcessBuilder builder = new ProcessBuilder(buildSimulatorCommand(executable, input));
+            if (!runsViaWsl()) {
+                builder.directory(input.workingDirectory().toFile());
+            }
             builder.redirectErrorStream(true);
 
             final Process process = builder.start();
@@ -91,5 +93,43 @@ public final class ProcessFlightSimulatorAdapter implements CPhysicsValidationAd
                             "Flight simulator execution was interrupted.",
                             "PHYSICS_FEASIBILITY")));
         }
+    }
+
+    private static List<String> buildSimulatorCommand(final String executable, final PhysicsValidationInput input) {
+        final Path workDir = input.workingDirectory().toAbsolutePath().normalize();
+        final Path json = input.flightPlanJson().toAbsolutePath().normalize();
+        final String simulator = executable.trim();
+
+        if (runsViaWsl()) {
+            final String wslWorkDir = toWslPath(workDir);
+            final String wslJson = toWslPath(json);
+            final String wslSimulator = simulator.startsWith("/mnt/")
+                    ? simulator
+                    : toWslPath(Path.of(simulator));
+            final String shellCommand = "cd " + shellQuote(wslWorkDir)
+                    + " && " + shellQuote(wslSimulator) + " " + shellQuote(wslJson);
+            return List.of("wsl", "bash", "-lc", shellCommand);
+        }
+
+        final List<String> command = new ArrayList<>();
+        command.add(simulator);
+        command.add(json.toString());
+        return command;
+    }
+
+    private static boolean runsViaWsl() {
+        return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
+    }
+
+    private static String toWslPath(final Path path) {
+        final String normalized = path.toAbsolutePath().normalize().toString().replace('\\', '/');
+        if (normalized.length() >= 2 && normalized.charAt(1) == ':') {
+            return "/mnt/" + Character.toLowerCase(normalized.charAt(0)) + normalized.substring(2);
+        }
+        return normalized;
+    }
+
+    private static String shellQuote(final String value) {
+        return "'" + value.replace("'", "'\\''") + "'";
     }
 }
