@@ -3,9 +3,9 @@ skinparam style strictuml
 skinparam linetype ortho
 hide empty members
 
-title US085 - Test/validate flight plan (InMemory dev/test, JPA deploy)
+title US085 - Test/validate flight plan (implemented)
 
-package "eapli.aicontrol.app.company.console.presentation.flightplan" {
+package "eapli.aicontrol.app.backoffice.console.presentation.flightplan" {
     class ValidateFlightPlanUI <<ui>> {
         + doShow()
     }
@@ -15,25 +15,31 @@ package "eapli.aicontrol.flightplanvalidation.application" {
     class ValidateFlightPlanController <<controller>> {
         - authz: AuthorizationService
         - service: ValidateFlightPlanService
-        + validateFlightPlan(flightId): FlightPlanValidationReport
+        + validateFlightPlan(flightDesignator): FlightPlanValidationReport
     }
 
     class ValidateFlightPlanService <<service>> {
         - flightPlanRepository: FlightPlanRepository
-        - pilotRepository: PilotRepository
-        - weatherRepository: WeatherDataRepository
-        - airportRepository: AirportRepository
-        - areaRepository: AirControlAreaRepository
+        - flightRouteRepository: FlightRouteRepository
+        - fleetAircraftRepository: FleetAircraftRepository
         - aircraftModelRepository: AircraftModelRepository
-        - dslImportService: FlightPlanImportService
+        - airportRepository: AirportRepository
+        - airControlAreaRepository: AirControlAreaRepository
+        - weatherDataRepository: WeatherDataRepository
+        - domainUserRepository: DomainUserRepository
         - physicsAdapter: CPhysicsValidationAdapter
-        + validate(flightId, pilotEmail): FlightPlanValidationReport
+        + validate(flightDesignator, pilotEmail): FlightPlanValidationReport
     }
+}
 
+package "eapli.aicontrol.flightplanvalidation.domain" {
     class FlightPlanValidationReport <<Read Model>> {
         + ok: boolean
+        + flightDesignator: String
         + executedAt: Instant
-        + weatherSnapshotId: String
+        + weatherSnapshotId: Optional
+        + issues: List
+        + updatedPlan: Optional
     }
 
     class ValidationIssue <<Value Object>> {
@@ -50,9 +56,9 @@ package "eapli.framework.infrastructure.authz.application" {
     }
 }
 
-package "pt.isep.sem4pi.coreflightdsl (LPROG module)" {
-    class FlightPlanImportService <<external service>> {
-        + importFromString(text, sourceName): FlightPlanImportResult
+package "pt.isep.sem4pi.coreflightdsl (LPROG)" {
+    class FlightPlanImportService <<external>> {
+        + importFromPath(path, knownIds): FlightPlanImportResult
     }
 
     class FlightPlanImportResult <<Read Model>> {
@@ -68,162 +74,145 @@ package "eapli.aicontrol.flightplanvalidation.ports" {
         + testFlight(input): PhysicsValidationResult
     }
 
+    class PhysicsValidationInput <<dto>> {
+        + workingDirectory: Path
+        + flightPlanJson: Path
+    }
+
     class PhysicsValidationResult <<Read Model>> {
         + ok: boolean
+        + issues: List
+    }
+}
+
+package "eapli.aicontrol.flightplanvalidation.infrastructure" {
+    class ProcessFlightSimulatorAdapter <<adapter>> {
+        - settings: AppSettings
+        + testFlight(input): PhysicsValidationResult
+    }
+
+    class SimulationReportParser <<utility>> {
+        + parse(reportPath): PhysicsValidationResult
+    }
+
+    class FlightPlanSimulatorJsonWriter <<utility>> {
+        + write(plan, route, workDir): Path
     }
 }
 
 package "eapli.aicontrol.flightplanmanagement.domain" {
     class FlightPlan <<Aggregate Root>> {
+        + withStatus(status, testStatus): FlightPlan
+    }
+
+    class ImportedFlightPlan <<Entity>> {
+        + sourcePath: Optional
     }
 
     enum PlanStatus <<enum>> {
         DRAFT
         VALIDATED
     }
+
+    enum PlanTestStatus <<enum>> {
+        NOT_TESTED
+        TESTED
+    }
 }
 
 package "eapli.aicontrol.flightplanmanagement.repositories" {
     interface FlightPlanRepository <<repository>> {
-        + findByFlightId(flightId: String): Optional
-        + save(flightPlan: FlightPlan): FlightPlan
+        + findRegisteredByFlightDesignator(designator): Optional
+        + findByFlightId(flightId): Optional
+        + knownFlightIds(): Set
+        + saveRegistered(plan): FlightPlan
+    }
+}
+
+package "eapli.aicontrol.flightroutemanagement.repositories" {
+    interface FlightRouteRepository <<repository>> {
+        + findByRouteName(routeName): Optional
+    }
+}
+
+package "eapli.aicontrol.fleetmanagement.repositories" {
+    interface FleetAircraftRepository <<repository>> {
+        + findByRegistrationAndCompany(reg, company): Optional
     }
 }
 
 package "eapli.aicontrol.usermanagement.repositories" {
-    interface PilotRepository <<repository>> {
-        + findByEmail(email: String): Optional
+    interface DomainUserRepository <<repository>> {
+        + findPilotByEmail(email): Optional
     }
 }
 
 package "eapli.aicontrol.aircraftmodelmanagement.repositories" {
     interface AircraftModelRepository <<repository>> {
-        + findByNameAndManufacturer(name: String, manufacturerName: String): Optional
+        + findByNameAndManufacturer(name, mfr): Optional
+        + ofIdentity(name): Optional
     }
 }
 
 package "eapli.aicontrol.airportmanagement.repositories" {
     interface AirportRepository <<repository>> {
-        + findByIataCode(iataCode: String): Optional
+        + findAll(): Iterable
     }
 }
 
 package "eapli.aicontrol.aircontrolareamanagement.repositories" {
     interface AirControlAreaRepository <<repository>> {
-        + findByAreaCode(areaCode: String): Optional
+        + findByAreaCode(areaCode): Optional
     }
 }
 
 package "eapli.aicontrol.weatherdatamanagement.repositories" {
     interface WeatherDataRepository <<repository>> {
-        + findLatestForArea(areaCode: String): Optional
+        + findByAreaCodeAndDay(areaCode, day): Iterable
     }
 }
 
-package "eapli.aicontrol.infrastructure.persistence" {
-    class PersistenceContext
-    interface RepositoryFactory
+package "eapli.aicontrol.infrastructure.application" {
+    class AppSettings {
+        + isSimulatorEnabled(): boolean
+        + getSimulatorExecutable(): String
+        + getSimulatorTimeoutSeconds(): Integer
+    }
 }
 
-package "eapli.aicontrol.persistence.impl.inmemory" {
-    class InMemoryRepositoryFactory
-    class InMemoryFlightPlanRepository
-    class InMemoryPilotRepository
-    class InMemoryWeatherDataRepository
-    class InMemoryAirportRepository
-    class InMemoryAirControlAreaRepository
-    class InMemoryAircraftModelRepository
-}
-
-package "eapli.aicontrol.persistence.impl.jpa" {
-    class JpaRepositoryFactory
-    class JpaFlightPlanRepository
-    class JpaPilotRepository
-    class JpaWeatherDataRepository
-    class JpaAirportRepository
-    class JpaAirControlAreaRepository
-    class JpaAircraftModelRepository
-    class "META-INF/persistence.xml" as PersistenceXml
-    class PostgreSQL <<database>>
-}
-
-package "eapli.aicontrol.persistence.impl.jpa.dto" {
-    class RegisteredFlightPlanDTO
-    class PilotDTO
-    class WeatherDataDTO
-    class AirportDTO
-    class AirControlAreaDTO
-    class AircraftModelDTO
-}
-
-package "eapli.aicontrol.persistence.impl.jpa.mapper" {
-    class RegisteredFlightPlanMapper
-    class PilotMapper
-    class WeatherDataMapper
-    class AirportMapper
-    class AirControlAreaMapper
-    class AircraftModelMapper
-}
 
 ValidateFlightPlanUI .> ValidateFlightPlanController
 
 ValidateFlightPlanController --> AuthorizationService : enforces PILOT >
-ValidateFlightPlanController --> ValidateFlightPlanService : delegates to >
-ValidateFlightPlanService --> FlightPlanRepository : loads/saves plan >
-ValidateFlightPlanService --> PilotRepository : checks ownership scope >
-ValidateFlightPlanService --> AircraftModelRepository : reads performance data >
-ValidateFlightPlanService --> AirportRepository : resolves destination >
-ValidateFlightPlanService --> AirControlAreaRepository : reads min fuel >
-ValidateFlightPlanService --> WeatherDataRepository : reads weather snapshot >
-ValidateFlightPlanService --> FlightPlanImportService : lexical/syntax/semantic >
-ValidateFlightPlanService --> CPhysicsValidationAdapter : drag/lift + feasibility >
+ValidateFlightPlanController --> ValidateFlightPlanService : delegates >
+ValidateFlightPlanController ..> ProcessFlightSimulatorAdapter : wires default adapter >
+
+ValidateFlightPlanService --> FlightPlanRepository : registered + imported DSL >
+ValidateFlightPlanService --> FlightRouteRepository : route >
+ValidateFlightPlanService --> DomainUserRepository : pilot actor >
+ValidateFlightPlanService --> FleetAircraftRepository : fleet aircraft >
+ValidateFlightPlanService --> AircraftModelRepository : model data >
+ValidateFlightPlanService --> AirportRepository : arrival airport >
+ValidateFlightPlanService --> AirControlAreaRepository : min fuel >
+ValidateFlightPlanService --> WeatherDataRepository : weather snapshot >
+ValidateFlightPlanService ..> FlightPlanImportService : importFromPath (DSL) >
+ValidateFlightPlanService ..> FlightPlanSimulatorJsonWriter : build JSON >
+ValidateFlightPlanService --> CPhysicsValidationAdapter : physics gate >
 ValidateFlightPlanService ..> FlightPlanValidationReport : returns >
 
-PersistenceContext --> RepositoryFactory
-RepositoryFactory <|.. InMemoryRepositoryFactory
-RepositoryFactory <|.. JpaRepositoryFactory
+CPhysicsValidationAdapter <|.. ProcessFlightSimulatorAdapter
+ProcessFlightSimulatorAdapter --> AppSettings : reads simulator config >
+ProcessFlightSimulatorAdapter ..> SimulationReportParser : parse report >
 
-InMemoryRepositoryFactory --> InMemoryFlightPlanRepository
-InMemoryRepositoryFactory --> InMemoryPilotRepository
-InMemoryRepositoryFactory --> InMemoryWeatherDataRepository
-InMemoryRepositoryFactory --> InMemoryAirportRepository
-InMemoryRepositoryFactory --> InMemoryAirControlAreaRepository
-InMemoryRepositoryFactory --> InMemoryAircraftModelRepository
-
-JpaRepositoryFactory --> JpaFlightPlanRepository
-JpaRepositoryFactory --> JpaPilotRepository
-JpaRepositoryFactory --> JpaWeatherDataRepository
-JpaRepositoryFactory --> JpaAirportRepository
-JpaRepositoryFactory --> JpaAirControlAreaRepository
-JpaRepositoryFactory --> JpaAircraftModelRepository
-
-InMemoryFlightPlanRepository ..|> FlightPlanRepository
-JpaFlightPlanRepository ..|> FlightPlanRepository
-InMemoryPilotRepository ..|> PilotRepository
-JpaPilotRepository ..|> PilotRepository
-InMemoryWeatherDataRepository ..|> WeatherDataRepository
-JpaWeatherDataRepository ..|> WeatherDataRepository
-InMemoryAirportRepository ..|> AirportRepository
-JpaAirportRepository ..|> AirportRepository
-InMemoryAirControlAreaRepository ..|> AirControlAreaRepository
-JpaAirControlAreaRepository ..|> AirControlAreaRepository
-InMemoryAircraftModelRepository ..|> AircraftModelRepository
-JpaAircraftModelRepository ..|> AircraftModelRepository
-
-JpaFlightPlanRepository --> RegisteredFlightPlanMapper
-RegisteredFlightPlanMapper --> RegisteredFlightPlanDTO
-RegisteredFlightPlanMapper --> FlightPlan
-JpaWeatherDataRepository --> WeatherDataMapper
-WeatherDataMapper --> WeatherDataDTO
-JpaPilotRepository --> PilotMapper
-JpaAirportRepository --> AirportMapper
-JpaAirControlAreaRepository --> AirControlAreaMapper
-JpaAircraftModelRepository --> AircraftModelMapper
-JpaRepositoryFactory ..> PersistenceXml
-PersistenceXml ..> PostgreSQL
+note right of ProcessFlightSimulatorAdapter
+  ProcessBuilder spawns
+  SCOMP simulator binary;
+  reads simulation_report.txt
+end note
 
 FlightPlanValidationReport *-- "0..*" ValidationIssue
-FlightPlanValidationReport *-- "0..*" ImportIssue : maps DSL failures >
-FlightPlan --> PlanStatus : has >
+FlightPlan --> PlanStatus
+FlightPlan --> PlanTestStatus
+FlightPlanRepository ..> ImportedFlightPlan : findByFlightId >
 
 @enduml

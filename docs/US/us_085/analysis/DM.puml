@@ -9,68 +9,83 @@ package "Identity / Access" {
     class Pilot <<Entity>> {
         + email: String
         + companyName: String
+        + certifiedAircraftModelIds: List
     }
 }
 
 package "Flight Plan Context" {
     class FlightPlan <<Aggregate Root>> {
-        + id: String
+        + flightDesignator: String
+        + routeName: String
+        + aircraftRegistration: String
+        + departureDateTime: LocalDateTime
+        + fuelLoad: double
+        + pilotEmail: String
         + status: PlanStatus
-        + assignedPilotEmail: String
-        + companyName: String
+        + testStatus: PlanTestStatus
+    }
+
+    class ImportedFlightPlan <<Entity>> {
+        + flightId: String
+        + sourcePath: String
     }
 
     enum PlanStatus {
         DRAFT
         VALIDATED
-        ' other statuses to confirm in implementation
     }
 
-    class FlightRoute <<Value Object>>
-    class Leg <<Value Object>>
-    class Segment <<Value Object>>
+    enum PlanTestStatus {
+        NOT_TESTED
+        TESTED
+    }
 
-    FlightPlan *-- "1" FlightRoute
-    FlightRoute *-- "1..*" Leg
-    Leg *-- "1..*" Segment
+    class FlightRoute <<Value Object>> {
+        + routeName: String
+        + companyName: String
+        + departureIata: String
+        + arrivalIata: String
+    }
 }
 
 package "Aircraft Model Context" {
     class AircraftModel <<Aggregate Root>> {
         + name: String
-        + manufacturer: String
+        + maxFuelCapacity: double
+        + serviceCeiling: double
     }
-    class MaxFuelCapacity <<Value Object>>
-    class ServiceCeiling <<Value Object>>
-    class OperatingEmptyWeight <<Value Object>>
-    class LiftCoefficient <<Value Object>>
-    class DragCoefficient <<Value Object>>
 
-    AircraftModel *-- MaxFuelCapacity
-    AircraftModel *-- ServiceCeiling
-    AircraftModel *-- OperatingEmptyWeight
-    AircraftModel *-- LiftCoefficient
-    AircraftModel *-- DragCoefficient
+    class FleetAircraft <<Entity>> {
+        + registration: String
+        + modelName: String
+    }
 }
 
 package "Airspace / Weather Context" {
     class AirControlArea <<Aggregate Root>> {
         + areaCode: String
-    }
-    class MinFuelAtArrival <<Value Object>>
-    class WeatherSnapshot <<Entity>> {
-        + snapshotId: String
-        + observedAt: Instant
+        + minFuelAtArrival: double
     }
 
-    AirControlArea *-- MinFuelAtArrival
+    class Airport <<Entity>> {
+        + iataCode: String
+        + airControlAreaId: String
+    }
+
+    class WeatherData <<Entity>> {
+        + areaCode: String
+        + date: LocalDate
+        + dataSourceId: Optional
+    }
 }
 
 package "US085 Validation Process" <<Application>> {
     class FlightPlanValidationReport <<Read Model>> {
         + ok: boolean
+        + flightDesignator: String
         + executedAt: Instant
-        + weatherSnapshotId: String
+        + weatherSnapshotId: Optional
+        + updatedPlan: Optional
     }
 
     class ValidationIssue <<Value Object>> {
@@ -79,23 +94,26 @@ package "US085 Validation Process" <<Application>> {
         + scope: String
     }
 
-    class PhysicsTestAdapter <<Technical Adapter>> {
-        + runTest(input): PhysicsResult
+    interface CPhysicsValidationAdapter <<Port>> {
+        + testFlight(input): PhysicsValidationResult
     }
 
-    class CoreFlightDslValidator <<Technical Adapter>> {
-        + validate(planDsl): DslValidationResult
+    class FlightPlanImportService <<External>> {
+        + importFromPath(path, knownIds): FlightPlanImportResult
     }
 
     FlightPlanValidationReport *-- "0..*" ValidationIssue
 }
 
-FlightPlan ..> AircraftModel : uses characteristics (AC7)
-FlightPlan ..> AirControlArea : destination constraints (AC4)
-FlightPlan ..> WeatherSnapshot : weather context (AC5)
-FlightPlanValidationReport ..> FlightPlan : result for plan
-PhysicsTestAdapter ..> AircraftModel : drag/lift + constraints (AC3)
-CoreFlightDslValidator ..> FlightPlan : lexical/syntactic/semantic checks (AC2)
 Pilot ..> FlightPlan : assigned OR same company (AC7)
+FlightPlan ..> FlightRoute : routeName
+FlightPlan ..> ImportedFlightPlan : same flightId
+FlightPlan ..> FleetAircraft : aircraftRegistration
+FleetAircraft ..> AircraftModel
+FlightPlan ..> AirControlArea : destination min fuel via Airport (AC4)
+FlightPlan ..> WeatherData : weather on departure day (AC5)
+FlightPlanValidationReport ..> FlightPlan : updatedPlan on success
+CPhysicsValidationAdapter ..> AircraftModel : physics via SCOMP JSON (AC3)
+FlightPlanImportService ..> ImportedFlightPlan : re-validates source file (AC2)
 
 @enduml
