@@ -29,6 +29,7 @@ public class ValidateFlightPlanUI extends AbstractUI {
             System.out.println("Not authorized (PILOT role required).");
         } catch (final IllegalArgumentException ex) {
             System.out.println("Error: " + ex.getMessage());
+            System.out.println("Tip: use Flight Plans > List flight plans to see available designators.");
         }
         return false;
     }

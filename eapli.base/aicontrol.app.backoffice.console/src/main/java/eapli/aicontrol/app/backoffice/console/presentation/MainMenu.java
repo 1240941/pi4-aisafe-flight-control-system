@@ -18,6 +18,7 @@ import eapli.aicontrol.app.backoffice.console.presentation.flightplan.AddWeather
 import eapli.aicontrol.app.backoffice.console.presentation.flightplan.RegisterFlightPlanUI;
 import eapli.aicontrol.app.backoffice.console.presentation.flightplan.ValidateFlightPlanUI;
 import eapli.aicontrol.app.backoffice.console.presentation.flightplan.ImportFlightPlanUI;
+import eapli.aicontrol.app.backoffice.console.presentation.flightplan.ListRegisteredFlightPlansUI;
 import eapli.aicontrol.app.backoffice.console.presentation.flightroutemanagement.CreateFlightRouteUI;
 import eapli.aicontrol.app.backoffice.console.presentation.flightroutemanagement.DeactivateFlightRouteUI;
 import eapli.aicontrol.app.backoffice.console.presentation.fleet.AddFleetAircraftUI;
@@ -181,9 +182,10 @@ public class MainMenu extends AbstractUI {
         final Menu menu = new Menu("Flight Plans >");
         menu.addItem(1, "Import flight plan from file", new ImportFlightPlanUI()::show);
         menu.addItem(2, "Register flight plan", new RegisterFlightPlanUI()::show);
-        menu.addItem(3, "Validate flight plan", new ValidateFlightPlanUI()::show);
-        menu.addItem(4, "Add weather to my flight plan", new AddWeatherDataToFlightPlanUI()::show);
-        menu.addItem(5, "Consult weather data", new ConsultWeatherDataUI()::show);
+        menu.addItem(3, "List flight plans", new ListRegisteredFlightPlansUI()::show);
+        menu.addItem(4, "Validate flight plan", new ValidateFlightPlanUI()::show);
+        menu.addItem(5, "Add weather to my flight plan", new AddWeatherDataToFlightPlanUI()::show);
+        menu.addItem(6, "Consult weather data", new ConsultWeatherDataUI()::show);
         menu.addItem(0, "Return", Actions.SUCCESS);
         return menu;
     }
