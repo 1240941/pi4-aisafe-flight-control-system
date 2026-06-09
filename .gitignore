@@ -9,3 +9,8 @@
 lprog-core-flight-dsl/src/main/java/*.tokens
 lprog-core-flight-dsl/src/main/java/*.interp
 lprog-core-flight-dsl/gen/
+
+# SCOMP C build artefacts (make in Sprint2/)
+SCOMP/**/*.o
+SCOMP/Sprint2/simulator
+SCOMP/Sprint2/simulation_report.txt

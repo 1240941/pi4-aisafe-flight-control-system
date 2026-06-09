@@ -78,6 +78,21 @@ public class JpaFlightPlanRepository implements FlightPlanRepository {
                         dto, weatherRefJpa.weatherIdsForDesignator(dto.flightDesignator())));
     }
 
+    @Override
+    public List<FlightPlan> findAllRegistered() {
+        return registeredJpa.findAllOrdered().stream()
+                .map(dto -> RegisteredFlightPlanMapper.toDomain(
+                        dto, weatherRefJpa.weatherIdsForDesignator(dto.flightDesignator())))
+                .toList();
+    }
+
+    @Override
+    public List<ImportedFlightPlan> findAllImported() {
+        return importedJpa.findAllOrdered().stream()
+                .map(ImportedFlightPlanMapper::toDomain)
+                .toList();
+    }
+
     void deleteImportedForTests() {
         importedJpa.clearAll();
     }
@@ -187,6 +202,13 @@ public class JpaFlightPlanRepository implements FlightPlanRepository {
             return new LinkedHashSet<>(query.getResultList());
         }
 
+        List<ImportedFlightPlanDTO> findAllOrdered() {
+            final TypedQuery<ImportedFlightPlanDTO> query = entityManager().createQuery(
+                    "SELECT p FROM ImportedFlightPlanDTO p ORDER BY p.flightId",
+                    ImportedFlightPlanDTO.class);
+            return new ArrayList<>(query.getResultList());
+        }
+
         void clearAll() {
             final var em = entityManager();
             em.getTransaction().begin();
@@ -264,6 +286,16 @@ public class JpaFlightPlanRepository implements FlightPlanRepository {
             query.setParameter("flightDesignator", flightDesignator.trim());
             query.setMaxResults(1);
             return query.getResultList().stream().findFirst();
+        }
+
+        List<RegisteredFlightPlanDTO> findAllOrdered() {
+            final TypedQuery<RegisteredFlightPlanDTO> query = entityManager().createQuery(
+                    """
+                            SELECT p FROM RegisteredFlightPlanDTO p
+                            ORDER BY p.flightDesignator
+                            """,
+                    RegisteredFlightPlanDTO.class);
+            return new ArrayList<>(query.getResultList());
         }
 
         void clearAll() {

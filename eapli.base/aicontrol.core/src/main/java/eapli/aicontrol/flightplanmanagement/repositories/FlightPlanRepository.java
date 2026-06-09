@@ -4,6 +4,7 @@ import eapli.aicontrol.flightplanmanagement.domain.FlightPlan;
 import eapli.aicontrol.flightplanmanagement.domain.ImportedFlightPlan;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -26,4 +27,8 @@ public interface FlightPlanRepository {
     boolean existsAssignedToPilotEmail(String pilotEmail);
 
     Optional<FlightPlan> findRegisteredByFlightDesignator(String flightDesignator);
+
+    List<FlightPlan> findAllRegistered();
+
+    List<ImportedFlightPlan> findAllImported();
 }

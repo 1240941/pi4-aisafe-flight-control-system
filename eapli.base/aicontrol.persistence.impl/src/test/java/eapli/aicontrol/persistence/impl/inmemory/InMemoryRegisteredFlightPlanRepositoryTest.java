@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -97,5 +98,18 @@ class InMemoryRegisteredFlightPlanRepositoryTest {
         assertTrue(repository.findRegisteredByFlightDesignator("UNKNOWN").isEmpty());
         assertTrue(repository.findRegisteredByFlightDesignator(null).isEmpty());
         assertTrue(repository.findRegisteredByFlightDesignator("  ").isEmpty());
+    }
+
+    @Test
+    void findAllRegisteredReturnsSavedPlansOrderedByDesignator() {
+        repository.saveRegistered(new FlightPlan(
+                "ZZ999", "AI101", "CS-ALS01", LocalDateTime.of(2026, 7, 1, 8, 0), 1000,
+                "pilot@alsafe.com", PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED));
+        repository.saveRegistered(new FlightPlan(
+                "AA100", "AI101", "CS-ALS01", LocalDateTime.of(2026, 7, 2, 8, 0), 1000,
+                "pilot@alsafe.com", PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED));
+
+        assertEquals(List.of("AA100", "ZZ999"),
+                repository.findAllRegistered().stream().map(FlightPlan::flightDesignator).toList());
     }
 }

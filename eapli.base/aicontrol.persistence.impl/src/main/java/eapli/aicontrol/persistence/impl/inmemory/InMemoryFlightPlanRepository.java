@@ -4,8 +4,10 @@ import eapli.aicontrol.flightplanmanagement.domain.FlightPlan;
 import eapli.aicontrol.flightplanmanagement.domain.ImportedFlightPlan;
 import eapli.aicontrol.flightplanmanagement.repositories.FlightPlanRepository;
 
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -87,6 +89,20 @@ public class InMemoryFlightPlanRepository implements FlightPlanRepository {
             return Optional.empty();
         }
         return Optional.ofNullable(registeredByDesignator.get(normalizeDesignator(flightDesignator)));
+    }
+
+    @Override
+    public List<FlightPlan> findAllRegistered() {
+        return registeredByDesignator.values().stream()
+                .sorted(Comparator.comparing(FlightPlan::flightDesignator, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+    }
+
+    @Override
+    public List<ImportedFlightPlan> findAllImported() {
+        return importedByFlightId.values().stream()
+                .sorted(Comparator.comparing(ImportedFlightPlan::flightId, String.CASE_INSENSITIVE_ORDER))
+                .toList();
     }
 
     private static String normalizeFlightId(final String flightId) {

@@ -138,5 +138,15 @@ class ImportFlightPlanServiceTest {
         public Optional<FlightPlan> findRegisteredByFlightDesignator(final String flightDesignator) {
             return Optional.empty();
         }
+
+        @Override
+        public java.util.List<FlightPlan> findAllRegistered() {
+            return java.util.List.of();
+        }
+
+        @Override
+        public java.util.List<ImportedFlightPlan> findAllImported() {
+            return java.util.List.copyOf(plans.values());
+        }
     }
 }
