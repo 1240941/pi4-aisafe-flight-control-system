@@ -1,5 +1,7 @@
 package eapli.aicontrol.pilotmanagement.application;
 
+import eapli.aicontrol.aircraftmodelmanagement.domain.AircraftModel;
+import eapli.aicontrol.aircraftmodelmanagement.repositories.AircraftModelRepository;
 import eapli.aicontrol.pilotmanagement.domain.CertifiedAircraftModelNames;
 import eapli.aicontrol.pilotmanagement.domain.Pilot;
 import eapli.aicontrol.pilotmanagement.repositories.PilotRepository;
@@ -13,9 +15,23 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 class AddPilotControllerTest {
+
+    private static AddPilotController testController(final AuthorizationService authz, final PilotRepository repo) {
+        return testController(authz, repo, null);
+    }
+
+    private static AddPilotController testController(
+            final AuthorizationService authz,
+            final PilotRepository repo,
+            final String companyName) {
+        final AircraftModelRepository aircraftRepo = mock(AircraftModelRepository.class);
+        when(aircraftRepo.ofIdentity(anyString())).thenReturn(Optional.of(mock(AircraftModel.class)));
+        return new AddPilotController(authz, repo, aircraftRepo, companyName);
+    }
 
     @Test
     void addPilotRequiresRole() {
@@ -24,7 +40,7 @@ class AddPilotControllerTest {
         final PilotRepository repo = mock(PilotRepository.class);
 
         final AddPilotController controller =
-                new AddPilotController(authz, repo);
+                testController(authz, repo);
 
         doThrow(new IllegalStateException("forbidden"))
                 .when(authz)
@@ -51,7 +67,7 @@ class AddPilotControllerTest {
         final PilotRepository repo = mock(PilotRepository.class);
 
         final AddPilotController controller =
-                new AddPilotController(authz, repo);
+                testController(authz, repo);
 
         doNothing()
                 .when(authz)
@@ -68,7 +84,7 @@ class AddPilotControllerTest {
         final PilotRepository repo = mock(PilotRepository.class);
 
         final AddPilotController controller =
-                new AddPilotController(authz, repo);
+                testController(authz, repo);
 
         doThrow(new IllegalStateException("not allowed"))
                 .when(authz)
@@ -95,7 +111,7 @@ class AddPilotControllerTest {
         final PilotRepository repo = mock(PilotRepository.class);
 
         final AddPilotController controller =
-                new AddPilotController(authz, repo, "TAP");
+                testController(authz, repo, "TAP");
 
         doNothing()
                 .when(authz)
@@ -128,7 +144,7 @@ class AddPilotControllerTest {
         final PilotRepository repo = mock(PilotRepository.class);
 
         final AddPilotController controller =
-                new AddPilotController(authz, repo, "MY_COMPANY");
+                testController(authz, repo, "MY_COMPANY");
 
         doNothing()
                 .when(authz)
@@ -160,7 +176,7 @@ class AddPilotControllerTest {
         when(authz.session()).thenReturn(Optional.empty());
 
         final AddPilotController controller =
-                new AddPilotController(authz, repo);
+                testController(authz, repo);
 
         doNothing()
                 .when(authz)
@@ -190,7 +206,7 @@ class AddPilotControllerTest {
         when(authz.session()).thenThrow(new IllegalStateException("session error"));
 
         final AddPilotController controller =
-                new AddPilotController(authz, repo);
+                testController(authz, repo);
 
         doNothing()
                 .when(authz)
@@ -219,7 +235,7 @@ class AddPilotControllerTest {
         final PilotRepository repo = mock(PilotRepository.class);
 
         final AddPilotController controller =
-                new AddPilotController(authz, repo, "COMPANY");
+                testController(authz, repo, "COMPANY");
 
         doThrow(new IllegalStateException("blocked"))
                 .when(authz)
@@ -246,7 +262,7 @@ class AddPilotControllerTest {
         final PilotRepository repo = mock(PilotRepository.class);
 
         final AddPilotController controller =
-                new AddPilotController(authz, repo, "COMPANY");
+                testController(authz, repo, "COMPANY");
 
         doNothing()
                 .when(authz)
@@ -280,7 +296,7 @@ class AddPilotControllerTest {
         final PilotRepository repo = mock(PilotRepository.class);
 
         final AddPilotController controller =
-                new AddPilotController(authz, repo, "COMPANY");
+                testController(authz, repo, "COMPANY");
 
         doNothing().when(authz)
                 .ensureAuthenticatedUserHasAnyOf(any());
@@ -307,7 +323,7 @@ class AddPilotControllerTest {
         final PilotRepository repo = mock(PilotRepository.class);
 
         final AddPilotController controller =
-                new AddPilotController(authz, repo, "COMPANY");
+                testController(authz, repo, "COMPANY");
 
         doNothing().when(authz)
                 .ensureAuthenticatedUserHasAnyOf(any());
@@ -346,7 +362,7 @@ class AddPilotControllerTest {
         final PilotRepository repo = mock(PilotRepository.class);
 
         final AddPilotController controller =
-                new AddPilotController(authz, repo, "COMPANY");
+                testController(authz, repo, "COMPANY");
 
         doNothing().when(authz)
                 .ensureAuthenticatedUserHasAnyOf(any());
@@ -375,7 +391,7 @@ class AddPilotControllerTest {
         final PilotRepository repo = mock(PilotRepository.class);
 
         final AddPilotController controller =
-                new AddPilotController(authz, repo, "COMPANY");
+                testController(authz, repo, "COMPANY");
 
         doNothing().when(authz)
                 .ensureAuthenticatedUserHasAnyOf(any());
@@ -405,7 +421,7 @@ class AddPilotControllerTest {
         final PilotRepository repo = mock(PilotRepository.class);
 
         final AddPilotController controller =
-                new AddPilotController(authz, repo, "COMPANY");
+                testController(authz, repo, "COMPANY");
 
         doNothing().when(authz)
                 .ensureAuthenticatedUserHasAnyOf(any());
@@ -436,7 +452,7 @@ class AddPilotControllerTest {
         final PilotRepository repo = mock(PilotRepository.class);
 
         final AddPilotController controller =
-                new AddPilotController(authz, repo, "GLOBAL_AIR");
+                testController(authz, repo, "GLOBAL_AIR");
 
         doNothing().when(authz)
                 .ensureAuthenticatedUserHasAnyOf(any());
@@ -466,7 +482,7 @@ class AddPilotControllerTest {
         final PilotRepository repo = mock(PilotRepository.class);
 
         final AddPilotController controller =
-                new AddPilotController(authz, repo, "COMPANY");
+                testController(authz, repo, "COMPANY");
 
         doNothing().when(authz)
                 .ensureAuthenticatedUserHasAnyOf(any());
@@ -492,7 +508,7 @@ class AddPilotControllerTest {
         final PilotRepository repo = mock(PilotRepository.class);
 
         final AddPilotController controller =
-                new AddPilotController(authz, repo, "COMPANY");
+                testController(authz, repo, "COMPANY");
 
         doNothing().when(authz)
                 .ensureAuthenticatedUserHasAnyOf(any());
@@ -526,7 +542,7 @@ class AddPilotControllerTest {
         final PilotRepository repo = mock(PilotRepository.class);
 
         final AddPilotController controller =
-                new AddPilotController(authz, repo, "COMPANY");
+                testController(authz, repo, "COMPANY");
 
         doNothing().when(authz)
                 .ensureAuthenticatedUserHasAnyOf(any());
@@ -567,7 +583,7 @@ class AddPilotControllerTest {
         final PilotRepository repo = mock(PilotRepository.class);
 
         final AddPilotController controller =
-                new AddPilotController(authz, repo, "COMPANY");
+                testController(authz, repo, "COMPANY");
 
         doNothing().when(authz)
                 .ensureAuthenticatedUserHasAnyOf(any());
@@ -599,7 +615,7 @@ class AddPilotControllerTest {
         final PilotRepository repo = mock(PilotRepository.class);
 
         final AddPilotController controller =
-                new AddPilotController(authz, repo, "COMPANY");
+                testController(authz, repo, "COMPANY");
 
         doNothing().when(authz)
                 .ensureAuthenticatedUserHasAnyOf(any());
@@ -628,7 +644,7 @@ class AddPilotControllerTest {
         final PilotRepository repo = mock(PilotRepository.class);
 
         final AddPilotController controller =
-                new AddPilotController(authz, repo, "COMPANY");
+                testController(authz, repo, "COMPANY");
 
         doNothing().when(authz)
                 .ensureAuthenticatedUserHasAnyOf(any());
@@ -669,7 +685,7 @@ class AddPilotControllerTest {
         when(authz.session()).thenReturn(Optional.empty());
 
         final AddPilotController controller =
-                new AddPilotController(authz, repo);
+                testController(authz, repo);
 
         doNothing().when(authz)
                 .ensureAuthenticatedUserHasAnyOf(any());
@@ -694,7 +710,7 @@ class AddPilotControllerTest {
         final PilotRepository repo = mock(PilotRepository.class);
 
         final AddPilotController controller =
-                new AddPilotController(authz, repo);
+                testController(authz, repo);
 
         assertNotNull(controller);
     }
@@ -705,7 +721,7 @@ class AddPilotControllerTest {
         final PilotRepository repo = mock(PilotRepository.class);
 
         final AddPilotController controller =
-                new AddPilotController(authz, repo, "STATIC_COMPANY");
+                testController(authz, repo, "STATIC_COMPANY");
 
         doNothing().when(authz)
                 .ensureAuthenticatedUserHasAnyOf(any());
@@ -728,5 +744,4 @@ class AddPilotControllerTest {
     }
 
 }
-
 

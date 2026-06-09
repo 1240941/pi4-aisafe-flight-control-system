@@ -1,5 +1,7 @@
 package eapli.aicontrol.pilotmanagement.application;
 
+import eapli.aicontrol.aircraftmodelmanagement.application.AircraftModelRepositoryProvider;
+import eapli.aicontrol.aircraftmodelmanagement.repositories.AircraftModelRepository;
 import eapli.aicontrol.pilotmanagement.domain.CertifiedAircraftModelNames;
 import eapli.aicontrol.pilotmanagement.domain.Pilot;
 import eapli.aicontrol.usermanagement.domain.*;
@@ -18,26 +20,30 @@ public class AddPilotController {
     public AddPilotController() {
         this(
                 AuthzRegistry.authorizationService(),
-                PilotRepositoryProvider.get(),
+                new AddPilotService(
+                        PilotRepositoryProvider.get(),
+                        AircraftModelRepositoryProvider.get()),
                 null
         );
     }
 
     AddPilotController(
             final AuthorizationService authz,
-            final eapli.aicontrol.pilotmanagement.repositories.PilotRepository repository
+            final AddPilotService service,
+            final String companyName
     ) {
-        this(authz, repository, null);
+        this.authz = authz;
+        this.service = service;
+        this.companyName = companyName;
     }
 
     AddPilotController(
             final AuthorizationService authz,
             final eapli.aicontrol.pilotmanagement.repositories.PilotRepository repository,
+            final AircraftModelRepository aircraftModelRepository,
             final String companyName
     ) {
-        this.authz = authz;
-        this.service = new AddPilotService(repository);
-        this.companyName = companyName;
+        this(authz, new AddPilotService(repository, aircraftModelRepository), companyName);
     }
 
     public Pilot addPilot(

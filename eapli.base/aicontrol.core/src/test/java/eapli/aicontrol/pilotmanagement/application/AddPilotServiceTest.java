@@ -1,5 +1,7 @@
 package eapli.aicontrol.pilotmanagement.application;
 
+import eapli.aicontrol.aircraftmodelmanagement.domain.AircraftModel;
+import eapli.aicontrol.aircraftmodelmanagement.repositories.AircraftModelRepository;
 import eapli.aicontrol.pilotmanagement.domain.CertifiedAircraftModelNames;
 import eapli.aicontrol.pilotmanagement.domain.Pilot;
 import eapli.aicontrol.pilotmanagement.repositories.PilotRepository;
@@ -10,20 +12,25 @@ import org.mockito.InOrder;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 class AddPilotServiceTest {
 
     private PilotRepository repository;
+    private AircraftModelRepository aircraftModels;
     private AddPilotService service;
 
     @BeforeEach
     void setUp() {
         repository = mock(PilotRepository.class);
-        service = new AddPilotService(repository);
+        aircraftModels = mock(AircraftModelRepository.class);
+        when(aircraftModels.ofIdentity(anyString())).thenReturn(Optional.of(mock(AircraftModel.class)));
+        service = new AddPilotService(repository, aircraftModels);
     }
 
     private UserEmail validEmail() {
@@ -68,6 +75,25 @@ class AddPilotServiceTest {
         assertNotNull(result);
         verify(repository).existsByEmail(email);
         verify(repository).save(any(Pilot.class));
+    }
+
+    @Test
+    void rejectWhenAircraftModelNotRegistered() {
+        when(repository.existsByEmail(any())).thenReturn(false);
+        when(aircraftModels.ofIdentity("UNKNOWN")).thenReturn(Optional.empty());
+
+        assertThrows(IllegalArgumentException.class, () ->
+                service.addPilot(
+                        validEmail(),
+                        "John Doe",
+                        validPhone(),
+                        validSecurity(),
+                        validSkills(),
+                        "AIRLINE_X",
+                        "Captain",
+                        new CertifiedAircraftModelNames(List.of("UNKNOWN"))
+                ));
+        verify(repository, never()).save(any());
     }
 
     @Test

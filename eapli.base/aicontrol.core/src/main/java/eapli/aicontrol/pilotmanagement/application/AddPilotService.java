@@ -1,5 +1,6 @@
 package eapli.aicontrol.pilotmanagement.application;
 
+import eapli.aicontrol.aircraftmodelmanagement.repositories.AircraftModelRepository;
 import eapli.aicontrol.pilotmanagement.domain.CertifiedAircraftModelNames;
 import eapli.aicontrol.pilotmanagement.domain.Pilot;
 import eapli.aicontrol.pilotmanagement.domain.PilotStatus;
@@ -8,12 +9,15 @@ import eapli.aicontrol.usermanagement.domain.UserStatus;
 
 import java.util.Objects;
 
-public class AddPilotService {
+public class    AddPilotService {
 
     private final PilotRepository repository;
+    private final AircraftModelRepository aircraftModelRepository;
 
-    public AddPilotService(final PilotRepository repository) {
-        this.repository = repository;
+    public AddPilotService(final PilotRepository repository,
+                           final AircraftModelRepository aircraftModelRepository) {
+        this.repository = Objects.requireNonNull(repository);
+        this.aircraftModelRepository = Objects.requireNonNull(aircraftModelRepository);
     }
 
     public Pilot addPilot(final eapli.aicontrol.usermanagement.domain.UserEmail email,
@@ -49,6 +53,12 @@ public class AddPilotService {
 
         if (repository.existsByEmail(email)) {
             throw new IllegalArgumentException("Pilot email already exists");
+        }
+
+        for (final String modelName : certifiedAircraftModels.modelNames()) {
+            if (aircraftModelRepository.ofIdentity(modelName).isEmpty()) {
+                throw new IllegalArgumentException("aircraft model not registered: " + modelName);
+            }
         }
 
         final Pilot pilot = new Pilot(
