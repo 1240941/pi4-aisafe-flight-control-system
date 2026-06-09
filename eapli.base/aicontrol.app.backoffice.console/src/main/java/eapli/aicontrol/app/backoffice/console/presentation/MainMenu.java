@@ -5,6 +5,7 @@ import eapli.aicontrol.app.backoffice.console.presentation.authz.DisableEnableUs
 import eapli.aicontrol.app.backoffice.console.presentation.authz.ListUsersUI;
 import eapli.aicontrol.app.backoffice.console.presentation.authz.LogoutAction;
 import eapli.aicontrol.app.backoffice.console.presentation.costumerscollaborator.ListCustomerCollaboratorsUI;
+import eapli.aicontrol.app.backoffice.console.presentation.reporting.GenerateMonthlyStatisticsReportUI;
 import eapli.aicontrol.app.backoffice.console.presentation.pilot.AddPilotUI;
 import eapli.aicontrol.app.backoffice.console.presentation.pilot.DeactivatePilotUI;
 import eapli.aicontrol.app.backoffice.console.presentation.pilot.ListPilotRosterUI;
@@ -73,6 +74,7 @@ public class MainMenu extends AbstractUI {
             menu.addSubMenu(option++, buildFlightPlansMenu());
         }
         if (sessionHasRole(AiControlRoles.FLIGHT_CONTROL_OPERATOR)) {
+            menu.addSubMenu(option++, buildReportsMenu());
             menu.addItem(option++, "Consult weather data", new ConsultWeatherDataUI()::show);
         }
 
@@ -186,6 +188,13 @@ public class MainMenu extends AbstractUI {
         menu.addItem(4, "Validate flight plan", new ValidateFlightPlanUI()::show);
         menu.addItem(5, "Add weather to my flight plan", new AddWeatherDataToFlightPlanUI()::show);
         menu.addItem(6, "Consult weather data", new ConsultWeatherDataUI()::show);
+        menu.addItem(0, "Return", Actions.SUCCESS);
+        return menu;
+    }
+
+    private static Menu buildReportsMenu() {
+        final Menu menu = new Menu("Reports >");
+        menu.addItem(1, "Monthly statistics report", new GenerateMonthlyStatisticsReportUI()::show);
         menu.addItem(0, "Return", Actions.SUCCESS);
         return menu;
     }

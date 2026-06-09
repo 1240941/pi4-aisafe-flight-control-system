@@ -12,6 +12,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 
 public class InMemoryFlightPlanRepository implements FlightPlanRepository {
 
@@ -71,6 +72,10 @@ public class InMemoryFlightPlanRepository implements FlightPlanRepository {
 
     void clearRegisteredForTests() {
         registeredByDesignator.clear();
+    }
+
+    void forEachRegisteredPlan(final Consumer<FlightPlan> consumer) {
+        registeredByDesignator.values().forEach(consumer);
     }
 
     @Override

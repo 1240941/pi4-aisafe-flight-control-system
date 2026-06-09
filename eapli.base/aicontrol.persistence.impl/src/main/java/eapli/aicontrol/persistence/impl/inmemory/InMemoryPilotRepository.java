@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 public class InMemoryPilotRepository implements PilotRepository {
 
@@ -48,6 +49,10 @@ public class InMemoryPilotRepository implements PilotRepository {
     @Override
     public Pilot update(final Pilot pilot) {
         return save(pilot);
+    }
+
+    void forEachPilot(final Consumer<Pilot> consumer) {
+        pilotsByEmail.values().forEach(consumer);
     }
 
     private static String normalizeEmail(final String email) {

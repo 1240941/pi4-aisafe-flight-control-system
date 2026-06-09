@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 public class InMemoryFlightRouteRepository implements FlightRouteRepository {
 
@@ -29,6 +30,10 @@ public class InMemoryFlightRouteRepository implements FlightRouteRepository {
     public FlightRoute save(final FlightRoute route) {
         routesByName.put(normalizeRouteName(route.routeName()), route);
         return route;
+    }
+
+    void forEachRoute(final Consumer<FlightRoute> consumer) {
+        routesByName.values().forEach(consumer);
     }
 
     private static String normalizeRouteName(final String routeName) {
