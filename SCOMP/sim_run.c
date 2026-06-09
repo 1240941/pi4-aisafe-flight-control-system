@@ -2,6 +2,7 @@
 
 #include "sim_child.h"
 #include "sim_config.h"
+#include "sim_parent_threads.h"
 #include "sim_safety.h"
 #include "sim_signal.h"
 #include "sim_shared.h"
@@ -65,122 +66,6 @@ static void sim_run_force_stop_children(const SimSharedEnv *env, pid_t *pids) {
     }
 }
 
-static void sim_run_notify_sigusr1(int flight_a, int flight_b, const pid_t *pids, int flight_count) {
-    if (pids == NULL || flight_count <= 0) {
-        return;
-    }
-    if (flight_a >= 0 && flight_a < flight_count && pids[flight_a] > 0) {
-        (void)kill(pids[flight_a], SIGUSR1);
-    }
-    if (flight_b >= 0 && flight_b < flight_count && pids[flight_b] > 0) {
-        (void)kill(pids[flight_b], SIGUSR1);
-    }
-}
-
-static int read_flights_timestep_sync(const SimSharedEnv *env, const FlightPlan *plans, FlightSimulation **simulation, const int *reg_esperados, const pid_t *pids, int *records_read_out, int *threshold_terminated_out) {
-    SimSharedRegion *shared;
-    int flight_count;
-    int counts_read[MAX_FLIGHTS];
-    int max_step;
-    int s;
-    int i;
-    int rc = 0;
-    int threshold_terminated = 0;
-
-    if (env == NULL || env->region == NULL) {
-        return -1;
-    }
-    shared = env->region;
-    flight_count = env->flight_count;
-
-    memset(counts_read, 0, sizeof(counts_read));
-    max_step = max_expected_records(reg_esperados, flight_count);
-
-    sim_ui_log_live_start(flight_count, max_step);
-
-    for (s = 0; s < max_step; s++) {
-        int threshold_hit = 0;
-        int active_this_step = 0;
-
-        if (sim_should_stop() || shared->stop) {
-            rc = -1;
-            break;
-        }
-
-        sim_ui_log_live_step_begin(s, max_step);
-
-        for (i = 0; i < flight_count; i++) {
-            if (counts_read[i] < reg_esperados[i]) {
-                active_this_step = 1;
-                sim_ui_log_live_tick_sent(i, &plans[i]);
-                if (sim_shared_sem_post(env->tick_sem[i]) != 0) {
-                    perror("parent sem_post tick");
-                    rc = -1;
-                    goto done_sync;
-                }
-            }
-        }
-        if (!active_this_step) {
-            break;
-        }
-
-        for (i = 0; i < flight_count; i++) {
-            if (counts_read[i] >= reg_esperados[i]) {
-                continue;
-            }
-            if (sim_shared_sem_wait(env->done_sem[i]) != 0) {
-                fprintf(stderr, "Failed to wait for flight %d (time step %d).\n", i, s);
-                rc = -1;
-                goto done_sync;
-            }
-            simulation[i][counts_read[i]] = shared->latest[i];
-            counts_read[i]++;
-            sim_ui_log_live_flight_record(i, s, &plans[i], &simulation[i][s]);
-        }
-
-        if (flight_count > 1) {
-            for (i = 0; i < flight_count; i++) {
-                int peer;
-                int ev;
-
-                if (counts_read[i] <= s) {
-                    continue;
-                }
-                peer = -1;
-                ev = sim_safety_on_position_update(i, s, simulation, counts_read, flight_count, &peer);
-                if (ev != SIM_SAFETY_EV_NONE && peer >= 0) {
-                    sim_run_notify_sigusr1(i, peer, pids, flight_count);
-                    if (sim_safety_total_events() >= SAFETY_VIOLATION_TERMINATE_THRESHOLD) {
-                        fprintf(stderr, "Safety: violation threshold (%u) reached - terminating all aircraft.\n", SAFETY_VIOLATION_TERMINATE_THRESHOLD);
-                        threshold_hit = 1;
-                        threshold_terminated = 1;
-                        break;
-                    }
-                }
-            }
-        }
-
-        if (threshold_hit) {
-            rc = -1;
-            goto done_sync;
-        }
-    }
-
-done_sync:
-    if (records_read_out != NULL) {
-        for (i = 0; i < flight_count; i++) {
-            records_read_out[i] = counts_read[i];
-        }
-    }
-    if (threshold_terminated_out != NULL) {
-        *threshold_terminated_out = threshold_terminated;
-    }
-    if (rc != 0) {
-        sim_run_force_stop_children(env, (pid_t *)pids);
-    }
-    return rc;
-}
-
 static void sim_run_reap_children(int flight_count, pid_t *pids, const int *reg_esperados, const int *records_read, SimFlightExecStatus *exec_status) {
     int i;
 
@@ -234,6 +119,7 @@ int run_simulation(const FlightPlan *plans, int flight_count, int total_steps_pe
     int records_read[MAX_FLIGHTS];
     SimFlightExecStatus exec_status[MAX_FLIGHTS];
     SimSharedEnv shm_env;
+    ParentSimCtrl parent_ctrl;
     int simulation_run_ok = 0;
     int threshold_terminated = 0;
     int read_rc = 0;
@@ -241,8 +127,10 @@ int run_simulation(const FlightPlan *plans, int flight_count, int total_steps_pe
     int sucess = 0;
     struct sigaction sa, old_sigint;
     int have_sigint_action = 0;
+    int parent_ctrl_ready = 0;
 
     memset(&shm_env, 0, sizeof(shm_env));
+    memset(&parent_ctrl, 0, sizeof(parent_ctrl));
 
     if (plans == NULL || flight_count <= 0 || flight_count > MAX_FLIGHTS || total_steps_per_segment <= 0) {
         fprintf(stderr, "Invalid parameter.\n");
@@ -294,6 +182,22 @@ int run_simulation(const FlightPlan *plans, int flight_count, int total_steps_pe
         goto set_free_mem;
     }
 
+    if (parent_sim_ctrl_init(&parent_ctrl) != 0) {
+        perror("parent_sim_ctrl_init");
+        sucess = -1;
+        goto teardown_shm;
+    }
+    parent_ctrl_ready = 1;
+
+    parent_ctrl.env = &shm_env;
+    parent_ctrl.plans = plans;
+    parent_ctrl.simulation = simulation;
+    parent_ctrl.reg_esperados = reg_esperados;
+    parent_ctrl.pids = pids;
+    parent_ctrl.flight_count = flight_count;
+    parent_ctrl.max_step = max_expected_records(reg_esperados, flight_count);
+    memset(parent_ctrl.counts_read, 0, sizeof(parent_ctrl.counts_read));
+
     sim_stop_reset();
     memset(&sa, 0, sizeof(sa));
     sa.sa_handler = sim_handle_sigint;
@@ -303,7 +207,7 @@ int run_simulation(const FlightPlan *plans, int flight_count, int total_steps_pe
     if (sigaction(SIGINT, &sa, &old_sigint) == -1) {
         perror("sigaction");
         sucess = -1;
-        goto teardown_shm;
+        goto teardown_parent;
     }
     have_sigint_action = 1;
 
@@ -318,7 +222,7 @@ int run_simulation(const FlightPlan *plans, int flight_count, int total_steps_pe
                 (void)waitpid(pids[j], NULL, 0);
             }
             sucess = -1;
-            goto teardown_shm;
+            goto teardown_parent;
         }
 
         if (pid > 0) {
@@ -328,7 +232,12 @@ int run_simulation(const FlightPlan *plans, int flight_count, int total_steps_pe
         }
     }
 
-    read_rc = read_flights_timestep_sync(&shm_env, plans, simulation, reg_esperados, pids, records_read, &threshold_terminated);
+    read_rc = parent_sim_run_threads(&parent_ctrl);
+    threshold_terminated = parent_ctrl.threshold_terminated;
+    for (i = 0; i < flight_count; i++) {
+        records_read[i] = parent_ctrl.counts_read[i];
+    }
+
     simulation_run_ok = (read_rc == 0);
     if (!simulation_run_ok && !sim_should_stop()) {
         sucess = -1;
@@ -342,6 +251,12 @@ int run_simulation(const FlightPlan *plans, int flight_count, int total_steps_pe
     sim_run_emit_final_reports(flight_count, total_steps_per_segment, plans, simulation, reg_esperados, records_read, exec_status, simulation_run_ok, threshold_terminated);
     if (simulation_run_ok) {
         sucess = 0;
+    }
+
+teardown_parent:
+    if (parent_ctrl_ready) {
+        parent_sim_ctrl_destroy(&parent_ctrl);
+        parent_ctrl_ready = 0;
     }
 
 teardown_shm:
