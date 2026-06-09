@@ -94,8 +94,8 @@ Postconditions:
 5. **DSL gate** — reload `.lprog` via `FlightPlanImportService.importFromPath` (AC2).
 6. **Fleet aircraft + model** — registration in company fleet; model lookup (AC7).
 7. **Fuel + certification** — fuel ≤ model capacity; pilot certified for model (AC4, AC7).
-8. **Destination fuel + altitude** — fuel ≥ area `minFuelAtArrival`; `serviceCeiling > 0` (AC4).
-9. **Weather** — data exists for destination area on departure day; snapshot id recorded (AC5 partial).
+8. **Destination fuel + altitude** — fuel ≥ area `minFuelAtArrival`; `serviceCeiling > 0`; simulator profile max altitude ≤ service ceiling (AC4).
+9. **Weather** — data exists for destination area on departure day; stale check vs `weatherDataIds` on `VALIDATED` plans (AC5); snapshot id recorded and linked on success.
 10. **Physics** — `CPhysicsValidationAdapter` runs SCOMP simulator on generated JSON (AC3).
 11. **Decision** — `VALIDATED`+`TESTED` on full pass; `TESTED` only if physics fails after earlier gates passed.
 
@@ -105,8 +105,8 @@ Issue scopes include: `DSL_LEXICAL`, `DSL_SYNTACTIC`, `DSL_SEMANTIC`, `SAFETY_FU
 
 ### 3.4 Open points (not fully implemented)
 
-- **AC5 stale invalidation**: weather snapshot is stored on the report, but automatic invalidation of prior `VALIDATED` status when weather changes is not implemented.
-- **JSON writer MVP**: `FlightPlanSimulatorJsonWriter` uses a fixed classpath template; only designator, time, fuel, dep/arr IATA come from the registered plan.
+- **AC5 on US082 path**: `AddWeatherDataToFlightPlanService` voids tests when weather is added; US085 blocks re-validation when `VALIDATED` plan `weatherDataIds` do not match the current snapshot.
+- **JSON writer MVP**: `FlightPlanSimulatorJsonWriter` uses a fixed classpath template (aligned with `SCOMP/Sprint2/flight_plan.json`); only designator, time, fuel, dep/arr IATA come from the registered plan.
 - **AC1 remote/TCP client**: implemented as backoffice console with server-side orchestration; no separate TCP client in this MVP.
 
 ## 4. Design
@@ -115,8 +115,8 @@ Adopted solution:
 
 - `ValidateFlightPlanUI` (backoffice, pilot menu) → `ValidateFlightPlanController` → `ValidateFlightPlanService`.
 - DSL re-validation from `ImportedFlightPlan.sourcePath` (US121), not from in-memory DSL text.
-- Physics via `ProcessFlightSimulatorAdapter`: `ProcessBuilder` + `flight_plan.json` + `simulation_report.txt` parser.
-- `simulator.enabled=false` by default (CI/dev without SCOMP binary).
+- Physics via `ProcessFlightSimulatorAdapter`: `ProcessBuilder` + `flight_plan.json` + `simulation_report.txt` parser; **SCOMP/Sprint2** binary; on Windows Java invokes `wsl bash -lc`.
+- `simulator.enabled=true` with path to `SCOMP/Sprint2/simulator` (build with `make` in that folder).
 
 ### 4.1. Realization
 
@@ -184,9 +184,15 @@ Manual flow (pilot):
 2. Login as pilot with ownership (assigned or same company).
 3. **Flight Plans > Validate flight plan** → enter designator.
 
-With `simulator.enabled=false`, all Java gates run; physics returns `SIMULATOR_DISABLED`.
+Build Sprint2 simulator (WSL):
 
-Full physics (AC3): compile SCOMP in WSL (`make`), set `simulator.enabled=true` and `simulator.executable` to the Linux binary path, run the backoffice console **from WSL** so `ProcessBuilder` and the simulator share the same OS environment.
+```bash
+cd /mnt/c/Users/franc/Desktop/sem4pi2526-sem4pi2526_2de2/SCOMP/Sprint2
+make
+./simulator flight_plan.json
+```
+
+On **Windows**, the Java app can stay in PowerShell/IDE — `ProcessFlightSimulatorAdapter` calls `wsl` automatically. Ensure WSL is installed and the binary exists at the path in `application.properties`.
 
 ## 7. Observations
 

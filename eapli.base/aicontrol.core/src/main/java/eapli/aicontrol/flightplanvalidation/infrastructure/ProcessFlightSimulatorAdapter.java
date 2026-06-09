@@ -55,7 +55,10 @@ public final class ProcessFlightSimulatorAdapter implements CPhysicsValidationAd
             if (!runsViaWsl()) {
                 builder.directory(input.workingDirectory().toFile());
             }
-            builder.redirectErrorStream(true);
+            // Simulator is verbose; drain to a log file so the child never blocks on a full pipe.
+            final Path processLog = input.workingDirectory().resolve("simulator_process.log");
+            builder.redirectOutput(processLog.toFile());
+            builder.redirectError(ProcessBuilder.Redirect.appendTo(processLog.toFile()));
 
             final Process process = builder.start();
             final int timeoutSeconds = settings.getSimulatorTimeoutSeconds();

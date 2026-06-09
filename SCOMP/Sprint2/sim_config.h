@@ -3,8 +3,8 @@
 
 // Byte que o pai envia no pipe de sincronizacao para autorizar o proximo passo de tempo
 #define SIM_SYNC_TICK_BYTE ((unsigned char)1)
-// Espera activa apos cada linha [live]
-#define SIM_LIVE_SPIN_ITERATIONS 15000000UL
+// Espera activa apos cada linha [live]; 0 = batch (Java ProcessBuilder / CI)
+#define SIM_LIVE_SPIN_ITERATIONS 0UL
 
 // Fallback dt (s) se TAS for invalido; passos normais usam distancia_percorrida / TAS
 #define SIMULATION_STEP_DT_SECONDS 2.0

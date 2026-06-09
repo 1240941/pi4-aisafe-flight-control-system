@@ -29,7 +29,7 @@ public class AirportBootstrapper {
     public boolean execute() {
         try {
 
-            service.registerAirport(
+            seedAirport(
                     "Porto Airport",
                     "Maia",
                     "OPO",
@@ -37,26 +37,43 @@ public class AirportBootstrapper {
                     new AirportCoordinates(41.242, -8.678),
                     69.0,
                     "PT_NORTH",
-                    "PT"
-            );
+                    "PT");
 
-            service.registerAirport(
+            seedAirport(
                     "Viseu Airport",
                     "Viseu",
                     "VSE",
                     "LPVZ",
                     new AirportCoordinates(40.725, -7.888),
                     628.0,
-                    "PT_CENTER",
-                    "PT"
-            );
+                    "PT_NORTH",
+                    "PT");
 
             return true;
 
-        } catch (final IllegalArgumentException ex) {
-            return true;
         } catch (final Exception ex) {
+            System.err.println("Airport bootstrap failed: " + ex.getMessage());
+            ex.printStackTrace(System.err);
             return false;
+        }
+    }
+
+    private void seedAirport(
+            final String name,
+            final String town,
+            final String iata,
+            final String icao,
+            final AirportCoordinates coordinates,
+            final double altitude,
+            final String areaCode,
+            final String country) {
+        if (airportRepository.existsByIataCode(iata)) {
+            return;
+        }
+        try {
+            service.registerAirport(name, town, iata, icao, coordinates, altitude, areaCode, country);
+        } catch (final IllegalArgumentException ex) {
+            System.err.println("Airport bootstrap skipped " + iata + ": " + ex.getMessage());
         }
     }
 }

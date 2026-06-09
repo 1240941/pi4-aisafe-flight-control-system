@@ -35,6 +35,12 @@ public class UserBootstrapper {
                             "position", "Captain",
                             "certifiedAircraftModelIds", List.of("A320", "A321"),
                             "pilotStatus", "ACTIVE"));
+            safeRegister("pilot.testeus@alsafe.com", "Piloto testeus", "+351978888888",
+                    "PILOT", Map.of(
+                            "companyName", "AISafe",
+                            "position", "Captain",
+                            "certifiedAircraftModelIds", List.of("737-800"),
+                            "pilotStatus", "ACTIVE"));
             return true;
         } catch (final Exception ex) {
             return false;
@@ -50,8 +56,8 @@ public class UserBootstrapper {
             final LocalDate sec = LocalDate.now().plusYears(2);
             final LocalDate skills = LocalDate.now().minusMonths(3);
             service.registerUser(email, name, phone, sec, skills, role, data);
-        } catch (final IllegalArgumentException ex) {
-            // idempotent bootstrap
+        } catch (final RuntimeException ex) {
+            System.err.println("User bootstrap skipped " + email + ": " + ex.getMessage());
         }
     }
 
