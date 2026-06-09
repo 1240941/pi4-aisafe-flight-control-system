@@ -216,16 +216,19 @@ class RegisterFlightPlanServiceTest {
     }
 
     @Test
-    void registerRejectsDuplicateFlightIdFromImportTable() {
+    void registerAllowsDesignatorLinkedToImportedFlightId() {
         stubActiveRoute();
         stubAircraft(AIRCRAFT);
         stubPilot("pilot@alsafe.com", PilotStatus.ACTIVE);
         when(planRepo.existsByFlightDesignator("AI0801")).thenReturn(false);
         when(planRepo.existsByFlightId("AI0801")).thenReturn(true);
+        when(planRepo.saveRegistered(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        assertThrows(IllegalArgumentException.class, () ->
-                service.registerFlightPlan(ROUTE, "AI0801", AIRCRAFT,
-                        LocalDateTime.now(), 1000, "pilot@alsafe.com"));
+        final FlightPlan saved = service.registerFlightPlan(
+                ROUTE, "AI0801", AIRCRAFT, LocalDateTime.now(), 1000, "pilot@alsafe.com");
+
+        assertEquals("AI0801", saved.flightDesignator());
+        verify(planRepo).saveRegistered(saved);
     }
 
     @Test

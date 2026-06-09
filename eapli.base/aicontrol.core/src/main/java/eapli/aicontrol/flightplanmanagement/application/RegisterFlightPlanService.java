@@ -84,8 +84,7 @@ public class RegisterFlightPlanService {
             throw new IllegalArgumentException("assigned pilot does not belong to route company");
         }
 
-        if (flightPlanRepository.existsByFlightDesignator(normalizedDesignator)
-                || flightPlanRepository.existsByFlightId(normalizedDesignator)) {
+        if (flightPlanRepository.existsByFlightDesignator(normalizedDesignator)) {
             throw new IllegalArgumentException("flight plan designator already exists");
         }
 
