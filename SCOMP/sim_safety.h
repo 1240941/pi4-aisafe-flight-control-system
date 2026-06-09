@@ -2,6 +2,9 @@
 #define SIM_SAFETY_H
 
 #include "flight_simulator.h"
+#include "sim_shared.h"
+
+#include <stddef.h>
 #include <stdio.h>
 
 // Tipos de evento devolvidos a sim_run (US102) para SIGUSR1 e limiar
@@ -35,6 +38,9 @@ void sim_safety_reset(void);
 // Apos cada registo lido: counts_read[j] = quantos ja temos do voo j; *peer_flight_idx = outro voo no alerta
 int sim_safety_on_position_update(int flight_idx, int rec_idx, FlightSimulation **all_sims, const int *counts_read, int flight_count, int *peer_flight_idx);
 
+// US107: le shared->latest[] no passo actual; sem stderr (a thread de relatorio regista)
+int sim_safety_check_shared_step(int flight_idx, int rec_idx, const SimSharedRegion *shared, FlightSimulation **all_sims, const int *counts_read, int flight_count, int *peer_flight_idx, char *detail_out, size_t detail_out_len);
+
 // Soma perdas reais + conflitos previstos (comparar com SAFETY_VIOLATION_TERMINATE_THRESHOLD)
 unsigned long sim_safety_total_events(void);
 
@@ -51,5 +57,8 @@ void sim_safety_flush_buffered(FILE *out);
 
 // Contadores: perda de separacao vs conflito previsto
 void sim_safety_print_summary(FILE *out);
+
+// US107: thread de relatorio imprime evento estruturado por indice (stderr, tempo real)
+void sim_safety_log_event_realtime(FILE *out, int event_index, const char *detail_line);
 
 #endif

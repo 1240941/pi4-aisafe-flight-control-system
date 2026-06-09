@@ -1,6 +1,7 @@
 #include "sim_parent_threads.h"
 
 #include "sim_config.h"
+#include "sim_report.h"
 #include "sim_safety.h"
 #include "sim_signal.h"
 #include "sim_ui.h"
@@ -78,7 +79,15 @@ int parent_sim_ctrl_init(ParentSimCtrl *ctrl) {
         (void)pthread_mutex_destroy(&ctrl->lock);
         return -1;
     }
+    if (pthread_cond_init(&ctrl->violation_done, NULL) != 0) {
+        (void)pthread_cond_destroy(&ctrl->violation);
+        (void)pthread_cond_destroy(&ctrl->safety_done);
+        (void)pthread_cond_destroy(&ctrl->step_ready);
+        (void)pthread_mutex_destroy(&ctrl->lock);
+        return -1;
+    }
     if (pthread_cond_init(&ctrl->sim_finished, NULL) != 0) {
+        (void)pthread_cond_destroy(&ctrl->violation_done);
         (void)pthread_cond_destroy(&ctrl->violation);
         (void)pthread_cond_destroy(&ctrl->safety_done);
         (void)pthread_cond_destroy(&ctrl->step_ready);
@@ -93,6 +102,7 @@ void parent_sim_ctrl_destroy(ParentSimCtrl *ctrl) {
         return;
     }
     (void)pthread_cond_destroy(&ctrl->sim_finished);
+    (void)pthread_cond_destroy(&ctrl->violation_done);
     (void)pthread_cond_destroy(&ctrl->violation);
     (void)pthread_cond_destroy(&ctrl->safety_done);
     (void)pthread_cond_destroy(&ctrl->step_ready);
@@ -178,6 +188,8 @@ sync_done:
     ctrl->sync_finished = 1;
     pthread_cond_broadcast(&ctrl->step_ready);
     pthread_cond_broadcast(&ctrl->safety_done);
+    pthread_cond_broadcast(&ctrl->violation);
+    pthread_cond_broadcast(&ctrl->violation_done);
     pthread_cond_broadcast(&ctrl->sim_finished);
     pthread_mutex_unlock(&ctrl->lock);
 
@@ -189,10 +201,12 @@ sync_done:
 
 static void *parent_safety_thread(void *arg) {
     ParentSimCtrl *ctrl = (ParentSimCtrl *)arg;
+    SimSharedRegion *shared;
 
     if (ctrl == NULL || ctrl->env == NULL || ctrl->env->region == NULL) {
         return NULL;
     }
+    shared = ctrl->env->region;
 
     for (;;) {
         int s;
@@ -210,24 +224,35 @@ static void *parent_safety_thread(void *arg) {
         s = ctrl->steps_safety_checked;
         pthread_mutex_unlock(&ctrl->lock);
 
+        // US107: monitoriza shared->latest[] (sem stderr; a thread de relatorio regista)
         if (ctrl->flight_count > 1) {
             for (i = 0; i < ctrl->flight_count; i++) {
                 int peer;
                 int ev;
+                int event_index;
+                char detail[SAFETY_DETAIL_LINE_CHARS];
 
                 if (ctrl->counts_read[i] <= s) {
                     continue;
                 }
 
-                /* Dados do passo s: copiados da SHM (latest[]) para simulation[][] na sync thread. */
+                detail[0] = '\0';
                 peer = -1;
-                ev = sim_safety_on_position_update(i, s, ctrl->simulation, ctrl->counts_read, ctrl->flight_count, &peer);
+                ev = sim_safety_check_shared_step(i, s, shared, ctrl->simulation, ctrl->counts_read,
+                                                  ctrl->flight_count, &peer, detail, sizeof(detail));
                 if (ev != SIM_SAFETY_EV_NONE && peer >= 0) {
                     parent_notify_sigusr1(i, peer, ctrl->pids, ctrl->flight_count);
+                    event_index = sim_safety_stored_event_count() - 1;
 
                     pthread_mutex_lock(&ctrl->lock);
-                    ctrl->violation_seq++;
+                    strncpy(ctrl->violation_detail, detail, sizeof(ctrl->violation_detail) - 1);
+                    ctrl->violation_detail[sizeof(ctrl->violation_detail) - 1] = '\0';
+                    ctrl->violation_event_index = event_index;
+                    ctrl->violation_pending = 1;
                     pthread_cond_signal(&ctrl->violation);
+                    while (ctrl->violation_pending && !ctrl->sync_finished) {
+                        pthread_cond_wait(&ctrl->violation_done, &ctrl->lock);
+                    }
                     pthread_mutex_unlock(&ctrl->lock);
 
                     if (sim_safety_total_events() >= SAFETY_VIOLATION_TERMINATE_THRESHOLD) {
@@ -256,12 +281,16 @@ static void *parent_safety_thread(void *arg) {
     ctrl->safety_finished = 1;
     pthread_cond_broadcast(&ctrl->safety_done);
     pthread_cond_broadcast(&ctrl->violation);
+    pthread_cond_broadcast(&ctrl->violation_done);
     pthread_mutex_unlock(&ctrl->lock);
     return NULL;
 }
 
+// US107: espera passiva em violation (while + mutex) e regista o evento
 static void *parent_report_thread(void *arg) {
     ParentSimCtrl *ctrl = (ParentSimCtrl *)arg;
+    char detail[SAFETY_DETAIL_LINE_CHARS];
+    int event_index;
 
     if (ctrl == NULL) {
         return NULL;
@@ -269,26 +298,23 @@ static void *parent_report_thread(void *arg) {
 
     for (;;) {
         pthread_mutex_lock(&ctrl->lock);
-        while (ctrl->violation_seen >= ctrl->violation_seq && !ctrl->sync_finished) {
+        while (!ctrl->violation_pending && !ctrl->sync_finished) {
             pthread_cond_wait(&ctrl->violation, &ctrl->lock);
         }
-        if (ctrl->sync_finished && ctrl->violation_seen >= ctrl->violation_seq) {
+        if (!ctrl->violation_pending && ctrl->sync_finished) {
             pthread_mutex_unlock(&ctrl->lock);
             break;
         }
 
-        while (ctrl->violation_seen < ctrl->violation_seq) {
-            ctrl->violation_seen++;
-            pthread_mutex_unlock(&ctrl->lock);
-
-            if (sim_safety_has_buffered()) {
-                sim_safety_flush_buffered(stderr);
-                fputc('\n', stderr);
-            }
-
-            pthread_mutex_lock(&ctrl->lock);
-        }
+        strncpy(detail, ctrl->violation_detail, sizeof(detail) - 1);
+        detail[sizeof(detail) - 1] = '\0';
+        event_index = ctrl->violation_event_index;
+        ctrl->violation_pending = 0;
+        pthread_cond_signal(&ctrl->violation_done);
         pthread_mutex_unlock(&ctrl->lock);
+
+        sim_safety_log_event_realtime(stderr, event_index, detail);
+        (void)sim_report_append_live_violation(SIM_REPORT_FILENAME, detail);
     }
 
     pthread_mutex_lock(&ctrl->lock);
@@ -305,6 +331,14 @@ int parent_sim_run_threads(ParentSimCtrl *ctrl) {
 
     if (ctrl == NULL) {
         return -1;
+    }
+
+    {
+        FILE *live = fopen(SIM_REPORT_FILENAME, "w");
+        if (live != NULL) {
+            fprintf(live, "=== Live safety log (updated during simulation) ===\n");
+            fclose(live);
+        }
     }
 
     if (pthread_create(&tid_sync, NULL, parent_sync_thread, ctrl) != 0) {

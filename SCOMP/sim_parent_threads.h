@@ -2,6 +2,7 @@
 #define SIM_PARENT_THREADS_H
 
 #include "flight_simulator.h"
+#include "sim_config.h"
 #include "sim_shared.h"
 
 #include <pthread.h>
@@ -9,10 +10,11 @@
 /* US106: estado partilhado entre threads do pai (mutex + condvars). */
 typedef struct {
     pthread_mutex_t lock;
-    pthread_cond_t step_ready;   /* sync -> safety: passo s disponivel */
-    pthread_cond_t safety_done;    /* safety -> sync: passo s verificado */
-    pthread_cond_t violation;      /* safety -> report: evento de violacao */
-    pthread_cond_t sim_finished;   /* sync -> report: loop de passos terminou */
+    pthread_cond_t step_ready;       /* sync -> safety: passo s disponivel */
+    pthread_cond_t safety_done;      /* safety -> sync: passo s verificado */
+    pthread_cond_t violation;        /* safety -> report: evento de violacao */
+    pthread_cond_t violation_done;   /* report -> safety: evento consumido (US107) */
+    pthread_cond_t sim_finished;     /* sync -> report: loop de passos terminou */
 
     SimSharedEnv *env;
     const FlightPlan *plans;
@@ -32,8 +34,9 @@ typedef struct {
     int safety_finished;
     int report_finished;
 
-    unsigned long violation_seq;
-    unsigned long violation_seen;
+    int violation_pending;                              /* US107: report ainda nao consumiu */
+    char violation_detail[SAFETY_DETAIL_LINE_CHARS];    /* US107: linha para a thread de relatorio */
+    int violation_event_index;                        /* US107: indice fixo no handshake */
 } ParentSimCtrl;
 
 int parent_sim_ctrl_init(ParentSimCtrl *ctrl);

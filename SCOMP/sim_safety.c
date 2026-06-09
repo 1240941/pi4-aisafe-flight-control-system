@@ -1,5 +1,6 @@
 #include "sim_safety.h"
 #include "sim_config.h"
+#include "sim_shared.h"
 #include "flight_physics.h"
 #include <stdio.h>
 #include <string.h>
@@ -145,22 +146,23 @@ static void log_now_stderr(const char *msg) {
     fprintf(stderr, "%s\n", msg);
 }
 
-// Chamada apos cada FlightSimulation lido no pai; compara com todos os outros voos ja lidos
-int sim_safety_on_position_update(int flight_idx, int rec_idx, FlightSimulation **all_sims, const int *counts_read, int flight_count, int *peer_flight_idx) {
+static int safety_evaluate_step(int flight_idx, int rec_idx, const FlightSimulation *self_current, FlightSimulation **all_sims, const int *counts_read, int flight_count, int *peer_flight_idx, char *detail_out, size_t detail_out_len, int log_stderr) {
     int events = SIM_SAFETY_EV_NONE;
     int last_peer = -1;
+    char tmp[SAFETY_DETAIL_LINE_CHARS];
 
     if (peer_flight_idx != NULL) {
         *peer_flight_idx = -1;
     }
-    if (flight_idx < 0 || flight_idx >= flight_count || all_sims == NULL || counts_read == NULL) {
+    if (flight_idx < 0 || flight_idx >= flight_count || self_current == NULL
+        || all_sims == NULL || counts_read == NULL) {
         return SIM_SAFETY_EV_NONE;
     }
     if (rec_idx < 0 || rec_idx >= counts_read[flight_idx]) {
         return SIM_SAFETY_EV_NONE;
     }
 
-    const FlightSimulation *self = &all_sims[flight_idx][rec_idx];
+    const FlightSimulation *self = self_current;
 
     for (int j = 0; j < flight_count; j++) {
         const FlightSimulation *other_rows;
@@ -170,7 +172,6 @@ int sim_safety_on_position_update(int flight_idx, int rec_idx, FlightSimulation 
         double time_diff;
         double horiz_m;
         double vert_m;
-        char tmp[SAFETY_DETAIL_LINE_CHARS];
 
         if (j == flight_idx) {
             continue;
@@ -198,15 +199,22 @@ int sim_safety_on_position_update(int flight_idx, int rec_idx, FlightSimulation 
             vert_m = -vert_m;
         }
 
-        // CASO 1: perda de separacao real (quebra dos limites em sim_config.h)
         if (horiz_m < SAFETY_HORIZONTAL_SEP_M && vert_m < SAFETY_VERTICAL_SEP_M) {
             const FlightSimulation *self_prev = NULL;
             const FlightSimulation *oth_prev = NULL;
 
             g_loss_of_separation++;
-            snprintf(tmp, sizeof(tmp), "Too-close-now: flight %d vs flight %d (plan ids %d, %d) at t=%.1fs (horiz=%.0fm, vert=%.0fm)", flight_idx + 1, j + 1, self->plan_id, other->plan_id, self->flight_time_s, horiz_m, vert_m);
-            log_now_stderr(tmp);
-            buffer_append_string(tmp);
+            snprintf(tmp, sizeof(tmp),
+                     "Too-close-now: flight %d vs flight %d (plan ids %d, %d) at t=%.1fs (horiz=%.0fm, vert=%.0fm)",
+                     flight_idx + 1, j + 1, self->plan_id, other->plan_id, self->flight_time_s, horiz_m, vert_m);
+            if (log_stderr) {
+                log_now_stderr(tmp);
+                buffer_append_string(tmp);
+            }
+            if (detail_out != NULL && detail_out_len > 0) {
+                strncpy(detail_out, tmp, detail_out_len - 1);
+                detail_out[detail_out_len - 1] = '\0';
+            }
             if (rec_idx > 0) {
                 self_prev = &all_sims[flight_idx][rec_idx - 1];
             }
@@ -218,7 +226,6 @@ int sim_safety_on_position_update(int flight_idx, int rec_idx, FlightSimulation 
             last_peer = j;
         }
 
-        // CASO 2: conflito previsto por extrapolacao (so se ainda nao ha perda real)
         if (rec_idx > 0 && kj > 0) {
             const FlightSimulation *self_prev = &all_sims[flight_idx][rec_idx - 1];
             const FlightSimulation *oth_prev = &other_rows[kj - 1];
@@ -244,9 +251,17 @@ int sim_safety_on_position_update(int flight_idx, int rec_idx, FlightSimulation 
             if (h2 < SAFETY_HORIZONTAL_SEP_M && v2 < SAFETY_VERTICAL_SEP_M
                 && !(horiz_m < SAFETY_HORIZONTAL_SEP_M && vert_m < SAFETY_VERTICAL_SEP_M)) {
                 g_predicted_conflict++;
-                snprintf(tmp, sizeof(tmp), "Potential loss of separation within %.0fs: flight %d vs flight %d (plans %d, %d; predicted horiz=%.0fm vert=%.0fm)", SAFETY_PREDICT_HORIZON_S, flight_idx + 1, j + 1, self->plan_id, other->plan_id, h2, v2);
-                log_now_stderr(tmp);
-                buffer_append_string(tmp);
+                snprintf(tmp, sizeof(tmp),
+                         "Potential loss of separation within %.0fs: flight %d vs flight %d (plans %d, %d; predicted horiz=%.0fm vert=%.0fm)",
+                         SAFETY_PREDICT_HORIZON_S, flight_idx + 1, j + 1, self->plan_id, other->plan_id, h2, v2);
+                if (log_stderr) {
+                    log_now_stderr(tmp);
+                    buffer_append_string(tmp);
+                }
+                if (detail_out != NULL && detail_out_len > 0) {
+                    strncpy(detail_out, tmp, detail_out_len - 1);
+                    detail_out[detail_out_len - 1] = '\0';
+                }
                 record_structured_event(SIM_SAFETY_EV_PRED, flight_idx, j, self, self_prev, other, oth_prev, h2, v2);
                 events |= SIM_SAFETY_EV_PRED;
                 last_peer = j;
@@ -258,6 +273,35 @@ int sim_safety_on_position_update(int flight_idx, int rec_idx, FlightSimulation 
         *peer_flight_idx = last_peer;
     }
     return events;
+}
+
+// US107: posicao actual vem de shared->latest[] (thread de deteccao)
+int sim_safety_check_shared_step(int flight_idx, int rec_idx, const SimSharedRegion *shared, FlightSimulation **all_sims, const int *counts_read, int flight_count, int *peer_flight_idx, char *detail_out, size_t detail_out_len) {
+    if (shared == NULL || flight_idx < 0 || flight_idx >= shared->flight_count) {
+        return SIM_SAFETY_EV_NONE;
+    }
+    return safety_evaluate_step(flight_idx, rec_idx, &shared->latest[flight_idx], all_sims, counts_read, flight_count, peer_flight_idx, detail_out, detail_out_len, 0);
+}
+
+// US107: chamado pela thread de relatorio apos pthread_cond_signal (indice fixo no handshake)
+void sim_safety_log_event_realtime(FILE *out, int event_index, const char *detail_line) {
+    const SimSafetyEventRecord *ev;
+
+    if (out == NULL) {
+        out = stderr;
+    }
+    if (detail_line != NULL && detail_line[0] != '\0') {
+        fprintf(out, "[safety report] %s\n", detail_line);
+    }
+    ev = sim_safety_stored_event(event_index);
+    if (ev != NULL) {
+        fprintf(out, "[safety report] structured event flights %d vs %d at t=%.1fs (horiz=%.0fm vert=%.0fm)\n", ev->flight_a + 1, ev->flight_b + 1, ev->time_s, ev->horiz_m, ev->vert_m);
+    }
+}
+
+// Chamada apos cada FlightSimulation lido no pai; compara com todos os outros voos ja lidos
+int sim_safety_on_position_update(int flight_idx, int rec_idx, FlightSimulation **all_sims, const int *counts_read, int flight_count, int *peer_flight_idx) {
+    return safety_evaluate_step(flight_idx, rec_idx, &all_sims[flight_idx][rec_idx], all_sims, counts_read, flight_count, peer_flight_idx, NULL, 0, 1);
 }
 
 int sim_safety_has_buffered(void) {

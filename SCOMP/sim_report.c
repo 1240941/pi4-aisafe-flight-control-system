@@ -183,3 +183,26 @@ int sim_report_write_file(const char *path, int flight_count, int steps_per_segm
     fprintf(stderr, "Final report saved to %s (validation: %s)\n", path, pass ? "PASS" : "FAIL");
     return 0;
 }
+
+// US107: append em tempo real antes do relatorio final US109
+int sim_report_append_live_violation(const char *path, const char *detail_line) {
+    FILE *out;
+
+    if (detail_line == NULL || detail_line[0] == '\0') {
+        return 0;
+    }
+    if (path == NULL || path[0] == '\0') {
+        path = SIM_REPORT_FILENAME;
+    }
+    out = fopen(path, "a");
+    if (out == NULL) {
+        perror("sim_report live violation fopen");
+        return -1;
+    }
+    fprintf(out, "[live safety] %s\n", detail_line);
+    if (fclose(out) != 0) {
+        perror("sim_report live violation fclose");
+        return -1;
+    }
+    return 0;
+}

@@ -4,6 +4,7 @@
 #include "flight_simulator.h"
 
 #include <semaphore.h>
+#include <signal.h>
 #include <stddef.h>
 #include <sys/types.h>
 

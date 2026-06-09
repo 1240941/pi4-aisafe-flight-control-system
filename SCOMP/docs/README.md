@@ -140,9 +140,11 @@ make clean && make
 | **US101** | Pai compara pares após cada passo sync; stderr + buffer |
 | **US102** | `SIGUSR1` em evento; paragem global ao 10.º evento |
 | **US103** | Tick no pipe sync antes de cada passo de física |
+| **US106** | Três threads no pai: sync + safety + report (`sim_parent_threads.c`) |
+| **US107** | Safety lê SHM; report em tempo real via cond vars |
 | **US109** | `simulation_report.txt` com PASS/FAIL após `waitpid` |
 
-Detalhe por US: [docs/us_100/readme.md](docs/us_100/readme.md) … [docs/us_109/readme.md](docs/us_109/readme.md) · índice: [docs/readme.md](docs/readme.md)
+Detalhe por US: [docs/us_100/readme.md](docs/us_100/readme.md) … [docs/us_109/readme.md](docs/us_109/readme.md), [docs/us_107/readme.md](docs/us_107/readme.md) · índice: [docs/readme.md](docs/readme.md)
 
 ---
 
@@ -153,7 +155,9 @@ Detalhe por US: [docs/us_100/readme.md](docs/us_100/readme.md) … [docs/us_109/
 | US100 | **OK** | Multi-processo, pipes, SIGINT, JSON |
 | US101 | **OK** | Haversine + previsto; alertas repetidos por par |
 | US102 | **OK** | SIGUSR1, limiar, paragem; sem deduplicação |
-| US103 | **OK** | Sync pipe por passo (fluxo principal) |
+| US103 | **OK** | Sync por semáforos + SHM (fluxo principal) |
+| US106 | **OK** | `sim_parent_threads.c`: sync + safety + report |
+| US107 | **OK** | SHM na safety thread; report em tempo real |
 | US109 | **OK** | `simulation_report.txt`, PASS/FAIL |
 
 ---
