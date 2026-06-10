@@ -109,6 +109,7 @@ void parent_sim_ctrl_destroy(ParentSimCtrl *ctrl) {
     (void)pthread_mutex_destroy(&ctrl->lock);
 }
 
+// US108: indice global s; sem_post tick e sem_wait done por voo activo
 static void *parent_sync_thread(void *arg) {
     ParentSimCtrl *ctrl = (ParentSimCtrl *)arg;
     SimSharedEnv *env;
@@ -162,7 +163,7 @@ static void *parent_sync_thread(void *arg) {
             }
             ctrl->simulation[i][ctrl->counts_read[i]] = shared->latest[i];
             ctrl->counts_read[i]++;
-            sim_ui_log_live_flight_record(i, s, &ctrl->plans[i], &ctrl->simulation[i][s]);
+            sim_ui_log_live_flight_record(i, s, &ctrl->plans[i], &ctrl->simulation[i][ctrl->counts_read[i] - 1]);
         }
 
         pthread_mutex_lock(&ctrl->lock);

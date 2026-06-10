@@ -42,6 +42,7 @@ void sim_child_run(int flight_index, const FlightPlan *plan, SimSharedRegion *sh
                 for (step = 0; step < total_steps_per_segment && !sim_child_should_terminate() && !shared->stop; step++) {
                     FlightSimulation rec;
 
+                    // US108: bloquear ate o pai autorizar este passo (barreira global)
                     if (sim_shared_sem_wait(tick_sem) != 0) {
                         if (sim_child_should_terminate() || shared->stop) {
                             break;
@@ -64,6 +65,7 @@ void sim_child_run(int flight_index, const FlightPlan *plan, SimSharedRegion *sh
                     physics_apply_step(&rec, leg, seg, &st, SIMULATION_STEP_DT_SECONDS);
                     shared->latest[flight_index] = rec;
 
+                    // US108: sinalizar ao pai que o passo terminou
                     if (sim_shared_sem_post(done_sem) != 0) {
                         perror("child sem_post done");
                         break;

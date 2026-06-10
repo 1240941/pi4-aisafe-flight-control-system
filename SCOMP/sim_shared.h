@@ -22,8 +22,8 @@ typedef struct {
     int shm_fd;
     char shm_name[64];
     int flight_count;
-    sem_t *tick_sem[MAX_FLIGHTS]; // pai: sem_post — filho: sem_wait 
-    sem_t *done_sem[MAX_FLIGHTS]; // filho: sem_post — pai: sem_wait 
+    sem_t *tick_sem[MAX_FLIGHTS]; // US108: pai sem_post — filho sem_wait
+    sem_t *done_sem[MAX_FLIGHTS]; // US108: filho sem_post — pai sem_wait
 } SimSharedEnv;
 
 size_t sim_shared_region_size(void);

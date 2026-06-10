@@ -17,7 +17,7 @@ US106 provides three pthreads in `sim_parent_threads.c`:
 
 | Thread                 | Role                                                                                                                              |
 |------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
-| `parent_sync_thread`   | Semaphore sync with children; copies `latest[]` into `simulation[][]`                                                             |
+| `parent_sync_thread`   | **US108:** `tick`/`done` semaphores with children; copies `latest[]` into `simulation[][]`                                        |
 | `parent_safety_thread` | **US107:** reads `shared->latest[]` via `sim_safety_check_shared_step()`                                                          |
 | `parent_report_thread` | **US107:** waits on `violation` / `violation_done`, logs via `sim_safety_log_event_realtime` + `sim_report_append_live_violation` |
 
