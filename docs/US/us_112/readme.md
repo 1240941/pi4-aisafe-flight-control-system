@@ -226,9 +226,9 @@ void renderIncludesBrandingSectionsAndFooter() {
 @Test
 void generateProducesBrandedConsoleReport() {
     flightPlans.saveRegistered(new FlightPlan(
-            "AI112-INT", "AI101", "CS-ALS01",
+            "AI112-INT", "AI101", "CS-AIS01",
             LocalDateTime.of(2026, 6, 12, 10, 0), 3000,
-            "pilot@alsafe.com", PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED));
+            "pilot@aisafe.com", PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED));
 
     final String output = service.generate(2026, 6);
 

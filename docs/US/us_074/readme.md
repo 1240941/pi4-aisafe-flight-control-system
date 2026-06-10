@@ -189,7 +189,7 @@ void rejectsWithoutSecurityClearance() {
 void scheduleDeactivationRejectsPastOrTodayDate() {
     DomainClock.setClock(Clock.fixed(LocalDate.of(2026, 6, 1).atStartOfDay(ZoneOffset.UTC).toInstant(), ZoneOffset.UTC));
     try {
-        final FlightRoute route = new FlightRoute("AL111", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ");
+        final FlightRoute route = new FlightRoute("AI111", "AISafe", "OPO", "LPPR", "VSE", "LPVZ");
         assertThrows(IllegalArgumentException.class, () -> route.scheduleDeactivation(LocalDate.of(2026, 6, 1)));
         assertThrows(IllegalArgumentException.class, () -> route.scheduleDeactivation(LocalDate.of(2026, 5, 1)));
     } finally {
@@ -207,7 +207,7 @@ void scheduleDeactivationRejectsPastOrTodayDate() {
 ```java
 @Test
 void isAvailableForDepartureOnHonoursDeactivationSchedule() {
-    final FlightRoute route = new FlightRoute("AL110", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ",
+    final FlightRoute route = new FlightRoute("AI110", "AISafe", "OPO", "LPPR", "VSE", "LPVZ",
             RouteStatus.DEACTIVATION_SCHEDULED, LocalDate.of(2026, 8, 1));
     assertTrue(route.isAvailableForDepartureOn(LocalDate.of(2026, 7, 31)));
     assertFalse(route.isAvailableForDepartureOn(LocalDate.of(2026, 8, 1)));
@@ -228,7 +228,7 @@ void registerRejectsDepartureOnOrAfterDeactivationDate() {
                     RouteStatus.DEACTIVATION_SCHEDULED, LocalDate.of(2026, 9, 1))));
     assertThrows(IllegalArgumentException.class, () ->
             service.registerFlightPlan(ROUTE, "AI0801", AIRCRAFT,
-                    LocalDateTime.of(2026, 9, 1, 10, 0), 1000, "pilot@alsafe.com"));
+                    LocalDateTime.of(2026, 9, 1, 10, 0), 1000, "pilot@aisafe.com"));
 }
 ```
 
@@ -242,9 +242,9 @@ void registerRejectsDepartureOnOrAfterDeactivationDate() {
 @Test
 void deactivateDelegatesWhenAuthorized() {
     // ... authz session with ATCC role ...
-    final FlightRoute result = controller.deactivateRoute("AL101", LocalDate.of(2026, 9, 1));
-    verify(auditLog).logRemoteRequest("atcc.alsafe@alsafe.com", "deactivateFlightRoute",
-            "route=AL101, effectiveFrom=2026-09-01");
+    final FlightRoute result = controller.deactivateRoute("AI101", LocalDate.of(2026, 9, 1));
+    verify(auditLog).logRemoteRequest("atcc.aisafe@aisafe.com", "deactivateFlightRoute",
+            "route=AI101, effectiveFrom=2026-09-01");
 }
 ```
 
@@ -299,7 +299,7 @@ mvn -B -pl aicontrol.core -am verify -Dmaven.javadoc.skip=true
 1. Start the backoffice console application.
 2. Authenticate as an **Air Transport Company Collaborator** with active security clearance (bootstrap example: see project bootstrap data).
 3. Open **Flight Routes > Deactivate flight route**.
-4. Enter route name (e.g. `AL201`) and a **future** deactivation date.
+4. Enter route name (e.g. `AI201`) and a **future** deactivation date.
 5. Confirm the route status becomes **DEACTIVATION_SCHEDULED** and that registering a plan (**US080**) on/after that date is rejected.
 
 **Remote (TCP / Air Transport Company App):** `DeactivateFlightRouteController` is the use-case entry point; remote requests are logged via `RemoteAccessAuditLog` before delegation to the service.

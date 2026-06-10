@@ -144,7 +144,7 @@ Run from `eapli.base`:
 mvn -B -pl aicontrol.app.backoffice.console -am verify
 ```
 
-Pilot bootstrap example: `pilot.demo@alsafe.com` / `Password1` (see project bootstrap).
+Pilot bootstrap example: `pilot.demo@aisafe.com` / `Password1` (see project bootstrap).
 
 ## 7. Observations
 

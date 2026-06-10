@@ -87,7 +87,7 @@ class ConsultWeatherDataControllerTest {
     final ConsultWeatherDataController controller = new ConsultWeatherDataController(authz, weatherRepo, areaRepo);
     final LocalDate day = LocalDate.of(2026, 5, 11);
     final WeatherData row = new WeatherData(
-        LocalDateTime.of(2026, 5, 11, 10, 0), 90, 5, "PT_NORTH", "wx@alsafe.com");
+        LocalDateTime.of(2026, 5, 11, 10, 0), 90, 5, "PT_NORTH", "wx@aisafe.com");
 
     doNothing().when(authz).ensureAuthenticatedUserHasAnyOf(
         AiControlRoles.WEATHER_PERSON,

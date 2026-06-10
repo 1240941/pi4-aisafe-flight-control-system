@@ -21,7 +21,7 @@ class DomainUserMapperTest {
     @Test
     void mapsPilotToDtoAndBack() {
         final Pilot pilot = new Pilot(
-                new UserEmail("pilot@alsafe.com"),
+                new UserEmail("pilot@aisafe.com"),
                 "Demo Pilot",
                 new PhoneNumber("+351977777777"),
                 new SecurityClearance(LocalDate.now().plusYears(2)),

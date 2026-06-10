@@ -109,14 +109,14 @@ PlantUML sources:
 ```java
 @Test
 void deactivatePilotSuccessfully() {
-    when(domainUsers.airTransportCompanyNameForUserEmail("atcc@alsafe.com"))
-            .thenReturn(Optional.of("ALSafe"));
-    when(pilotRepository.findByEmail(new UserEmail("pilot@alsafe.com")))
+    when(domainUsers.airTransportCompanyNameForUserEmail("atcc@aisafe.com"))
+            .thenReturn(Optional.of("AISafe"));
+    when(pilotRepository.findByEmail(new UserEmail("pilot@aisafe.com")))
             .thenReturn(Optional.of(activePilot));
-    when(flightPlanRepository.existsAssignedToPilotEmail("pilot@alsafe.com")).thenReturn(false);
+    when(flightPlanRepository.existsAssignedToPilotEmail("pilot@aisafe.com")).thenReturn(false);
     when(pilotRepository.update(any())).thenAnswer(inv -> inv.getArgument(0));
 
-    final Pilot result = service.deactivatePilot("pilot@alsafe.com", "atcc@alsafe.com");
+    final Pilot result = service.deactivatePilot("pilot@aisafe.com", "atcc@aisafe.com");
     assertEquals(PilotStatus.INACTIVE, result.pilotStatus());
 }
 ```
@@ -127,14 +127,14 @@ void deactivatePilotSuccessfully() {
 ```java
 @Test
 void deactivateRejectsWhenFlightPlansAreAssigned() {
-    when(domainUsers.airTransportCompanyNameForUserEmail("atcc@alsafe.com"))
-            .thenReturn(Optional.of("ALSafe"));
-    when(pilotRepository.findByEmail(new UserEmail("pilot@alsafe.com")))
+    when(domainUsers.airTransportCompanyNameForUserEmail("atcc@aisafe.com"))
+            .thenReturn(Optional.of("AISafe"));
+    when(pilotRepository.findByEmail(new UserEmail("pilot@aisafe.com")))
             .thenReturn(Optional.of(activePilot));
-    when(flightPlanRepository.existsAssignedToPilotEmail("pilot@alsafe.com")).thenReturn(true);
+    when(flightPlanRepository.existsAssignedToPilotEmail("pilot@aisafe.com")).thenReturn(true);
 
     assertThrows(IllegalArgumentException.class,
-            () -> service.deactivatePilot("pilot@alsafe.com", "atcc@alsafe.com"));
+            () -> service.deactivatePilot("pilot@aisafe.com", "atcc@aisafe.com"));
     verify(pilotRepository, never()).update(any());
 }
 ```
@@ -145,14 +145,14 @@ void deactivateRejectsWhenFlightPlansAreAssigned() {
 ```java
 @Test
 void deactivateRejectsWhenPilotBelongsToAnotherCompany() {
-    final Pilot activePilot = activePilot("pilot@alsafe.com", "OtherAirline");
-    when(domainUsers.airTransportCompanyNameForUserEmail("atcc@alsafe.com"))
-            .thenReturn(Optional.of("ALSafe"));
-    when(pilotRepository.findByEmail(new UserEmail("pilot@alsafe.com")))
+    final Pilot activePilot = activePilot("pilot@aisafe.com", "OtherAirline");
+    when(domainUsers.airTransportCompanyNameForUserEmail("atcc@aisafe.com"))
+            .thenReturn(Optional.of("AISafe"));
+    when(pilotRepository.findByEmail(new UserEmail("pilot@aisafe.com")))
             .thenReturn(Optional.of(activePilot));
 
     assertThrows(IllegalArgumentException.class,
-            () -> service.deactivatePilot("pilot@alsafe.com", "atcc@alsafe.com"));
+            () -> service.deactivatePilot("pilot@aisafe.com", "atcc@aisafe.com"));
     verify(pilotRepository, never()).update(any());
 }
 ```
@@ -163,15 +163,15 @@ void deactivateRejectsWhenPilotBelongsToAnotherCompany() {
 ```java
 @Test
 void deactivateRejectsWhenPilotAlreadyInactive() {
-    final Pilot inactivePilot = activePilot("pilot@alsafe.com", "ALSafe");
+    final Pilot inactivePilot = activePilot("pilot@aisafe.com", "AISafe");
     inactivePilot.deactivate();
-    when(domainUsers.airTransportCompanyNameForUserEmail("atcc@alsafe.com"))
-            .thenReturn(Optional.of("ALSafe"));
-    when(pilotRepository.findByEmail(new UserEmail("pilot@alsafe.com")))
+    when(domainUsers.airTransportCompanyNameForUserEmail("atcc@aisafe.com"))
+            .thenReturn(Optional.of("AISafe"));
+    when(pilotRepository.findByEmail(new UserEmail("pilot@aisafe.com")))
             .thenReturn(Optional.of(inactivePilot));
 
     assertThrows(IllegalArgumentException.class,
-            () -> service.deactivatePilot("pilot@alsafe.com", "atcc@alsafe.com"));
+            () -> service.deactivatePilot("pilot@aisafe.com", "atcc@aisafe.com"));
     verify(pilotRepository, never()).update(any());
 }
 ```
@@ -186,7 +186,7 @@ void deactivateDelegatesWhenAuthorizedWithSession() {
     final DeactivatePilotService service = mock(DeactivatePilotService.class);
     final UserSession session = mock(UserSession.class);
     final var user = UserBuilderHelper.builder()
-            .withEmail("atcc.alsafe@alsafe.com")
+            .withEmail("atcc.aisafe@aisafe.com")
             .withRoles(AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR)
             .build();
     when(authz.session()).thenReturn(Optional.of(session));
@@ -194,17 +194,17 @@ void deactivateDelegatesWhenAuthorizedWithSession() {
     doNothing().when(authz).ensureAuthenticatedUserHasAnyOf(
             AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR);
 
-    final Pilot deactivated = pilot("pilot@alsafe.com", PilotStatus.INACTIVE);
-    when(service.deactivatePilot("pilot@alsafe.com", "atcc.alsafe@alsafe.com"))
+    final Pilot deactivated = pilot("pilot@aisafe.com", PilotStatus.INACTIVE);
+    when(service.deactivatePilot("pilot@aisafe.com", "atcc.aisafe@aisafe.com"))
             .thenReturn(deactivated);
 
     final DeactivatePilotController controller = new DeactivatePilotController(authz, service);
-    final Pilot result = controller.deactivatePilot("pilot@alsafe.com");
+    final Pilot result = controller.deactivatePilot("pilot@aisafe.com");
 
     assertSame(deactivated, result);
     verify(authz).ensureAuthenticatedUserHasAnyOf(
             AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR);
-    verify(service).deactivatePilot("pilot@alsafe.com", "atcc.alsafe@alsafe.com");
+    verify(service).deactivatePilot("pilot@aisafe.com", "atcc.aisafe@aisafe.com");
 }
 ```
 
@@ -216,11 +216,11 @@ void deactivateDelegatesWhenAuthorizedWithSession() {
 void deactivatePersistsInactiveStatusWhenNoAssignedPlans() {
     pilotRepository.save(activePilot());
 
-    final Pilot result = service.deactivatePilot("pilot@alsafe.com", "atcc@alsafe.com");
+    final Pilot result = service.deactivatePilot("pilot@aisafe.com", "atcc@aisafe.com");
 
     assertEquals(PilotStatus.INACTIVE, result.pilotStatus());
     assertEquals(PilotStatus.INACTIVE,
-            pilotRepository.findByEmail(new UserEmail("pilot@alsafe.com"))
+            pilotRepository.findByEmail(new UserEmail("pilot@aisafe.com"))
                     .orElseThrow().pilotStatus());
 }
 
@@ -228,14 +228,14 @@ void deactivatePersistsInactiveStatusWhenNoAssignedPlans() {
 void deactivateRejectsWhenRegisteredFlightPlanAssigned() {
     pilotRepository.save(activePilot());
     flightPlanRepository.saveRegistered(new FlightPlan(
-            "AI0771", "AI101", "CS-ALS01",
+            "AI0771", "AI101", "CS-AIS01",
             LocalDateTime.of(2026, 6, 1, 14, 0), 3500,
-            "pilot@alsafe.com", PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED));
+            "pilot@aisafe.com", PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED));
 
     assertThrows(IllegalArgumentException.class,
-            () -> service.deactivatePilot("pilot@alsafe.com", "atcc@alsafe.com"));
+            () -> service.deactivatePilot("pilot@aisafe.com", "atcc@aisafe.com"));
     assertEquals(PilotStatus.ACTIVE,
-            pilotRepository.findByEmail(new UserEmail("pilot@alsafe.com"))
+            pilotRepository.findByEmail(new UserEmail("pilot@aisafe.com"))
                     .orElseThrow().pilotStatus());
 }
 ```
@@ -275,7 +275,7 @@ mvn -B -pl aicontrol.persistence.impl -am "-Dtest=eapli.aicontrol.pilotmanagemen
 
 Demo:
 
-1. Login as ATCC (`atcc.alsafe@alsafe.com` / `Password1`).
+1. Login as ATCC (`atcc.aisafe@aisafe.com` / `Password1`).
 2. **Pilots > Deactivate pilot**.
 3. Enter pilot email without assigned registered plans → success (`INACTIVE`).
 4. Enter pilot with a registered flight plan (US080) → error message.

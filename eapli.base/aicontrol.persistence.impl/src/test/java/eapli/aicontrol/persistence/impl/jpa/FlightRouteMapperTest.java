@@ -15,8 +15,8 @@ class FlightRouteMapperTest {
     @Test
     void mapsDomainToDtoAndBack() {
         final FlightRoute route = new FlightRoute(
-                "AL301",
-                "ALSafe",
+                "AI301",
+                "AISafe",
                 "OPO",
                 "LPPR",
                 "VSE",
@@ -36,7 +36,7 @@ class FlightRouteMapperTest {
 
     @Test
     void mapsDeactivationEffectiveDate() {
-        final FlightRoute route = new FlightRoute("AL302", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ",
+        final FlightRoute route = new FlightRoute("AI302", "AISafe", "OPO", "LPPR", "VSE", "LPVZ",
                 RouteStatus.DEACTIVATION_SCHEDULED, LocalDate.of(2026, 10, 1));
         final FlightRoute roundTrip = FlightRouteMapper.toDomain(FlightRouteMapper.toDto(route));
         assertEquals(LocalDate.of(2026, 10, 1), roundTrip.deactivationEffectiveDate().orElseThrow());

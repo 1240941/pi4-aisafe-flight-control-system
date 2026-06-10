@@ -40,24 +40,24 @@ class DeactivateFlightRouteControllerTest {
                 .withUsername("atcc")
                 .withPassword("Password1")
                 .withName("AT", "CC")
-                .withEmail("atcc.alsafe@alsafe.com")
+                .withEmail("atcc.aisafe@aisafe.com")
                 .withRoles(AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR)
                 .build();
         when(authz.session()).thenReturn(Optional.of(session));
         when(session.authenticatedUser()).thenReturn(user);
         doNothing().when(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR);
 
-        final FlightRoute saved = new FlightRoute("AL101", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ");
-        when(service.deactivateRouteForMyCompany("AL101", LocalDate.of(2026, 9, 1), "atcc.alsafe@alsafe.com"))
+        final FlightRoute saved = new FlightRoute("AI101", "AISafe", "OPO", "LPPR", "VSE", "LPVZ");
+        when(service.deactivateRouteForMyCompany("AI101", LocalDate.of(2026, 9, 1), "atcc.aisafe@aisafe.com"))
                 .thenReturn(saved);
 
         final DeactivateFlightRouteController controller =
                 new DeactivateFlightRouteController(authz, service, auditLog);
-        final FlightRoute result = controller.deactivateRoute("AL101", LocalDate.of(2026, 9, 1));
+        final FlightRoute result = controller.deactivateRoute("AI101", LocalDate.of(2026, 9, 1));
 
         assertSame(saved, result);
-        verify(auditLog).logRemoteRequest("atcc.alsafe@alsafe.com", "deactivateFlightRoute",
-                "route=AL101, effectiveFrom=2026-09-01");
+        verify(auditLog).logRemoteRequest("atcc.aisafe@aisafe.com", "deactivateFlightRoute",
+                "route=AI101, effectiveFrom=2026-09-01");
     }
 
     @Test
@@ -68,7 +68,7 @@ class DeactivateFlightRouteControllerTest {
         final DeactivateFlightRouteController controller = new DeactivateFlightRouteController(
                 authz, mock(DeactivateFlightRouteService.class), mock(RemoteAccessAuditLog.class));
         assertThrows(IllegalStateException.class,
-                () -> controller.deactivateRoute("AL101", LocalDate.of(2026, 9, 1)));
+                () -> controller.deactivateRoute("AI101", LocalDate.of(2026, 9, 1)));
     }
 
     @Test
@@ -79,7 +79,7 @@ class DeactivateFlightRouteControllerTest {
         final DeactivateFlightRouteController controller = new DeactivateFlightRouteController(
                 authz, mock(DeactivateFlightRouteService.class), mock(RemoteAccessAuditLog.class));
         assertThrows(IllegalStateException.class,
-                () -> controller.deactivateRoute("AL101", LocalDate.of(2026, 9, 1)));
+                () -> controller.deactivateRoute("AI101", LocalDate.of(2026, 9, 1)));
     }
 
     @Test

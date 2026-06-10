@@ -29,7 +29,7 @@ class InMemoryDomainUserRepositoryTest {
     @Test
     void saveExistsFindPilotAndCompanyNameWork() {
         final Pilot pilot = new Pilot(
-                new UserEmail("pilot@alsafe.com"),
+                new UserEmail("pilot@aisafe.com"),
                 "Demo Pilot",
                 new PhoneNumber("+351977777777"),
                 new SecurityClearance(LocalDate.now().plusYears(2)),
@@ -41,12 +41,12 @@ class InMemoryDomainUserRepositoryTest {
                 PilotStatus.ACTIVE);
         repository.save(pilot);
 
-        assertTrue(repository.existsByEmail(new UserEmail("PILOT@ALSAFE.COM")));
-        assertTrue(repository.findPilotByEmail("pilot@alsafe.com").isPresent());
-        assertEquals("AISafe", repository.findPilotByEmail("pilot@alsafe.com").orElseThrow().companyName());
+        assertTrue(repository.existsByEmail(new UserEmail("PILOT@aisafe.com")));
+        assertTrue(repository.findPilotByEmail("pilot@aisafe.com").isPresent());
+        assertEquals("AISafe", repository.findPilotByEmail("pilot@aisafe.com").orElseThrow().companyName());
 
         final AirTransportCompanyCollaborator atcc = new AirTransportCompanyCollaborator(
-                new UserEmail("ops@alsafe.com"),
+                new UserEmail("ops@aisafe.com"),
                 "Ops User",
                 new PhoneNumber("+351900000000"),
                 new SecurityClearance(LocalDate.now().plusYears(1)),
@@ -56,7 +56,7 @@ class InMemoryDomainUserRepositoryTest {
                 "Dispatcher");
         repository.save(atcc);
 
-        final Optional<String> company = repository.airTransportCompanyNameForUserEmail("ops@alsafe.com");
+        final Optional<String> company = repository.airTransportCompanyNameForUserEmail("ops@aisafe.com");
         assertTrue(company.isPresent());
         assertEquals("TAP", company.orElseThrow());
     }
@@ -64,10 +64,10 @@ class InMemoryDomainUserRepositoryTest {
     @Test
     void hasValidSecurityClearanceForUserEmail() {
         repository.save(new AirTransportCompanyCollaborator(
-                new UserEmail("atcc@alsafe.com"), "ATCC", new PhoneNumber("+351900000003"),
+                new UserEmail("atcc@aisafe.com"), "ATCC", new PhoneNumber("+351900000003"),
                 new SecurityClearance(LocalDate.now().plusYears(2)), new SkillsAssessment(LocalDate.now().minusMonths(1)),
-                UserStatus.ACTIVE, "ALSafe", "Dispatcher"));
-        assertTrue(repository.hasValidSecurityClearanceForUserEmail("atcc@alsafe.com"));
-        assertFalse(repository.hasValidSecurityClearanceForUserEmail("missing@alsafe.com"));
+                UserStatus.ACTIVE, "AISafe", "Dispatcher"));
+        assertTrue(repository.hasValidSecurityClearanceForUserEmail("atcc@aisafe.com"));
+        assertFalse(repository.hasValidSecurityClearanceForUserEmail("missing@aisafe.com"));
     }
 }

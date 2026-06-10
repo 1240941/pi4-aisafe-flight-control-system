@@ -16,7 +16,7 @@ public class CustomerCollaboratorBootstrapper {
     public boolean execute() {
         try {
             safeCollaborator(
-                    "atcc.alsafe@alsafe.com",
+                    "atcc.aisafe@aisafe.com",
                     "+351966666666",
                     CustomerType.AIR_TRANSPORT_COMPANY,
                     "AISafe",

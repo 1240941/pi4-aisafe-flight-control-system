@@ -90,7 +90,7 @@ class RegisterWeatherDataControllerTest {
                 .withUsername("wx")
                 .withPassword("Password1")
                 .withName("Wx", "Person")
-                .withEmail("wx@alsafe.com")
+                .withEmail("wx@aisafe.com")
                 .withRoles(AiControlRoles.WEATHER_PERSON)
                 .build();
 
@@ -105,7 +105,7 @@ class RegisterWeatherDataControllerTest {
                 "PT_NORTH", LocalDateTime.of(2026, 5, 11, 9, 0), 200, 15);
 
         assertNotNull(result);
-        assertEquals("wx@alsafe.com", result.weatherPersonEmail());
+        assertEquals("wx@aisafe.com", result.weatherPersonEmail());
         verify(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.WEATHER_PERSON);
     }
 

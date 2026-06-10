@@ -140,7 +140,7 @@ void rejectPilotWithoutRequiredSpecificData() {
 
     assertThrows(IllegalArgumentException.class, () -> service.registerUser(
             "pilot@aicontrol.local", "Pilot User", "+351923456789",
-            SEC, SKILLS, "PILOT", Map.of("companyName", "ALSafe")));
+            SEC, SKILLS, "PILOT", Map.of("companyName", "AISafe")));
 }
 ```
 

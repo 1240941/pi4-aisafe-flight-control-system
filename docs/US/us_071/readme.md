@@ -113,7 +113,7 @@ Delivered in `eapli.base` as above. **Pending flight** rows are stored in **`OPE
 
 ## 6. Integration/Demonstration
 
-1. Start backoffice; log in as an **Air Transport Company Collaborator** for a company that has fleet rows (e.g. bootstrap **ALSafe**).
+1. Start backoffice; log in as an **Air Transport Company Collaborator** for a company that has fleet rows (e.g. bootstrap **AISafe**).
 2. **Fleet → Decommission aircraft (US071)**; enter a **registration** belonging to that company.
 3. To test US071.3 manually: insert a row into **`OPERATIONAL_FLIGHT`** with `status = 'PENDING'` for that registration/company (or use the persistence test as reference), then confirm decommission is rejected.
 4. **US071.2:** when flight registration exists in code, call **`FleetAircraftRepository.isRetiredInCompanyFleet(...)`** before accepting a new flight for that registration.

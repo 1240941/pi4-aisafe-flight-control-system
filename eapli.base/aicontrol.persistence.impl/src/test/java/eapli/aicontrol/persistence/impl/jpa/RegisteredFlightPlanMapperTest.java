@@ -17,10 +17,10 @@ class RegisteredFlightPlanMapperTest {
         final FlightPlan domain = new FlightPlan(
                 "AI0801",
                 "AI101",
-                "CS-ALS01",
+                "CS-AIS01",
                 LocalDateTime.of(2026, 6, 1, 14, 0),
                 3500,
-                "pilot@alsafe.com",
+                "pilot@aisafe.com",
                 PlanStatus.DRAFT,
                 PlanTestStatus.NOT_TESTED);
 

@@ -45,7 +45,7 @@ class ValidateFlightPlanControllerTest {
                 .withUsername("pilot")
                 .withPassword("Password1")
                 .withName("Test", "Pilot")
-                .withEmail("pilot@alsafe.com")
+                .withEmail("pilot@aisafe.com")
                 .withRoles(AiControlRoles.PILOT)
                 .build();
 
@@ -55,7 +55,7 @@ class ValidateFlightPlanControllerTest {
 
         final FlightPlanValidationReport expected = new FlightPlanValidationReport(
                 false, "AI0801", Instant.now(), Optional.empty(), List.of(), Optional.empty());
-        when(service.validate("AI0801", "pilot@alsafe.com")).thenReturn(expected);
+        when(service.validate("AI0801", "pilot@aisafe.com")).thenReturn(expected);
 
         final FlightPlanValidationReport result = controller.validateFlightPlan("AI0801");
         assertEquals(expected, result);

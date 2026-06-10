@@ -36,10 +36,10 @@ class ReportValueObjectsTest {
 
     @Test
     void flightDesignatorTrimsAndExposesValue() {
-        final FlightDesignator designator = new FlightDesignator(" AL1121 ");
-        assertEquals("AL1121", designator.designator());
-        assertEquals(designator, new FlightDesignator("AL1121"));
-        assertNotEquals(designator, new FlightDesignator("AL1122"));
+        final FlightDesignator designator = new FlightDesignator(" AI1121 ");
+        assertEquals("AI1121", designator.designator());
+        assertEquals(designator, new FlightDesignator("AI1121"));
+        assertNotEquals(designator, new FlightDesignator("AI1122"));
     }
 
     @Test

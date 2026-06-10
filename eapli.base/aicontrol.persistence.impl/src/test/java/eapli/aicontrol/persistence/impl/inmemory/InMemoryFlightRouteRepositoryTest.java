@@ -17,24 +17,24 @@ class InMemoryFlightRouteRepositoryTest {
 
     @Test
     void saveAndExistsByRouteNameIsCaseInsensitive() {
-        final FlightRoute route = new FlightRoute("AL201", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ");
+        final FlightRoute route = new FlightRoute("AI201", "AISafe", "OPO", "LPPR", "VSE", "LPVZ");
 
-        assertFalse(repo.existsByRouteName("al201"));
+        assertFalse(repo.existsByRouteName("ai201"));
 
         final FlightRoute saved = repo.save(route);
 
         assertSame(route, saved);
-        assertTrue(repo.existsByRouteName("AL201"));
-        assertTrue(repo.existsByRouteName("al201"));
+        assertTrue(repo.existsByRouteName("AI201"));
+        assertTrue(repo.existsByRouteName("ai201"));
     }
 
     @Test
     void findByRouteNameReturnsSavedRoute() {
-        final FlightRoute route = new FlightRoute("AL202", "ALSafe", "OPO", "LPPR", "LIS", "LPPT");
+        final FlightRoute route = new FlightRoute("AI202", "AISafe", "OPO", "LPPR", "LIS", "LPPT");
         repo.save(route);
 
-        assertTrue(repo.findByRouteName("al202").isPresent());
-        assertEquals("AL202", repo.findByRouteName("AL202").orElseThrow().routeName());
+        assertTrue(repo.findByRouteName("ai202").isPresent());
+        assertEquals("AI202", repo.findByRouteName("AI202").orElseThrow().routeName());
         assertTrue(repo.findByRouteName("unknown").isEmpty());
     }
 }

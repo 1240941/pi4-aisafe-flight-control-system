@@ -29,9 +29,9 @@ class ConsultWeatherDataServiceTest {
     final ConsultWeatherDataService service = new ConsultWeatherDataService(weatherRepo, areaRepo);
     final LocalDate day = LocalDate.of(2026, 5, 11);
     final WeatherData morning = new WeatherData(
-        LocalDateTime.of(2026, 5, 11, 9, 0), 200, 15, "PT_NORTH", "wx@alsafe.com");
+        LocalDateTime.of(2026, 5, 11, 9, 0), 200, 15, "PT_NORTH", "wx@aisafe.com");
     final WeatherData afternoon = new WeatherData(
-        LocalDateTime.of(2026, 5, 11, 14, 30), 180, 12, "PT_NORTH", "wx@alsafe.com");
+        LocalDateTime.of(2026, 5, 11, 14, 30), 180, 12, "PT_NORTH", "wx@aisafe.com");
 
     when(areaRepo.findByAreaCode("PT_NORTH"))
         .thenReturn(Optional.of(new AirControlArea("PT_NORTH", 1, 1, 2, 2, 0)));

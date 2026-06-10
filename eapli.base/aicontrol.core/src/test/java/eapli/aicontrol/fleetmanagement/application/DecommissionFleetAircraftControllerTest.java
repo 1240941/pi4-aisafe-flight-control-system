@@ -27,7 +27,7 @@ class DecommissionFleetAircraftControllerTest {
                 .withUsername("atcc")
                 .withPassword("Password1")
                 .withName("AT", "CC")
-                .withEmail("atcc@alsafe.com")
+                .withEmail("atcc@aisafe.com")
                 .withRoles(AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR)
                 .build();
         when(authz.session()).thenReturn(Optional.of(session));
@@ -37,7 +37,7 @@ class DecommissionFleetAircraftControllerTest {
         final DecommissionFleetAircraftController controller = new DecommissionFleetAircraftController(authz, service);
         controller.decommissionAircraft("CS-TST");
 
-        verify(service).decommissionMyCompanyAircraft("atcc@alsafe.com", "CS-TST");
+        verify(service).decommissionMyCompanyAircraft("atcc@aisafe.com", "CS-TST");
     }
 
     @Test

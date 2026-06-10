@@ -12,8 +12,8 @@ class RouteNameTest {
 
     @Test
     void normalizesToUpperCase() {
-        final RouteName name = new RouteName(" al101 ");
-        assertEquals("AL101", name.name());
+        final RouteName name = new RouteName(" ai101 ");
+        assertEquals("AI101", name.name());
     }
 
     @Test
@@ -24,15 +24,15 @@ class RouteNameTest {
 
     @Test
     void equalsAndHashCode() {
-        final RouteName left = new RouteName("AL101");
-        final RouteName same = new RouteName("al101");
-        final RouteName other = new RouteName("AL102");
+        final RouteName left = new RouteName("AI101");
+        final RouteName same = new RouteName("ai101");
+        final RouteName other = new RouteName("AI102");
 
         assertEquals(left, same);
         assertEquals(left.hashCode(), same.hashCode());
         assertNotEquals(left, other);
         assertNotEquals(left, null);
-        assertNotEquals(left, "AL101");
+        assertNotEquals(left, "AI101");
     }
 
     @Test

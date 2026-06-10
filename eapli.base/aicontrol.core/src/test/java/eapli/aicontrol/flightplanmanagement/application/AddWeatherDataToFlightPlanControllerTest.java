@@ -50,7 +50,7 @@ class AddWeatherDataToFlightPlanControllerTest {
                 .withUsername("pilot")
                 .withPassword("Password1")
                 .withName("Pi", "Lot")
-                .withEmail("pilot@alsafe.com")
+                .withEmail("pilot@aisafe.com")
                 .withRoles(AiControlRoles.PILOT)
                 .build();
 
@@ -60,16 +60,16 @@ class AddWeatherDataToFlightPlanControllerTest {
 
         final LocalDateTime at = LocalDateTime.of(2026, 6, 1, 10, 0);
         final FlightPlan saved = new FlightPlan(
-                "AI9001", "AI101", "CS-ALS01", at, 100, "pilot@alsafe.com",
+                "AI9001", "AI101", "CS-AIS01", at, 100, "pilot@aisafe.com",
                 PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED, List.of(3L));
-        when(service.addWeatherByReference("AI9001", 3L, "pilot@alsafe.com")).thenReturn(saved);
+        when(service.addWeatherByReference("AI9001", 3L, "pilot@aisafe.com")).thenReturn(saved);
 
         final AddWeatherDataToFlightPlanController controller =
                 new AddWeatherDataToFlightPlanController(authz, service, auditLog);
         final FlightPlan result = controller.addWeatherByReference("AI9001", 3L);
 
         assertEquals(saved, result);
-        verify(auditLog).logRemoteRequest("pilot@alsafe.com", "addWeatherDataToFlightPlan",
+        verify(auditLog).logRemoteRequest("pilot@aisafe.com", "addWeatherDataToFlightPlan",
                 "designator=AI9001, weatherDataId=3");
     }
 }

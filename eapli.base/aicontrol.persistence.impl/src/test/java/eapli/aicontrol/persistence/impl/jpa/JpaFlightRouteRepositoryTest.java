@@ -18,24 +18,24 @@ class JpaFlightRouteRepositoryTest {
 
     @Test
     void saveAndExistsByRouteNameIsCaseInsensitive() {
-        final FlightRoute route = new FlightRoute("AL401", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ");
+        final FlightRoute route = new FlightRoute("AI401", "AISafe", "OPO", "LPPR", "VSE", "LPVZ");
 
-        assertFalse(repo.existsByRouteName("al401"));
+        assertFalse(repo.existsByRouteName("ai401"));
 
         final FlightRoute saved = repo.save(route);
 
-        assertEquals("AL401", saved.routeName());
-        assertTrue(repo.existsByRouteName("AL401"));
-        assertTrue(repo.existsByRouteName("al401"));
+        assertEquals("AI401", saved.routeName());
+        assertTrue(repo.existsByRouteName("AI401"));
+        assertTrue(repo.existsByRouteName("ai401"));
     }
 
     @Test
     void findByRouteNameReturnsSavedRoute() {
-        final FlightRoute route = new FlightRoute("AL402", "ALSafe", "OPO", "LPPR", "LIS", "LPPT");
+        final FlightRoute route = new FlightRoute("AI402", "AISafe", "OPO", "LPPR", "LIS", "LPPT");
         repo.save(route);
 
-        assertTrue(repo.findByRouteName("al402").isPresent());
-        assertEquals("AL402", repo.findByRouteName("AL402").orElseThrow().routeName());
+        assertTrue(repo.findByRouteName("ai402").isPresent());
+        assertEquals("AI402", repo.findByRouteName("AI402").orElseThrow().routeName());
         assertTrue(repo.findByRouteName("unknown").isEmpty());
     }
 }

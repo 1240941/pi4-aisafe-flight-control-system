@@ -9,13 +9,13 @@ class CompanyInitialsTest {
 
     @Test
     void singleWordUsesFirstTwoLetters() {
-        assertEquals("AL", CompanyInitials.fromCompanyName("ALSafe"));
-        assertEquals("AL", CompanyInitials.fromCompanyName("  ALSafe  "));
+        assertEquals("AI", CompanyInitials.fromCompanyName("AISafe"));
+        assertEquals("AI", CompanyInitials.fromCompanyName("  AISafe  "));
     }
 
     @Test
     void singleWordStripsNonLettersBeforeTakingInitials() {
-        assertEquals("AL", CompanyInitials.fromCompanyName("AL-Safe"));
+        assertEquals("AI", CompanyInitials.fromCompanyName("AI-Safe"));
     }
 
     @Test

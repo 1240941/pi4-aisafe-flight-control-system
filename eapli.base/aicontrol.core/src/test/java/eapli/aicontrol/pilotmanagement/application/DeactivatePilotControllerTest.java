@@ -37,22 +37,22 @@ class DeactivatePilotControllerTest {
                 .withUsername("atcc")
                 .withPassword("Password1")
                 .withName("AT", "CC")
-                .withEmail("atcc.alsafe@alsafe.com")
+                .withEmail("atcc.aisafe@aisafe.com")
                 .withRoles(AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR)
                 .build();
         when(authz.session()).thenReturn(Optional.of(session));
         when(session.authenticatedUser()).thenReturn(user);
         doNothing().when(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR);
 
-        final Pilot deactivated = pilot("pilot@alsafe.com", PilotStatus.INACTIVE);
-        when(service.deactivatePilot("pilot@alsafe.com", "atcc.alsafe@alsafe.com")).thenReturn(deactivated);
+        final Pilot deactivated = pilot("pilot@aisafe.com", PilotStatus.INACTIVE);
+        when(service.deactivatePilot("pilot@aisafe.com", "atcc.aisafe@aisafe.com")).thenReturn(deactivated);
 
         final DeactivatePilotController controller = new DeactivatePilotController(authz, service);
-        final Pilot result = controller.deactivatePilot("pilot@alsafe.com");
+        final Pilot result = controller.deactivatePilot("pilot@aisafe.com");
 
         assertSame(deactivated, result);
         verify(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR);
-        verify(service).deactivatePilot("pilot@alsafe.com", "atcc.alsafe@alsafe.com");
+        verify(service).deactivatePilot("pilot@aisafe.com", "atcc.aisafe@aisafe.com");
     }
 
     @Test
@@ -65,7 +65,7 @@ class DeactivatePilotControllerTest {
         final DeactivatePilotController controller = new DeactivatePilotController(authz, service);
 
         assertThrows(IllegalStateException.class,
-                () -> controller.deactivatePilot("pilot@alsafe.com"));
+                () -> controller.deactivatePilot("pilot@aisafe.com"));
     }
 
     @Test
@@ -78,7 +78,7 @@ class DeactivatePilotControllerTest {
         final DeactivatePilotController controller = new DeactivatePilotController(authz, service);
 
         assertThrows(IllegalStateException.class,
-                () -> controller.deactivatePilot("pilot@alsafe.com"));
+                () -> controller.deactivatePilot("pilot@aisafe.com"));
     }
 
     @Test
@@ -97,7 +97,7 @@ class DeactivatePilotControllerTest {
                 new SecurityClearance(LocalDate.now().plusYears(1)),
                 new SkillsAssessment(LocalDate.now().minusYears(1)),
                 UserStatus.ACTIVE,
-                "ALSafe",
+                "AISafe",
                 "Captain",
                 new CertifiedAircraftModelNames(List.of("A320")),
                 status);

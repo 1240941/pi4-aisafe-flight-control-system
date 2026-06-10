@@ -12,10 +12,10 @@ class FlightRouteTest {
 
     @Test
     void createsActiveRouteWhenValid() {
-        final FlightRoute route = new FlightRoute("al101", "ALSafe",
+        final FlightRoute route = new FlightRoute("ai101", "AISafe",
                 "opo", "lppr", "vse", "lpvz");
-        assertEquals("AL101", route.routeName());
-        assertEquals("ALSafe", route.companyName());
+        assertEquals("AI101", route.routeName());
+        assertEquals("AISafe", route.companyName());
         assertEquals("OPO", route.departureIata());
         assertEquals("LPPR", route.departureIcao());
         assertEquals("VSE", route.arrivalIata());
@@ -26,12 +26,12 @@ class FlightRouteTest {
     @Test
     void rejectsDuplicateAirports() {
         assertThrows(IllegalArgumentException.class,
-                () -> new FlightRoute("AL102", "ALSafe", "OPO", "LPPR", "OPO", "LPPR"));
+                () -> new FlightRoute("AI102", "AISafe", "OPO", "LPPR", "OPO", "LPPR"));
     }
 
     @Test
     void allowsSameIataWithDifferentIcao() {
-        final FlightRoute route = new FlightRoute("AL103", "ALSafe", "OPO", "LPPR", "OPO", "XXXX");
+        final FlightRoute route = new FlightRoute("AI103", "AISafe", "OPO", "LPPR", "OPO", "XXXX");
         assertEquals("OPO", route.departureIata());
         assertEquals("OPO", route.arrivalIata());
         assertNotEquals(route.departureIcao(), route.arrivalIcao());
@@ -40,69 +40,69 @@ class FlightRouteTest {
     @Test
     void rejectsInvalidRouteNameFormat() {
         assertThrows(IllegalArgumentException.class,
-                () -> new FlightRoute("A1", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ"));
+                () -> new FlightRoute("A1", "AISafe", "OPO", "LPPR", "VSE", "LPVZ"));
         assertThrows(IllegalArgumentException.class,
-                () -> new FlightRoute("AL12345", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ"));
+                () -> new FlightRoute("AL12345", "AISafe", "OPO", "LPPR", "VSE", "LPVZ"));
         assertThrows(IllegalArgumentException.class,
-                () -> new FlightRoute("ALPH", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ"));
+                () -> new FlightRoute("ALPH", "AISafe", "OPO", "LPPR", "VSE", "LPVZ"));
     }
 
     @Test
     void rejectsRouteNameNotMatchingCompanyInitials() {
         assertThrows(IllegalArgumentException.class,
-                () -> new FlightRoute("TP101", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ"));
+                () -> new FlightRoute("TP101", "AISafe", "OPO", "LPPR", "VSE", "LPVZ"));
     }
 
     @Test
     void rejectsBlankOrNullMandatoryFields() {
         assertThrows(IllegalArgumentException.class,
-                () -> new FlightRoute(null, "ALSafe", "OPO", "LPPR", "VSE", "LPVZ"));
+                () -> new FlightRoute(null, "AISafe", "OPO", "LPPR", "VSE", "LPVZ"));
         assertThrows(IllegalArgumentException.class,
-                () -> new FlightRoute("AL101", "  ", "OPO", "LPPR", "VSE", "LPVZ"));
+                () -> new FlightRoute("AI101", "  ", "OPO", "LPPR", "VSE", "LPVZ"));
         assertThrows(IllegalArgumentException.class,
-                () -> new FlightRoute("AL101", "ALSafe", "OP", "LPPR", "VSE", "LPVZ"));
+                () -> new FlightRoute("AI101", "AISafe", "OP", "LPPR", "VSE", "LPVZ"));
         assertThrows(IllegalArgumentException.class,
-                () -> new FlightRoute("AL101", "ALSafe", "OPO", "LPR", "VSE", "LPVZ"));
+                () -> new FlightRoute("AI101", "AISafe", "OPO", "LPR", "VSE", "LPVZ"));
     }
 
     @Test
     void equalsAndHashCodeByRouteName() {
-        final FlightRoute first = new FlightRoute("AL101", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ");
-        final FlightRoute sameName = new FlightRoute("AL101", "ALSafe", "LIS", "LPPT", "OPO", "LPPR");
-        final FlightRoute other = new FlightRoute("AL102", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ");
+        final FlightRoute first = new FlightRoute("AI101", "AISafe", "OPO", "LPPR", "VSE", "LPVZ");
+        final FlightRoute sameName = new FlightRoute("AI101", "AISafe", "LIS", "LPPT", "OPO", "LPPR");
+        final FlightRoute other = new FlightRoute("AI102", "AISafe", "OPO", "LPPR", "VSE", "LPVZ");
 
         assertEquals(first, first);
         assertEquals(first, sameName);
         assertEquals(first.hashCode(), sameName.hashCode());
         assertNotEquals(first, other);
         assertNotEquals(null, first);
-        assertNotEquals("AL101", first);
+        assertNotEquals("AI101", first);
     }
 
     @Test
     void validateCanBeCalledExplicitly() {
-        final FlightRoute route = new FlightRoute("AL104", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ");
+        final FlightRoute route = new FlightRoute("AI104", "AISafe", "OPO", "LPPR", "VSE", "LPVZ");
         route.validate();
         assertEquals(RouteStatus.ACTIVE, route.status());
     }
 
     @Test
     void reconstitutesWithExplicitStatus() {
-        final FlightRoute route = new FlightRoute("AL107", "ALSafe",
+        final FlightRoute route = new FlightRoute("AI107", "AISafe",
                 "OPO", "LPPR", "VSE", "LPVZ", RouteStatus.SUSPENDED);
         assertEquals(RouteStatus.SUSPENDED, route.status());
-        assertEquals("AL107", route.routeName());
+        assertEquals("AI107", route.routeName());
     }
 
     @Test
     void sevenArgConstructorRejectsNullStatus() {
         assertThrows(NullPointerException.class,
-                () -> new FlightRoute("AL108", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ", null));
+                () -> new FlightRoute("AI108", "AISafe", "OPO", "LPPR", "VSE", "LPVZ", null));
     }
 
     @Test
     void validateRejectsNullCompanyNameViaReflection() throws Exception {
-        final FlightRoute route = new FlightRoute("AL109", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ");
+        final FlightRoute route = new FlightRoute("AI109", "AISafe", "OPO", "LPPR", "VSE", "LPVZ");
         final var field = FlightRoute.class.getDeclaredField("companyName");
         field.setAccessible(true);
         field.set(route, null);
@@ -111,7 +111,7 @@ class FlightRouteTest {
 
     @Test
     void validateRejectsInvalidRouteNamePatternViaReflection() throws Exception {
-        final FlightRoute route = new FlightRoute("AL110", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ");
+        final FlightRoute route = new FlightRoute("AI110", "AISafe", "OPO", "LPPR", "VSE", "LPVZ");
         final var field = FlightRoute.class.getDeclaredField("routeName");
         field.setAccessible(true);
         field.set(route, new RouteName("BADNAME"));
@@ -120,7 +120,7 @@ class FlightRouteTest {
 
     @Test
     void validateRejectsNullRouteNameViaReflection() throws Exception {
-        final FlightRoute route = new FlightRoute("AL105", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ");
+        final FlightRoute route = new FlightRoute("AI105", "AISafe", "OPO", "LPPR", "VSE", "LPVZ");
         final var field = FlightRoute.class.getDeclaredField("routeName");
         field.setAccessible(true);
         field.set(route, null);
@@ -129,7 +129,7 @@ class FlightRouteTest {
 
     @Test
     void validateRejectsNullStatusViaReflection() throws Exception {
-        final FlightRoute route = new FlightRoute("AL106", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ");
+        final FlightRoute route = new FlightRoute("AI106", "AISafe", "OPO", "LPPR", "VSE", "LPVZ");
         final var field = FlightRoute.class.getDeclaredField("status");
         field.setAccessible(true);
         field.set(route, null);
@@ -149,7 +149,7 @@ class FlightRouteTest {
                 java.time.Clock.fixed(java.time.LocalDate.of(2026, 6, 1).atStartOfDay(java.time.ZoneOffset.UTC).toInstant(),
                         java.time.ZoneOffset.UTC));
         try {
-            final FlightRoute route = new FlightRoute("AL107", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ");
+            final FlightRoute route = new FlightRoute("AI107", "AISafe", "OPO", "LPPR", "VSE", "LPVZ");
             route.scheduleDeactivation(java.time.LocalDate.of(2026, 7, 1));
             assertEquals(RouteStatus.DEACTIVATION_SCHEDULED, route.status());
             assertEquals(java.time.LocalDate.of(2026, 7, 1), route.deactivationEffectiveDate().orElseThrow());
@@ -160,7 +160,7 @@ class FlightRouteTest {
 
     @Test
     void isAvailableForDepartureOnHonoursDeactivationSchedule() {
-        final FlightRoute route = new FlightRoute("AL110", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ",
+        final FlightRoute route = new FlightRoute("AI110", "AISafe", "OPO", "LPPR", "VSE", "LPVZ",
                 RouteStatus.DEACTIVATION_SCHEDULED, java.time.LocalDate.of(2026, 8, 1));
         assertTrue(route.isAvailableForDepartureOn(java.time.LocalDate.of(2026, 7, 31)));
         assertFalse(route.isAvailableForDepartureOn(java.time.LocalDate.of(2026, 8, 1)));
@@ -172,7 +172,7 @@ class FlightRouteTest {
                 java.time.Clock.fixed(java.time.LocalDate.of(2026, 6, 1).atStartOfDay(java.time.ZoneOffset.UTC).toInstant(),
                         java.time.ZoneOffset.UTC));
         try {
-            final FlightRoute route = new FlightRoute("AL111", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ");
+            final FlightRoute route = new FlightRoute("AI111", "AISafe", "OPO", "LPPR", "VSE", "LPVZ");
             assertThrows(IllegalArgumentException.class, () -> route.scheduleDeactivation(java.time.LocalDate.of(2026, 6, 1)));
             assertThrows(IllegalArgumentException.class, () -> route.scheduleDeactivation(java.time.LocalDate.of(2026, 5, 1)));
         } finally {
@@ -186,7 +186,7 @@ class FlightRouteTest {
                 java.time.Clock.fixed(java.time.LocalDate.of(2026, 6, 1).atStartOfDay(java.time.ZoneOffset.UTC).toInstant(),
                         java.time.ZoneOffset.UTC));
         try {
-            final FlightRoute route = new FlightRoute("AL112", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ", RouteStatus.SUSPENDED);
+            final FlightRoute route = new FlightRoute("AI112", "AISafe", "OPO", "LPPR", "VSE", "LPVZ", RouteStatus.SUSPENDED);
             assertThrows(IllegalArgumentException.class, () -> route.scheduleDeactivation(java.time.LocalDate.of(2026, 7, 1)));
         } finally {
             eapli.aicontrol.usermanagement.domain.DomainClock.reset();
@@ -195,9 +195,9 @@ class FlightRouteTest {
 
     @Test
     void isAvailableForDepartureOnRejectsSuspendedAndNullDate() {
-        final FlightRoute suspended = new FlightRoute("AL113", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ", RouteStatus.SUSPENDED);
+        final FlightRoute suspended = new FlightRoute("AI113", "AISafe", "OPO", "LPPR", "VSE", "LPVZ", RouteStatus.SUSPENDED);
         assertFalse(suspended.isAvailableForDepartureOn(java.time.LocalDate.of(2026, 7, 1)));
-        final FlightRoute active = new FlightRoute("AL114", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ");
+        final FlightRoute active = new FlightRoute("AI114", "AISafe", "OPO", "LPPR", "VSE", "LPVZ");
         assertTrue(active.isAvailableForDepartureOn(java.time.LocalDate.of(2026, 7, 1)));
         assertThrows(IllegalArgumentException.class, () -> active.isAvailableForDepartureOn(null));
     }
@@ -205,7 +205,7 @@ class FlightRouteTest {
     @Test
     void reconstitutedScheduledRouteRequiresEffectiveDate() {
         assertThrows(IllegalStateException.class, () ->
-                new FlightRoute("AL115", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ",
+                new FlightRoute("AI115", "AISafe", "OPO", "LPPR", "VSE", "LPVZ",
                         RouteStatus.DEACTIVATION_SCHEDULED, null));
     }
 }

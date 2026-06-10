@@ -49,10 +49,10 @@ class DeactivateFlightRouteIntegrationTest {
         }
         service = new DeactivateFlightRouteService(routes, flightPlans, users);
         users.save(new AirTransportCompanyCollaborator(
-                new UserEmail("atcc@alsafe.com"), "ATCC", new PhoneNumber("+351900000002"),
+                new UserEmail("atcc@aisafe.com"), "ATCC", new PhoneNumber("+351900000002"),
                 new SecurityClearance(LocalDate.of(2027, 1, 1)), new SkillsAssessment(LocalDate.of(2026, 1, 1)),
-                UserStatus.ACTIVE, "ALSafe", "Dispatcher"));
-        routes.save(new FlightRoute("AL201", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ"));
+                UserStatus.ACTIVE, "AISafe", "Dispatcher"));
+        routes.save(new FlightRoute("AI201", "AISafe", "OPO", "LPPR", "VSE", "LPVZ"));
     }
 
     @AfterEach
@@ -63,18 +63,18 @@ class DeactivateFlightRouteIntegrationTest {
     @Test
     void schedulesDeactivationThroughInMemoryRepositories() {
         final FlightRoute updated = service.deactivateRouteForMyCompany(
-                "AL201", LocalDate.of(2026, 9, 1), "atcc@alsafe.com");
+                "AI201", LocalDate.of(2026, 9, 1), "atcc@aisafe.com");
         assertEquals(RouteStatus.DEACTIVATION_SCHEDULED, updated.status());
         assertEquals(LocalDate.of(2026, 9, 1), updated.deactivationEffectiveDate().orElseThrow());
     }
 
     @Test
     void blocksWhenPlannedFlightExistsAfterDate() {
-        routes.save(new FlightRoute("AL202", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ"));
-        flightPlans.saveRegistered(new FlightPlan("AL9001", "AL202", "CS-ALS01",
-                LocalDateTime.of(2026, 10, 1, 8, 0), 1000, "pilot@alsafe.com",
+        routes.save(new FlightRoute("AI202", "AISafe", "OPO", "LPPR", "VSE", "LPVZ"));
+        flightPlans.saveRegistered(new FlightPlan("AI9001", "AI202", "CS-AIS01",
+                LocalDateTime.of(2026, 10, 1, 8, 0), 1000, "pilot@aisafe.com",
                 PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED));
         assertThrows(IllegalArgumentException.class, () ->
-                service.deactivateRouteForMyCompany("AL202", LocalDate.of(2026, 9, 1), "atcc@alsafe.com"));
+                service.deactivateRouteForMyCompany("AI202", LocalDate.of(2026, 9, 1), "atcc@aisafe.com"));
     }
 }

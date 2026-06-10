@@ -19,8 +19,8 @@ class FlightPlanValidationReportTest {
     @Test
     void exposesReportFields() {
         final FlightPlan plan = new FlightPlan(
-                "AI0801", "AI101", "CS-ALS01", LocalDateTime.now(), 1000,
-                "pilot@alsafe.com", PlanStatus.VALIDATED, PlanTestStatus.TESTED);
+                "AI0801", "AI101", "CS-AIS01", LocalDateTime.now(), 1000,
+                "pilot@aisafe.com", PlanStatus.VALIDATED, PlanTestStatus.TESTED);
         final Instant executedAt = Instant.parse("2026-06-01T12:00:00Z");
         final ValidationIssue issue = ValidationIssue.of("CODE", "message", "SCOPE");
         final FlightPlanValidationReport report = new FlightPlanValidationReport(

@@ -29,7 +29,7 @@ class JpaDomainUserRepositoryTest {
     @Test
     void findPilotByEmailReturnsSavedPilot() {
         final Pilot pilot = new Pilot(
-                new UserEmail("pilot@alsafe.com"),
+                new UserEmail("pilot@aisafe.com"),
                 "Demo Pilot",
                 new PhoneNumber("+351977777777"),
                 new SecurityClearance(LocalDate.now().plusYears(2)),
@@ -41,20 +41,20 @@ class JpaDomainUserRepositoryTest {
                 PilotStatus.ACTIVE);
         repository.save(pilot);
 
-        final Optional<Pilot> found = repository.findPilotByEmail("pilot@alsafe.com");
+        final Optional<Pilot> found = repository.findPilotByEmail("pilot@aisafe.com");
         assertTrue(found.isPresent());
         assertEquals("AISafe", found.orElseThrow().companyName());
         assertEquals(PilotStatus.ACTIVE, found.orElseThrow().pilotStatus());
-        assertTrue(repository.existsByEmail(new UserEmail("pilot@alsafe.com")));
+        assertTrue(repository.existsByEmail(new UserEmail("pilot@aisafe.com")));
     }
 
     @Test
     void hasValidSecurityClearanceForUserEmail() {
         repository.save(new Pilot(
-                new UserEmail("atcc@alsafe.com"), "ATCC", new PhoneNumber("+351900000003"),
+                new UserEmail("atcc@aisafe.com"), "ATCC", new PhoneNumber("+351900000003"),
                 new SecurityClearance(LocalDate.now().plusYears(2)), new SkillsAssessment(LocalDate.now().minusMonths(1)),
-                UserStatus.ACTIVE, "ALSafe", "Captain", List.of("737-800"), PilotStatus.ACTIVE));
-        assertTrue(repository.hasValidSecurityClearanceForUserEmail("atcc@alsafe.com"));
-        assertFalse(repository.hasValidSecurityClearanceForUserEmail("missing@alsafe.com"));
+                UserStatus.ACTIVE, "AISafe", "Captain", List.of("737-800"), PilotStatus.ACTIVE));
+        assertTrue(repository.hasValidSecurityClearanceForUserEmail("atcc@aisafe.com"));
+        assertFalse(repository.hasValidSecurityClearanceForUserEmail("missing@aisafe.com"));
     }
 }

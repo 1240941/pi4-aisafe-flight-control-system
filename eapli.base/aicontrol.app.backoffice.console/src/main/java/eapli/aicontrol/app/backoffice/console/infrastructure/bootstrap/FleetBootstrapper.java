@@ -15,9 +15,9 @@ public class FleetBootstrapper {
 
     public boolean execute() {
         try {
-            seedPlane("CS-ALS01", "AISafe", "737-800", "Boeing", 189,
+            seedPlane("CS-AIS01", "AISafe", "737-800", "Boeing", 189,
                     LocalDate.of(2015, 3, 10), OperationalStatus.ACTIVE);
-            seedPlane("CS-ALS02", "AISafe", "737-800", "Boeing", 189,
+            seedPlane("CS-AIS02", "AISafe", "737-800", "Boeing", 189,
                     LocalDate.of(2005, 8, 20), OperationalStatus.MAINTENANCE);
             return true;
         } catch (final Exception ex) {

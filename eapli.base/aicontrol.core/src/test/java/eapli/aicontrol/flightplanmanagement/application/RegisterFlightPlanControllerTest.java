@@ -29,7 +29,7 @@ class RegisterFlightPlanControllerTest {
                 .when(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.PILOT);
 
         assertThrows(IllegalStateException.class, () -> controller.registerFlightPlan(
-                "AI101", "AI0801", "CS-ALS01", LocalDateTime.now(), 1000, "pilot@alsafe.com"));
+                "AI101", "AI0801", "CS-AIS01", LocalDateTime.now(), 1000, "pilot@aisafe.com"));
         verify(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.PILOT);
     }
 
@@ -42,13 +42,13 @@ class RegisterFlightPlanControllerTest {
         doNothing().when(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.PILOT);
         final LocalDateTime departure = LocalDateTime.of(2026, 6, 1, 12, 0);
         final FlightPlan expected = new FlightPlan(
-                "AI0801", "AI101", "CS-ALS01", departure, 2000,
-                "pilot@alsafe.com", PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED);
-        when(service.registerFlightPlan("AI101", "AI0801", "CS-ALS01", departure, 2000, "pilot@alsafe.com", null))
+                "AI0801", "AI101", "CS-AIS01", departure, 2000,
+                "pilot@aisafe.com", PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED);
+        when(service.registerFlightPlan("AI101", "AI0801", "CS-AIS01", departure, 2000, "pilot@aisafe.com", null))
                 .thenReturn(expected);
 
         final FlightPlan result = controller.registerFlightPlan(
-                "AI101", "AI0801", "CS-ALS01", departure, 2000, "pilot@alsafe.com");
+                "AI101", "AI0801", "CS-AIS01", departure, 2000, "pilot@aisafe.com");
 
         assertEquals(expected, result);
         verify(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.PILOT);

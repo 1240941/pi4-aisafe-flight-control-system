@@ -30,7 +30,7 @@ class AddAircraftToFleetControllerTest {
                 .withUsername("atcc")
                 .withPassword("Password1")
                 .withName("AT", "CC")
-                .withEmail("atcc@alsafe.com")
+                .withEmail("atcc@aisafe.com")
                 .withRoles(AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR)
                 .build();
         when(authz.session()).thenReturn(Optional.of(session));
@@ -42,7 +42,7 @@ class AddAircraftToFleetControllerTest {
                 manufactureDate, OperationalStatus.ACTIVE,
                 "PT", "CFM56-7B", "CFM International", 100, 0, 0);
         when(service.addAircraftToMyCompanyFleet(
-                "atcc@alsafe.com", "CS-X", "737-800", "Boeing", manufactureDate, OperationalStatus.ACTIVE,
+                "atcc@aisafe.com", "CS-X", "737-800", "Boeing", manufactureDate, OperationalStatus.ACTIVE,
                 "PT", "CFM56-7B", "CFM International", 100, 0, 0)).thenReturn(saved);
 
         final AddAircraftToFleetController controller = new AddAircraftToFleetController(authz, service);
@@ -50,7 +50,7 @@ class AddAircraftToFleetControllerTest {
                 "PT", "CFM56-7B", "CFM International", 100, 0, 0);
 
         verify(service).addAircraftToMyCompanyFleet(
-                "atcc@alsafe.com", "CS-X", "737-800", "Boeing", manufactureDate, OperationalStatus.ACTIVE,
+                "atcc@aisafe.com", "CS-X", "737-800", "Boeing", manufactureDate, OperationalStatus.ACTIVE,
                 "PT", "CFM56-7B", "CFM International", 100, 0, 0);
     }
 

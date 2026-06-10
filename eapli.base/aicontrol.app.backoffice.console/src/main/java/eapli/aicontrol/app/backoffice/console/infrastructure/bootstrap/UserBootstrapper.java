@@ -27,15 +27,15 @@ public class UserBootstrapper {
                     "FLIGHT_CONTROL_OPERATOR", Map.of("code", "LIS-CTR", "position", "Tower"));
             safeRegister("aca.north@aicontrol.local", "Area Collaborator", "+351955555555",
                     "AIR_CONTROL_AREA_COLLABORATOR", Map.of("code", "PT_NORTH", "position", "Coordinator"));
-            safeRegister("atcc.alsafe@alsafe.com", "ATC Company User", "+351966666666",
+            safeRegister("atcc.aisafe@aisafe.com", "ATC Company User", "+351966666666",
                     "AIR_TRANSPORT_COMPANY_COLLABORATOR", Map.of("companyName", "AISafe", "position", "Dispatcher"));
-            safeRegister("pilot.demo@alsafe.com", "Demo Pilot", "+351977777777",
+            safeRegister("pilot.demo@aisafe.com", "Demo Pilot", "+351977777777",
                     "PILOT", Map.of(
                             "companyName", "AISafe",
                             "position", "Captain",
                             "certifiedAircraftModelIds", List.of("A320", "A321"),
                             "pilotStatus", "ACTIVE"));
-            safeRegister("pilot.testeus@alsafe.com", "Piloto testeus", "+351978888888",
+            safeRegister("pilot.testeus@aisafe.com", "Piloto testeus", "+351978888888",
                     "PILOT", Map.of(
                             "companyName", "AISafe",
                             "position", "Captain",

@@ -54,43 +54,43 @@ class InMemoryMonthlyStatisticsRepositoryTest {
     @Test
     void aggregatesRegisteredPlansPilotsAndRoutesForArea() {
         flightPlans.saveRegistered(new FlightPlan(
-                "AL1121", "AL101", "CS-ALS01",
+                "AI1121", "AI101", "CS-AIS01",
                 LocalDateTime.of(2026, 6, 10, 14, 0), 3500,
-                "pilot@alsafe.com", PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED));
+                "pilot@aisafe.com", PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED));
         flightPlans.saveRegistered(new FlightPlan(
-                "AL1122", "AL101", "CS-ALS01",
+                "AI1122", "AI101", "CS-AIS01",
                 LocalDateTime.of(2026, 6, 20, 16, 0), 3600,
-                "pilot@alsafe.com", PlanStatus.VALIDATED, PlanTestStatus.NOT_TESTED));
+                "pilot@aisafe.com", PlanStatus.VALIDATED, PlanTestStatus.NOT_TESTED));
         flightPlans.saveRegistered(new FlightPlan(
-                "AL1123", "AL101", "CS-ALS01",
+                "AI1123", "AI101", "CS-AIS01",
                 LocalDateTime.of(2026, 7, 1, 10, 0), 3400,
-                "pilot@alsafe.com", PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED));
+                "pilot@aisafe.com", PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED));
 
         pilots.save(new Pilot(
-                new UserEmail("pilot@alsafe.com"),
+                new UserEmail("pilot@aisafe.com"),
                 "Pilot",
                 new PhoneNumber("912345678"),
                 new SecurityClearance(LocalDate.now().plusYears(1)),
                 new SkillsAssessment(LocalDate.now().minusYears(1)),
                 UserStatus.ACTIVE,
-                "ALSafe",
+                "AISafe",
                 "Captain",
                 new CertifiedAircraftModelNames(List.of("A320")),
                 PilotStatus.ACTIVE));
         pilots.save(new Pilot(
-                new UserEmail("inactive@alsafe.com"),
+                new UserEmail("inactive@aisafe.com"),
                 "Inactive",
                 new PhoneNumber("912345679"),
                 new SecurityClearance(LocalDate.now().plusYears(1)),
                 new SkillsAssessment(LocalDate.now().minusYears(1)),
                 UserStatus.ACTIVE,
-                "ALSafe",
+                "AISafe",
                 "First Officer",
                 new CertifiedAircraftModelNames(List.of("A320")),
                 PilotStatus.INACTIVE));
 
-        flightRoutes.save(new FlightRoute("AL101", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ"));
-        flightRoutes.save(new FlightRoute("AL102", "ALSafe", "LIS", "LPPT", "OPO", "LPPR",
+        flightRoutes.save(new FlightRoute("AI101", "AISafe", "OPO", "LPPR", "VSE", "LPVZ"));
+        flightRoutes.save(new FlightRoute("AI102", "AISafe", "LIS", "LPPT", "OPO", "LPPR",
                 RouteStatus.SUSPENDED, null));
 
         assertEquals(2L, repository.countDeparturesInPeriod(AREA, 2026, 6));
@@ -111,7 +111,7 @@ class InMemoryMonthlyStatisticsRepositoryTest {
     void returnsZeroWhenNoRoutesMatchArea() {
         airports.save(new Airport("Funchal", "Funchal", "FNC", "LPMA",
                 new AirportCoordinates(32.7, -16.8), 58, "PT_SOUTH"));
-        flightRoutes.save(new FlightRoute("AL201", "ALSafe", "LIS", "LPPT", "FNC", "LPMA"));
+        flightRoutes.save(new FlightRoute("AI201", "AISafe", "LIS", "LPPT", "FNC", "LPMA"));
 
         assertEquals(0L, repository.countActiveRoutes(AREA));
         assertEquals(0L, repository.countDeparturesInPeriod(AREA, 2026, 6));

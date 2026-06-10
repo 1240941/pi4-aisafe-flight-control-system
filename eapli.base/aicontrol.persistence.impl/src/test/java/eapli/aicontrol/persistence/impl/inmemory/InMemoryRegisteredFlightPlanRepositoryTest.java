@@ -30,10 +30,10 @@ class InMemoryRegisteredFlightPlanRepositoryTest {
         repository.saveRegistered(new FlightPlan(
                 "AI0801",
                 "AI101",
-                "CS-ALS01",
+                "CS-AIS01",
                 LocalDateTime.of(2026, 6, 1, 14, 0),
                 3500,
-                "pilot@alsafe.com",
+                "pilot@aisafe.com",
                 PlanStatus.DRAFT,
                 PlanTestStatus.NOT_TESTED));
 
@@ -44,34 +44,34 @@ class InMemoryRegisteredFlightPlanRepositoryTest {
     void existsRegisteredDepartureStrictlyAfterWhenDepartureAfterDate() {
         repository.saveRegistered(new FlightPlan(
                 "AI9001",
-                "AL101",
-                "CS-ALS01",
+                "AI101",
+                "CS-AIS01",
                 LocalDateTime.of(2026, 8, 2, 9, 0),
                 1000,
-                "pilot@alsafe.com",
+                "pilot@aisafe.com",
                 PlanStatus.DRAFT,
                 PlanTestStatus.NOT_TESTED));
 
-        assertTrue(repository.existsRegisteredDepartureStrictlyAfter("AL101", LocalDate.of(2026, 8, 1)));
-        assertFalse(repository.existsRegisteredDepartureStrictlyAfter("AL101", LocalDate.of(2026, 8, 2)));
+        assertTrue(repository.existsRegisteredDepartureStrictlyAfter("AI101", LocalDate.of(2026, 8, 1)));
+        assertFalse(repository.existsRegisteredDepartureStrictlyAfter("AI101", LocalDate.of(2026, 8, 2)));
     }
 
     @Test
     void existsAssignedToPilotEmailChecksRegisteredPlansOnly() {
-        assertFalse(repository.existsAssignedToPilotEmail("pilot@alsafe.com"));
+        assertFalse(repository.existsAssignedToPilotEmail("pilot@aisafe.com"));
 
         repository.saveRegistered(new FlightPlan(
                 "AI0801",
                 "AI101",
-                "CS-ALS01",
+                "CS-AIS01",
                 LocalDateTime.of(2026, 6, 1, 14, 0),
                 3500,
-                "pilot@alsafe.com",
+                "pilot@aisafe.com",
                 PlanStatus.DRAFT,
                 PlanTestStatus.NOT_TESTED));
 
-        assertTrue(repository.existsAssignedToPilotEmail("PILOT@ALSAFE.COM"));
-        assertFalse(repository.existsAssignedToPilotEmail("other@alsafe.com"));
+        assertTrue(repository.existsAssignedToPilotEmail("PILOT@aisafe.com"));
+        assertFalse(repository.existsAssignedToPilotEmail("other@aisafe.com"));
     }
 
     @Test
@@ -87,10 +87,10 @@ class InMemoryRegisteredFlightPlanRepositoryTest {
         final FlightPlan saved = repository.saveRegistered(new FlightPlan(
                 "AI0801",
                 "AI101",
-                "CS-ALS01",
+                "CS-AIS01",
                 LocalDateTime.of(2026, 6, 1, 14, 0),
                 3500,
-                "pilot@alsafe.com",
+                "pilot@aisafe.com",
                 PlanStatus.DRAFT,
                 PlanTestStatus.NOT_TESTED));
 
@@ -103,11 +103,11 @@ class InMemoryRegisteredFlightPlanRepositoryTest {
     @Test
     void findAllRegisteredReturnsSavedPlansOrderedByDesignator() {
         repository.saveRegistered(new FlightPlan(
-                "ZZ999", "AI101", "CS-ALS01", LocalDateTime.of(2026, 7, 1, 8, 0), 1000,
-                "pilot@alsafe.com", PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED));
+                "ZZ999", "AI101", "CS-AIS01", LocalDateTime.of(2026, 7, 1, 8, 0), 1000,
+                "pilot@aisafe.com", PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED));
         repository.saveRegistered(new FlightPlan(
-                "AA100", "AI101", "CS-ALS01", LocalDateTime.of(2026, 7, 2, 8, 0), 1000,
-                "pilot@alsafe.com", PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED));
+                "AA100", "AI101", "CS-AIS01", LocalDateTime.of(2026, 7, 2, 8, 0), 1000,
+                "pilot@aisafe.com", PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED));
 
         assertEquals(List.of("AA100", "ZZ999"),
                 repository.findAllRegistered().stream().map(FlightPlan::flightDesignator).toList());

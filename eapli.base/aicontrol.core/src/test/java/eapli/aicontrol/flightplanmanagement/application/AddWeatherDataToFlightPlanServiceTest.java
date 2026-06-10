@@ -25,7 +25,7 @@ import static org.mockito.Mockito.when;
 class AddWeatherDataToFlightPlanServiceTest {
 
     private static final String DESIGNATOR = "AI9001";
-    private static final String PILOT = "pilot@alsafe.com";
+    private static final String PILOT = "pilot@aisafe.com";
 
     private FlightPlanRepository planRepo;
     private WeatherDataRepository weatherRepo;
@@ -76,8 +76,8 @@ class AddWeatherDataToFlightPlanServiceTest {
     void rejectsWhenPlanBelongsToOtherPilot() {
         when(userRepo.hasValidSecurityClearanceForUserEmail(PILOT)).thenReturn(true);
         when(planRepo.findRegisteredByFlightDesignator(DESIGNATOR)).thenReturn(Optional.of(
-                new FlightPlan(DESIGNATOR, "AI101", "CS-ALS01", LocalDateTime.now(), 100,
-                        "other@alsafe.com", PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED)));
+                new FlightPlan(DESIGNATOR, "AI101", "CS-AIS01", LocalDateTime.now(), 100,
+                        "other@aisafe.com", PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED)));
         assertThrows(IllegalArgumentException.class,
                 () -> service.addWeatherByReference(DESIGNATOR, 1L, PILOT));
     }
@@ -92,16 +92,16 @@ class AddWeatherDataToFlightPlanServiceTest {
     }
 
     private static FlightPlan draftPlan() {
-        return new FlightPlan(DESIGNATOR, "AI101", "CS-ALS01", LocalDateTime.now(), 100,
+        return new FlightPlan(DESIGNATOR, "AI101", "CS-AIS01", LocalDateTime.now(), 100,
                 PILOT, PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED);
     }
 
     private static FlightPlan testedPlan() {
-        return new FlightPlan(DESIGNATOR, "AI101", "CS-ALS01", LocalDateTime.now(), 100,
+        return new FlightPlan(DESIGNATOR, "AI101", "CS-AIS01", LocalDateTime.now(), 100,
                 PILOT, PlanStatus.VALIDATED, PlanTestStatus.TESTED);
     }
 
     private static WeatherData sampleWeather() {
-        return new WeatherData(LocalDateTime.of(2026, 6, 1, 9, 0), 270, 5.0, "PT_NORTH", "wx@alsafe.com");
+        return new WeatherData(LocalDateTime.of(2026, 6, 1, 9, 0), 270, 5.0, "PT_NORTH", "wx@aisafe.com");
     }
 }

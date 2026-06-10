@@ -30,9 +30,9 @@ class ListRegisteredFlightPlansServiceTest {
     @Test
     void listsRegisteredAndImportedPlans() {
         final FlightPlan registered = new FlightPlan(
-                "DEMO01", "AI101", "CS-ALS01",
+                "DEMO01", "AI101", "CS-AIS01",
                 LocalDateTime.of(2026, 6, 15, 14, 0),
-                4200.0, "pilot.testeus@alsafe.com",
+                4200.0, "pilot.testeus@aisafe.com",
                 PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED);
         final ImportedFlightPlan imported = new ImportedFlightPlan(
                 "DEMO01", "regular", 1, "OPO", "MAD", Optional.of("plan.flight"));

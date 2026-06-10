@@ -9,6 +9,6 @@ class LoggingRemoteAccessAuditLogTest {
     @Test
     void logsWithoutThrowing() {
         assertDoesNotThrow(() -> new LoggingRemoteAccessAuditLog()
-                .logRemoteRequest("u@x.com", "deactivateFlightRoute", "route=AL101"));
+                .logRemoteRequest("u@x.com", "deactivateFlightRoute", "route=AI101"));
     }
 }

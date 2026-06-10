@@ -28,9 +28,9 @@ import static org.mockito.Mockito.when;
 
 class DeactivatePilotServiceTest {
 
-    private static final String ATCC_EMAIL = "atcc@alsafe.com";
-    private static final String COMPANY = "ALSafe";
-    private static final String PILOT_EMAIL = "pilot@alsafe.com";
+    private static final String ATCC_EMAIL = "atcc@aisafe.com";
+    private static final String COMPANY = "AISafe";
+    private static final String PILOT_EMAIL = "pilot@aisafe.com";
 
     private PilotRepository pilotRepository;
     private FlightPlanRepository flightPlanRepository;
@@ -139,15 +139,15 @@ class DeactivatePilotServiceTest {
         when(flightPlanRepository.existsAssignedToPilotEmail(PILOT_EMAIL)).thenReturn(false);
         when(pilotRepository.update(any(Pilot.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        service.deactivatePilot(PILOT_EMAIL, "  atcc@alsafe.com  ");
+        service.deactivatePilot(PILOT_EMAIL, "  atcc@aisafe.com  ");
 
         verify(domainUsers).airTransportCompanyNameForUserEmail(ATCC_EMAIL);
     }
 
     @Test
     void deactivateMatchesCompanyNameCaseInsensitively() {
-        final Pilot activePilot = activePilot(PILOT_EMAIL, "alsafe");
-        when(domainUsers.airTransportCompanyNameForUserEmail(ATCC_EMAIL)).thenReturn(Optional.of("ALSAFE"));
+        final Pilot activePilot = activePilot(PILOT_EMAIL, "AISafe");
+        when(domainUsers.airTransportCompanyNameForUserEmail(ATCC_EMAIL)).thenReturn(Optional.of("AISafe"));
         when(pilotRepository.findByEmail(new UserEmail(PILOT_EMAIL))).thenReturn(Optional.of(activePilot));
         when(flightPlanRepository.existsAssignedToPilotEmail(PILOT_EMAIL)).thenReturn(false);
         when(pilotRepository.update(any(Pilot.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -165,7 +165,7 @@ class DeactivatePilotServiceTest {
         when(flightPlanRepository.existsAssignedToPilotEmail(PILOT_EMAIL)).thenReturn(false);
         when(pilotRepository.update(any(Pilot.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        service.deactivatePilot("  PILOT@ALSAFE.COM  ", ATCC_EMAIL);
+        service.deactivatePilot("  PILOT@aisafe.com  ", ATCC_EMAIL);
 
         verify(flightPlanRepository).existsAssignedToPilotEmail(PILOT_EMAIL);
     }

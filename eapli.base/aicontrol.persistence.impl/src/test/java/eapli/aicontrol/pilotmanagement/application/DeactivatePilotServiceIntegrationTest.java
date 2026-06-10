@@ -30,9 +30,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  */
 class DeactivatePilotServiceIntegrationTest {
 
-    private static final String ATCC_EMAIL = "atcc@alsafe.com";
-    private static final String COMPANY = "ALSafe";
-    private static final String PILOT_EMAIL = "pilot@alsafe.com";
+    private static final String ATCC_EMAIL = "atcc@aisafe.com";
+    private static final String COMPANY = "AISafe";
+    private static final String PILOT_EMAIL = "pilot@aisafe.com";
 
     private InMemoryPilotRepository pilotRepository;
     private InMemoryFlightPlanRepository flightPlanRepository;
@@ -74,7 +74,7 @@ class DeactivatePilotServiceIntegrationTest {
         flightPlanRepository.saveRegistered(new FlightPlan(
                 "AI0771",
                 "AI101",
-                "CS-ALS01",
+                "CS-AIS01",
                 LocalDateTime.of(2026, 6, 1, 14, 0),
                 3500,
                 PILOT_EMAIL,

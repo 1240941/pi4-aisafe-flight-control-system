@@ -117,15 +117,15 @@ PlantUML sources:
 ```java
 @Test
 void createSavesWhenValid() {
-    when(users.airTransportCompanyNameForUserEmail("atcc@alsafe.com")).thenReturn(Optional.of("ALSafe"));
-    when(routeRepo.existsByRouteName("AL101")).thenReturn(false);
+    when(users.airTransportCompanyNameForUserEmail("atcc@aisafe.com")).thenReturn(Optional.of("AISafe"));
+    when(routeRepo.existsByRouteName("AI101")).thenReturn(false);
     when(airportRepo.existsByIataCodeAndIcaoCode("OPO", "LPPR")).thenReturn(true);
     when(airportRepo.existsByIataCodeAndIcaoCode("VSE", "LPVZ")).thenReturn(true);
     when(routeRepo.save(any(FlightRoute.class))).thenAnswer(inv -> inv.getArgument(0));
 
-    final FlightRoute saved = service.createFlightRoute("AL101", "OPO", "LPPR", "VSE", "LPVZ", "atcc@alsafe.com");
+    final FlightRoute saved = service.createFlightRoute("AI101", "OPO", "LPPR", "VSE", "LPVZ", "atcc@aisafe.com");
 
-    assertEquals("AL101", saved.routeName());
+    assertEquals("AI101", saved.routeName());
     verify(routeRepo).save(any(FlightRoute.class));
 }
 ```
@@ -136,11 +136,11 @@ void createSavesWhenValid() {
 ```java
 @Test
 void createFailsWhenRouteNameExists() {
-    when(users.airTransportCompanyNameForUserEmail("atcc@alsafe.com")).thenReturn(Optional.of("ALSafe"));
-    when(routeRepo.existsByRouteName("AL101")).thenReturn(true);
+    when(users.airTransportCompanyNameForUserEmail("atcc@aisafe.com")).thenReturn(Optional.of("AISafe"));
+    when(routeRepo.existsByRouteName("AI101")).thenReturn(true);
 
     assertThrows(IllegalArgumentException.class,
-            () -> service.createFlightRoute("AL101", "OPO", "LPPR", "VSE", "LPVZ", "atcc@alsafe.com"));
+            () -> service.createFlightRoute("AI101", "OPO", "LPPR", "VSE", "LPVZ", "atcc@aisafe.com"));
     verify(routeRepo, never()).save(any());
 }
 ```
@@ -151,12 +151,12 @@ void createFailsWhenRouteNameExists() {
 ```java
 @Test
 void createFailsWhenDepartureAirportMissing() {
-    when(users.airTransportCompanyNameForUserEmail("atcc@alsafe.com")).thenReturn(Optional.of("ALSafe"));
-    when(routeRepo.existsByRouteName("AL101")).thenReturn(false);
+    when(users.airTransportCompanyNameForUserEmail("atcc@aisafe.com")).thenReturn(Optional.of("AISafe"));
+    when(routeRepo.existsByRouteName("AI101")).thenReturn(false);
     when(airportRepo.existsByIataCodeAndIcaoCode("OPO", "LPPR")).thenReturn(false);
 
     assertThrows(IllegalArgumentException.class,
-            () -> service.createFlightRoute("AL101", "OPO", "LPPR", "VSE", "LPVZ", "atcc@alsafe.com"));
+            () -> service.createFlightRoute("AI101", "OPO", "LPPR", "VSE", "LPVZ", "atcc@aisafe.com"));
 }
 ```
 
@@ -167,19 +167,19 @@ void createFailsWhenDepartureAirportMissing() {
 @Test
 void rejectsInvalidRouteNameFormat() {
     assertThrows(IllegalArgumentException.class,
-            () -> new FlightRoute("A1", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ"));
+            () -> new FlightRoute("A1", "AISafe", "OPO", "LPPR", "VSE", "LPVZ"));
 }
 
 @Test
 void rejectsRouteNameNotMatchingCompanyInitials() {
     assertThrows(IllegalArgumentException.class,
-            () -> new FlightRoute("TP101", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ"));
+            () -> new FlightRoute("TP101", "AISafe", "OPO", "LPPR", "VSE", "LPVZ"));
 }
 
 @Test
 void rejectsDuplicateAirports() {
     assertThrows(IllegalArgumentException.class,
-            () -> new FlightRoute("AL102", "ALSafe", "OPO", "LPPR", "OPO", "LPPR"));
+            () -> new FlightRoute("AI102", "AISafe", "OPO", "LPPR", "OPO", "LPPR"));
 }
 ```
 
@@ -193,9 +193,9 @@ void createDelegatesWhenAuthorizedWithSession() {
     when(authz.session()).thenReturn(Optional.of(session));
     when(session.authenticatedUser()).thenReturn(atccUser);
 
-    controller.createFlightRoute("AL101", "OPO", "LPPR", "VSE", "LPVZ");
+    controller.createFlightRoute("AI101", "OPO", "LPPR", "VSE", "LPVZ");
 
-    verify(service).createFlightRoute("AL101", "OPO", "LPPR", "VSE", "LPVZ", "atcc.alsafe@alsafe.com");
+    verify(service).createFlightRoute("AI101", "OPO", "LPPR", "VSE", "LPVZ", "atcc.aisafe@aisafe.com");
 }
 
 @Test
@@ -204,7 +204,7 @@ void createFailsWhenNotAuthorized() {
             .when(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR);
 
     assertThrows(IllegalStateException.class,
-            () -> controller.createFlightRoute("AL101", "OPO", "LPPR", "VSE", "LPVZ"));
+            () -> controller.createFlightRoute("AI101", "OPO", "LPPR", "VSE", "LPVZ"));
 }
 ```
 
@@ -253,15 +253,15 @@ Integration points:
 - Integrated with ATCC user profiles from user registration/bootstrap (`UserBootstrapper`).
 - Integrated with airport master data (airports must exist).
 - Integrated in backoffice menu (`Flight Routes > Create flight route`).
-- Integrated in bootstrap chain after users and airports (`FlightRouteBootstrapper` seeds `AL101` OPO→VSE).
+- Integrated in bootstrap chain after users and airports (`FlightRouteBootstrapper` seeds `AI101` OPO→VSE).
 
 Demonstration steps:
 1. Run `aicontrol.app.backoffice.console`.
-2. Login as Air Transport Company Collaborator (`atcc.alsafe@alsafe.com` / bootstrap password).
+2. Login as Air Transport Company Collaborator (`atcc.aisafe@aisafe.com` / bootstrap password).
 3. Open `Flight Routes > Create flight route`.
-4. Create a route (e.g. `AL102`, departure `OPO`/`LPPR`, arrival `VSE`/`LPVZ`).
+4. Create a route (e.g. `AI102`, departure `OPO`/`LPPR`, arrival `VSE`/`LPVZ`).
 5. Repeat with the same route name and confirm rejection.
-6. Try a route name with wrong initials (e.g. `TP102` for ALSafe) and confirm rejection.
+6. Try a route name with wrong initials (e.g. `TP102` for AISafe) and confirm rejection.
 7. Try the same airport for departure and arrival and confirm rejection.
 
 Validation commands:
@@ -272,6 +272,6 @@ Validation commands:
 ## 7. Observations
 
 - `AirTransportCompanyCollaborator` is required in the domain model (DM) and referenced in CD/SD; the runtime flow resolves company scope through `DomainUserRepository` rather than loading the entity in the application service (same style as US070).
-- Company initials for multi-word names use first letter of first and last word (e.g. `TAP Air Portugal` → `TP`); single-word names use the first two letters (e.g. `ALSafe` → `AL`).
-- Bootstrap demo route `AL101` requires seeded airports (`OPO`/`LPPR`, `VSE`/`LPVZ`) and ATCC user `atcc.alsafe@alsafe.com` with company `ALSafe`.
+- Company initials for multi-word names use first letter of first and last word (e.g. `TAP Air Portugal` → `TP`); single-word names use the first two letters (e.g. `AISafe` → `AI`).
+- Bootstrap demo route `AI101` requires seeded airports (`OPO`/`LPPR`, `VSE`/`LPVZ`) and ATCC user `atcc.aisafe@aisafe.com` with company `AISafe`.
 - Domain/application JaCoCo checks remain enforced in `aicontrol.core` (minimum 90% line coverage).

@@ -29,22 +29,22 @@ class CreateFlightRouteControllerTest {
                 .withUsername("atcc")
                 .withPassword("Password1")
                 .withName("AT", "CC")
-                .withEmail("atcc.alsafe@alsafe.com")
+                .withEmail("atcc.aisafe@aisafe.com")
                 .withRoles(AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR)
                 .build();
         when(authz.session()).thenReturn(Optional.of(session));
         when(session.authenticatedUser()).thenReturn(user);
         doNothing().when(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR);
 
-        final FlightRoute saved = new FlightRoute("AL101", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ");
-        when(service.createFlightRoute("AL101", "OPO", "LPPR", "VSE", "LPVZ", "atcc.alsafe@alsafe.com"))
+        final FlightRoute saved = new FlightRoute("AI101", "AISafe", "OPO", "LPPR", "VSE", "LPVZ");
+        when(service.createFlightRoute("AI101", "OPO", "LPPR", "VSE", "LPVZ", "atcc.aisafe@aisafe.com"))
                 .thenReturn(saved);
 
         final CreateFlightRouteController controller = new CreateFlightRouteController(authz, service);
-        final FlightRoute result = controller.createFlightRoute("AL101", "OPO", "LPPR", "VSE", "LPVZ");
+        final FlightRoute result = controller.createFlightRoute("AI101", "OPO", "LPPR", "VSE", "LPVZ");
 
         assertSame(saved, result);
-        verify(service).createFlightRoute("AL101", "OPO", "LPPR", "VSE", "LPVZ", "atcc.alsafe@alsafe.com");
+        verify(service).createFlightRoute("AI101", "OPO", "LPPR", "VSE", "LPVZ", "atcc.aisafe@aisafe.com");
     }
 
     @Test
@@ -57,7 +57,7 @@ class CreateFlightRouteControllerTest {
         final CreateFlightRouteController controller = new CreateFlightRouteController(authz, service);
 
         assertThrows(IllegalStateException.class,
-                () -> controller.createFlightRoute("AL101", "OPO", "LPPR", "VSE", "LPVZ"));
+                () -> controller.createFlightRoute("AI101", "OPO", "LPPR", "VSE", "LPVZ"));
     }
 
     @Test
@@ -82,6 +82,6 @@ class CreateFlightRouteControllerTest {
         final CreateFlightRouteController controller = new CreateFlightRouteController(authz, service);
 
         assertThrows(IllegalStateException.class,
-                () -> controller.createFlightRoute("AL101", "OPO", "LPPR", "VSE", "LPVZ"));
+                () -> controller.createFlightRoute("AI101", "OPO", "LPPR", "VSE", "LPVZ"));
     }
 }

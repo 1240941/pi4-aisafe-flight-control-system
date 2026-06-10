@@ -61,8 +61,8 @@ class ValidateFlightPlanServiceTest {
     private static final String ROUTE = "AI101";
     private static final String COMPANY = "AISafe";
     private static final String DESIGNATOR = "AI0801";
-    private static final String AIRCRAFT = "CS-ALS01";
-    private static final String PILOT = "pilot@alsafe.com";
+    private static final String AIRCRAFT = "CS-AIS01";
+    private static final String PILOT = "pilot@aisafe.com";
     private static final String AREA = "PT_NORTH";
 
     private FlightPlanRepository planRepo;
@@ -93,8 +93,8 @@ class ValidateFlightPlanServiceTest {
 
     @Test
     void normalizesLegacyUserEmailSessionValue() {
-        assertEquals("pilot@alsafe.com",
-                ValidateFlightPlanService.normalizeEmail("UserEmail[address=pilot@alsafe.com]"));
+        assertEquals("pilot@aisafe.com",
+                ValidateFlightPlanService.normalizeEmail("UserEmail[address=pilot@aisafe.com]"));
     }
 
     @Test
@@ -109,10 +109,10 @@ class ValidateFlightPlanServiceTest {
         stubRegisteredPlan();
         when(routeRepo.findByRouteName(ROUTE)).thenReturn(Optional.of(
                 new FlightRoute(ROUTE, COMPANY, "OPO", "LPPR", "VSE", "LPVZ")));
-        when(userRepo.findPilotByEmail("other@alsafe.com"))
-                .thenReturn(Optional.of(samplePilot("other@alsafe.com", "OtherCo")));
+        when(userRepo.findPilotByEmail("other@aisafe.com"))
+                .thenReturn(Optional.of(samplePilot("other@aisafe.com", "OtherCo")));
 
-        final FlightPlanValidationReport report = service.validate(DESIGNATOR, "other@alsafe.com");
+        final FlightPlanValidationReport report = service.validate(DESIGNATOR, "other@aisafe.com");
 
         assertFalse(report.ok());
         assertTrue(report.issues().stream().anyMatch(i -> "OWNERSHIP_SCOPE".equals(i.code())));
@@ -152,11 +152,11 @@ class ValidateFlightPlanServiceTest {
         stubRegisteredPlan();
         when(routeRepo.findByRouteName(ROUTE)).thenReturn(Optional.of(
                 new FlightRoute(ROUTE, COMPANY, "OPO", "LPPR", "VSE", "LPVZ")));
-        when(userRepo.findPilotByEmail("colleague@alsafe.com"))
-                .thenReturn(Optional.of(samplePilot("colleague@alsafe.com", COMPANY)));
+        when(userRepo.findPilotByEmail("colleague@aisafe.com"))
+                .thenReturn(Optional.of(samplePilot("colleague@aisafe.com", COMPANY)));
         when(planRepo.findByFlightId(DESIGNATOR)).thenReturn(Optional.empty());
 
-        final FlightPlanValidationReport report = service.validate(DESIGNATOR, "colleague@alsafe.com");
+        final FlightPlanValidationReport report = service.validate(DESIGNATOR, "colleague@aisafe.com");
 
         assertFalse(report.ok());
         assertTrue(report.issues().stream().anyMatch(i -> "DATA_MISSING".equals(i.code())));
@@ -396,14 +396,14 @@ class ValidateFlightPlanServiceTest {
                 new FlightPlan(
                         DESIGNATOR, ROUTE, AIRCRAFT,
                         LocalDateTime.of(2026, 6, 15, 10, 30),
-                        4200.0, "assigned@alsafe.com", PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED)));
+                        4200.0, "assigned@aisafe.com", PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED)));
         when(routeRepo.findByRouteName(ROUTE)).thenReturn(Optional.of(
                 new FlightRoute(ROUTE, COMPANY, "OPO", "LPPR", "VSE", "LPVZ")));
-        when(userRepo.findPilotByEmail("assigned@alsafe.com"))
-                .thenReturn(Optional.of(samplePilot("assigned@alsafe.com", "OtherCo")));
+        when(userRepo.findPilotByEmail("assigned@aisafe.com"))
+                .thenReturn(Optional.of(samplePilot("assigned@aisafe.com", "OtherCo")));
         when(planRepo.findByFlightId(DESIGNATOR)).thenReturn(Optional.empty());
 
-        final FlightPlanValidationReport report = service.validate(DESIGNATOR, "assigned@alsafe.com");
+        final FlightPlanValidationReport report = service.validate(DESIGNATOR, "assigned@aisafe.com");
 
         assertFalse(report.ok());
         assertTrue(report.issues().stream().noneMatch(i -> "OWNERSHIP_SCOPE".equals(i.code())));
@@ -475,7 +475,7 @@ class ValidateFlightPlanServiceTest {
     private void stubWeather(final LocalDate day) {
         final WeatherData data = new WeatherData(
                 LocalDateTime.of(2026, 6, 15, 9, 0),
-                180, 10, AREA, "wx@alsafe.com", "wx-bootstrap");
+                180, 10, AREA, "wx@aisafe.com", "wx-bootstrap");
         when(weatherRepo.findEntriesByAreaCodeAndDay(AREA, day)).thenReturn(List.of(
                 new WeatherDataEntry(42L, data)));
     }

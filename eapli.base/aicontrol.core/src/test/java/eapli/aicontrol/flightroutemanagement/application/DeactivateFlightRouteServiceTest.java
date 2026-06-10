@@ -25,9 +25,9 @@ import static org.mockito.Mockito.when;
 
 class DeactivateFlightRouteServiceTest {
 
-    private static final String ROUTE = "AL101";
-    private static final String COMPANY = "ALSafe";
-    private static final String EMAIL = "atcc@alsafe.com";
+    private static final String ROUTE = "AI101";
+    private static final String COMPANY = "AISafe";
+    private static final String EMAIL = "atcc@aisafe.com";
 
     private FlightRouteRepository routeRepo;
     private FlightPlanRepository flightPlanRepo;
@@ -141,7 +141,7 @@ class DeactivateFlightRouteServiceTest {
         when(flightPlanRepo.existsRegisteredDepartureStrictlyAfter(ROUTE, LocalDate.of(2026, 9, 1))).thenReturn(false);
         when(routeRepo.save(any(FlightRoute.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        service.deactivateRouteForMyCompany("al101", LocalDate.of(2026, 9, 1), EMAIL);
+        service.deactivateRouteForMyCompany("ai101", LocalDate.of(2026, 9, 1), EMAIL);
 
         verify(routeRepo).findByRouteName(ROUTE);
     }

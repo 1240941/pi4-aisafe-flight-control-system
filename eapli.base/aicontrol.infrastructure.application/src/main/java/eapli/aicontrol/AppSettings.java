@@ -28,7 +28,7 @@ public class AppSettings {
     private static final String WEATHER_TCP_PORT_KEY = "weather.tcp.port";
     private static final String SCHEMA_GENERATION_KEY = "jakarta.persistence.schema-generation.database.action";
     private static final String ALLOWED_EMAIL_DOMAINS_KEY = "usermanagement.allowedEmailDomains";
-    private static final String DEFAULT_ALLOWED_EMAIL_DOMAINS = "aicontrol.local,alsafe.com";
+    private static final String DEFAULT_ALLOWED_EMAIL_DOMAINS = "aicontrol.local,AISafe.com";
 
     private static final String SIMULATOR_ENABLED_KEY = "simulator.enabled";
     private static final String SIMULATOR_EXECUTABLE_KEY = "simulator.executable";

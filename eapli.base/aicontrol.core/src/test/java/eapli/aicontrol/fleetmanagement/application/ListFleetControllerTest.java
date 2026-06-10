@@ -32,7 +32,7 @@ class ListFleetControllerTest {
                 .withUsername("atcc")
                 .withPassword("Password1")
                 .withName("AT", "CC")
-                .withEmail("atcc@alsafe.com")
+                .withEmail("atcc@aisafe.com")
                 .withRoles(AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR)
                 .build();
 
@@ -42,13 +42,13 @@ class ListFleetControllerTest {
         final FleetAircraft row = new FleetAircraft("CS-1", "AISafe", "737-800", "Boeing", 189,
                 LocalDate.now(), OperationalStatus.ACTIVE,
                 "PT", "CFM56-7B", "CFM International", 189, 0, 0);
-        when(service.listMyFleet("atcc@alsafe.com")).thenReturn(List.of(row));
+        when(service.listMyFleet("atcc@aisafe.com")).thenReturn(List.of(row));
 
         doNothing().when(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR);
 
         final ListFleetController controller = new ListFleetController(authz, service);
         assertEquals(1, controller.listFleet().size());
-        verify(service).listMyFleet("atcc@alsafe.com");
+        verify(service).listMyFleet("atcc@aisafe.com");
     }
 
     @Test
@@ -60,7 +60,7 @@ class ListFleetControllerTest {
                 .withUsername("atcc")
                 .withPassword("Password1")
                 .withName("AT", "CC")
-                .withEmail("atcc@alsafe.com")
+                .withEmail("atcc@aisafe.com")
                 .withRoles(AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR)
                 .build();
 
@@ -70,20 +70,20 @@ class ListFleetControllerTest {
 
         final ListFleetController controller = new ListFleetController(authz, service);
 
-        when(service.listMyFleetByModel("atcc@alsafe.com", "737-800")).thenReturn(List.of());
-        when(service.listMyFleetByMaker("atcc@alsafe.com", "Boeing")).thenReturn(List.of());
-        when(service.listMyFleetByCapacity("atcc@alsafe.com", 189)).thenReturn(List.of());
-        when(service.listMyFleetByAgeYears("atcc@alsafe.com", 5)).thenReturn(List.of());
+        when(service.listMyFleetByModel("atcc@aisafe.com", "737-800")).thenReturn(List.of());
+        when(service.listMyFleetByMaker("atcc@aisafe.com", "Boeing")).thenReturn(List.of());
+        when(service.listMyFleetByCapacity("atcc@aisafe.com", 189)).thenReturn(List.of());
+        when(service.listMyFleetByAgeYears("atcc@aisafe.com", 5)).thenReturn(List.of());
 
         controller.listFleetByModel("737-800");
         controller.listFleetByMaker("Boeing");
         controller.listFleetByCapacity(189);
         controller.listFleetByAgeYears(5);
 
-        verify(service).listMyFleetByModel("atcc@alsafe.com", "737-800");
-        verify(service).listMyFleetByMaker("atcc@alsafe.com", "Boeing");
-        verify(service).listMyFleetByCapacity("atcc@alsafe.com", 189);
-        verify(service).listMyFleetByAgeYears("atcc@alsafe.com", 5);
+        verify(service).listMyFleetByModel("atcc@aisafe.com", "737-800");
+        verify(service).listMyFleetByMaker("atcc@aisafe.com", "Boeing");
+        verify(service).listMyFleetByCapacity("atcc@aisafe.com", 189);
+        verify(service).listMyFleetByAgeYears("atcc@aisafe.com", 5);
     }
 
     @Test

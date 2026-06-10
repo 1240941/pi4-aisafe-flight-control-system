@@ -59,9 +59,9 @@ class ListRegisteredFlightPlansControllerTest {
 
         doNothing().when(authz).ensureAuthenticatedUserHasAnyOf(AiControlRoles.PILOT);
         final FlightPlan plan = new FlightPlan(
-                "DEMO01", "AI101", "CS-ALS01",
+                "DEMO01", "AI101", "CS-AIS01",
                 LocalDateTime.of(2026, 6, 15, 14, 0),
-                4200.0, "pilot.testeus@alsafe.com",
+                4200.0, "pilot.testeus@aisafe.com",
                 PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED);
         when(service.listRegistered()).thenReturn(List.of(plan));
 

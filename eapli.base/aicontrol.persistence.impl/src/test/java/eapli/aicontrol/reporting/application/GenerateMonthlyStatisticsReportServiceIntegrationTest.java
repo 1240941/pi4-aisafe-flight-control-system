@@ -42,14 +42,14 @@ class GenerateMonthlyStatisticsReportServiceIntegrationTest {
                 new AirportCoordinates(41.2, -8.6), 69, AREA));
         airports.save(new Airport("Viseu", "Viseu", "VSE", "LPVZ",
                 new AirportCoordinates(40.7, -7.9), 644, AREA));
-        flightRoutes.save(new FlightRoute("AL101", "ALSafe", "OPO", "LPPR", "VSE", "LPVZ"));
+        flightRoutes.save(new FlightRoute("AI101", "AISafe", "OPO", "LPPR", "VSE", "LPVZ"));
         flightPlans.saveRegistered(new FlightPlan(
-                "AL112-INT",
-                "AL101",
-                "CS-ALS01",
+                "AI112-INT",
+                "AI101",
+                "CS-AIS01",
                 LocalDateTime.of(2026, 6, 12, 10, 0),
                 3000,
-                "pilot@alsafe.com",
+                "pilot@aisafe.com",
                 PlanStatus.DRAFT,
                 PlanTestStatus.NOT_TESTED));
 

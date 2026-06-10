@@ -39,7 +39,7 @@ class RegisterFlightPlanServiceTest {
 
     private static final String ROUTE = "AI101";
     private static final String COMPANY = "AISafe";
-    private static final String AIRCRAFT = "CS-ALS01";
+    private static final String AIRCRAFT = "CS-AIS01";
 
     private FlightPlanRepository planRepo;
     private FlightRouteRepository routeRepo;
@@ -72,31 +72,31 @@ class RegisterFlightPlanServiceTest {
     void registerTrimsInputStrings() {
         stubActiveRoute();
         stubAircraft(AIRCRAFT);
-        stubPilot("pilot@alsafe.com", PilotStatus.ACTIVE);
+        stubPilot("pilot@aisafe.com", PilotStatus.ACTIVE);
         when(planRepo.existsByFlightDesignator("AI0801")).thenReturn(false);
         when(planRepo.existsByFlightId("AI0801")).thenReturn(false);
         when(planRepo.saveRegistered(any())).thenAnswer(inv -> inv.getArgument(0));
 
         service.registerFlightPlan(
                 "  " + ROUTE + "  ", "  AI0801  ", "  " + AIRCRAFT + "  ",
-                LocalDateTime.now(), 1000, "  pilot@alsafe.com  ");
+                LocalDateTime.now(), 1000, "  pilot@aisafe.com  ");
 
         verify(routeRepo).findByRouteName(ROUTE);
-        verify(userRepo).findPilotByEmail("pilot@alsafe.com");
+        verify(userRepo).findPilotByEmail("pilot@aisafe.com");
     }
 
     @Test
     void registerSavesDraftPlanWhenReferencesAreValid() {
         stubActiveRoute();
         stubAircraft(AIRCRAFT);
-        stubPilot("pilot@alsafe.com", PilotStatus.ACTIVE);
+        stubPilot("pilot@aisafe.com", PilotStatus.ACTIVE);
         when(planRepo.existsByFlightDesignator("AI0801")).thenReturn(false);
         when(planRepo.existsByFlightId("AI0801")).thenReturn(false);
         when(planRepo.saveRegistered(any())).thenAnswer(inv -> inv.getArgument(0));
 
         final LocalDateTime departure = LocalDateTime.of(2026, 6, 15, 10, 30);
         final FlightPlan saved = service.registerFlightPlan(
-                ROUTE, "AI0801", AIRCRAFT, departure, 4200.0, "pilot@alsafe.com");
+                ROUTE, "AI0801", AIRCRAFT, departure, 4200.0, "pilot@aisafe.com");
 
         assertEquals("AI0801", saved.flightDesignator());
         assertEquals(ROUTE, saved.routeName());
@@ -111,7 +111,7 @@ class RegisterFlightPlanServiceTest {
 
         assertThrows(IllegalArgumentException.class, () ->
                 service.registerFlightPlan(ROUTE, "AI0801", AIRCRAFT,
-                        LocalDateTime.now(), 1000, "pilot@alsafe.com"));
+                        LocalDateTime.now(), 1000, "pilot@aisafe.com"));
         verify(planRepo, never()).saveRegistered(any());
     }
 
@@ -122,7 +122,7 @@ class RegisterFlightPlanServiceTest {
 
         assertThrows(IllegalArgumentException.class, () ->
                 service.registerFlightPlan(ROUTE, "AI0801", AIRCRAFT,
-                        LocalDateTime.now(), 1000, "pilot@alsafe.com"));
+                        LocalDateTime.now(), 1000, "pilot@aisafe.com"));
     }
 
     @Test
@@ -132,7 +132,7 @@ class RegisterFlightPlanServiceTest {
                         RouteStatus.DEACTIVATION_SCHEDULED, LocalDate.of(2026, 9, 1))));
         assertThrows(IllegalArgumentException.class, () ->
                 service.registerFlightPlan(ROUTE, "AI0801", AIRCRAFT,
-                        LocalDateTime.of(2026, 9, 1, 10, 0), 1000, "pilot@alsafe.com"));
+                        LocalDateTime.of(2026, 9, 1, 10, 0), 1000, "pilot@aisafe.com"));
     }
 
     @Test
@@ -141,13 +141,13 @@ class RegisterFlightPlanServiceTest {
                 new FlightRoute(ROUTE, COMPANY, "OPO", "LPPR", "VSE", "LPVZ",
                         RouteStatus.DEACTIVATION_SCHEDULED, LocalDate.of(2026, 9, 1))));
         stubAircraft(AIRCRAFT);
-        stubPilot("pilot@alsafe.com", PilotStatus.ACTIVE);
+        stubPilot("pilot@aisafe.com", PilotStatus.ACTIVE);
         when(planRepo.existsByFlightDesignator("AI0801")).thenReturn(false);
         when(planRepo.existsByFlightId("AI0801")).thenReturn(false);
         when(planRepo.saveRegistered(any())).thenAnswer(inv -> inv.getArgument(0));
 
         service.registerFlightPlan(ROUTE, "AI0801", AIRCRAFT,
-                LocalDateTime.of(2026, 8, 31, 10, 0), 1000, "pilot@alsafe.com");
+                LocalDateTime.of(2026, 8, 31, 10, 0), 1000, "pilot@aisafe.com");
 
         verify(planRepo).saveRegistered(any());
     }
@@ -159,73 +159,73 @@ class RegisterFlightPlanServiceTest {
 
         assertThrows(IllegalArgumentException.class, () ->
                 service.registerFlightPlan(ROUTE, "AI0801", "CS-UNK",
-                        LocalDateTime.now(), 1000, "pilot@alsafe.com"));
+                        LocalDateTime.now(), 1000, "pilot@aisafe.com"));
     }
 
     @Test
     void registerRejectsInactivePilot() {
         stubActiveRoute();
         stubAircraft(AIRCRAFT);
-        stubPilot("pilot@alsafe.com", PilotStatus.INACTIVE);
+        stubPilot("pilot@aisafe.com", PilotStatus.INACTIVE);
 
         assertThrows(IllegalArgumentException.class, () ->
                 service.registerFlightPlan(ROUTE, "AI0801", AIRCRAFT,
-                        LocalDateTime.now(), 1000, "pilot@alsafe.com"));
+                        LocalDateTime.now(), 1000, "pilot@aisafe.com"));
     }
 
     @Test
     void registerRejectsPilotFromOtherCompany() {
         stubActiveRoute();
         stubAircraft(AIRCRAFT);
-        final Pilot otherCompany = samplePilot("other@alsafe.com", "OtherCo", PilotStatus.ACTIVE);
-        when(userRepo.findPilotByEmail("other@alsafe.com")).thenReturn(Optional.of(otherCompany));
+        final Pilot otherCompany = samplePilot("other@aisafe.com", "OtherCo", PilotStatus.ACTIVE);
+        when(userRepo.findPilotByEmail("other@aisafe.com")).thenReturn(Optional.of(otherCompany));
 
         assertThrows(IllegalArgumentException.class, () ->
                 service.registerFlightPlan(ROUTE, "AI0801", AIRCRAFT,
-                        LocalDateTime.now(), 1000, "other@alsafe.com"));
+                        LocalDateTime.now(), 1000, "other@aisafe.com"));
     }
 
     @Test
     void registerRejectsDuplicateDesignator() {
         stubActiveRoute();
         stubAircraft(AIRCRAFT);
-        stubPilot("pilot@alsafe.com", PilotStatus.ACTIVE);
+        stubPilot("pilot@aisafe.com", PilotStatus.ACTIVE);
         when(planRepo.existsByFlightDesignator("AI0801")).thenReturn(true);
 
         assertThrows(IllegalArgumentException.class, () ->
                 service.registerFlightPlan(ROUTE, "AI0801", AIRCRAFT,
-                        LocalDateTime.now(), 1000, "pilot@alsafe.com"));
+                        LocalDateTime.now(), 1000, "pilot@aisafe.com"));
     }
 
     @Test
     void registerRejectsNullDeparture() {
         stubActiveRoute();
         assertThrows(IllegalArgumentException.class, () ->
-                service.registerFlightPlan(ROUTE, "AI0801", AIRCRAFT, null, 1000, "pilot@alsafe.com"));
+                service.registerFlightPlan(ROUTE, "AI0801", AIRCRAFT, null, 1000, "pilot@aisafe.com"));
     }
 
     @Test
     void registerRejectsUnknownPilot() {
         stubActiveRoute();
         stubAircraft(AIRCRAFT);
-        when(userRepo.findPilotByEmail("missing@alsafe.com")).thenReturn(Optional.empty());
+        when(userRepo.findPilotByEmail("missing@aisafe.com")).thenReturn(Optional.empty());
 
         assertThrows(IllegalArgumentException.class, () ->
                 service.registerFlightPlan(ROUTE, "AI0801", AIRCRAFT,
-                        LocalDateTime.now(), 1000, "missing@alsafe.com"));
+                        LocalDateTime.now(), 1000, "missing@aisafe.com"));
     }
 
     @Test
     void registerAllowsDesignatorLinkedToImportedFlightId() {
         stubActiveRoute();
         stubAircraft(AIRCRAFT);
-        stubPilot("pilot@alsafe.com", PilotStatus.ACTIVE);
+        stubPilot("pilot@aisafe.com", PilotStatus.ACTIVE);
         when(planRepo.existsByFlightDesignator("AI0801")).thenReturn(false);
         when(planRepo.existsByFlightId("AI0801")).thenReturn(true);
         when(planRepo.saveRegistered(any())).thenAnswer(inv -> inv.getArgument(0));
 
         final FlightPlan saved = service.registerFlightPlan(
-                ROUTE, "AI0801", AIRCRAFT, LocalDateTime.now(), 1000, "pilot@alsafe.com");
+                ROUTE, "AI0801", AIRCRAFT, LocalDateTime.now(), 1000, "pilot@aisafe.com");
 
         assertEquals("AI0801", saved.flightDesignator());
         verify(planRepo).saveRegistered(saved);
@@ -235,7 +235,7 @@ class RegisterFlightPlanServiceTest {
     void registerRejectsBlankRouteName() {
         assertThrows(IllegalArgumentException.class, () ->
                 service.registerFlightPlan("  ", "AI0801", AIRCRAFT,
-                        LocalDateTime.now(), 1000, "pilot@alsafe.com"));
+                        LocalDateTime.now(), 1000, "pilot@aisafe.com"));
         verify(routeRepo, never()).findByRouteName(any());
     }
 
@@ -243,13 +243,13 @@ class RegisterFlightPlanServiceTest {
     void registerRejectsNonPositiveFuel() {
         stubActiveRoute();
         stubAircraft(AIRCRAFT);
-        stubPilot("pilot@alsafe.com", PilotStatus.ACTIVE);
+        stubPilot("pilot@aisafe.com", PilotStatus.ACTIVE);
         when(planRepo.existsByFlightDesignator("AI0801")).thenReturn(false);
         when(planRepo.existsByFlightId("AI0801")).thenReturn(false);
 
         assertThrows(IllegalArgumentException.class, () ->
                 service.registerFlightPlan(ROUTE, "AI0801", AIRCRAFT,
-                        LocalDateTime.now(), 0, "pilot@alsafe.com"));
+                        LocalDateTime.now(), 0, "pilot@aisafe.com"));
     }
 
     private void stubActiveRoute() {

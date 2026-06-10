@@ -23,13 +23,13 @@ class WeatherDataDomainTest {
     @Test
     void weatherDataStoresNormalizedValuesAndAccessors() {
         final LocalDateTime when = LocalDateTime.of(2026, 5, 11, 10, 30);
-        final WeatherData data = new WeatherData(when, 180, 12.5, " PT_NORTH ", "WX@alsafe.com");
+        final WeatherData data = new WeatherData(when, 180, 12.5, " PT_NORTH ", "WX@aisafe.com");
 
         assertEquals(when, data.date());
         assertEquals(180.0, data.windDirection());
         assertEquals(12.5, data.windSpeed());
         assertEquals("PT_NORTH", data.areaCode());
-        assertEquals("wx@alsafe.com", data.weatherPersonEmail());
+        assertEquals("wx@aisafe.com", data.weatherPersonEmail());
         assertTrue(data.dataSourceId().isEmpty());
         data.validate();
     }
@@ -41,7 +41,7 @@ class WeatherDataDomainTest {
                 180,
                 12.5,
                 "PT_NORTH",
-                "WX@alsafe.com",
+                "WX@aisafe.com",
                 "HAPPY_WEATHER");
 
         assertEquals("HAPPY_WEATHER", data.dataSourceId().orElseThrow());

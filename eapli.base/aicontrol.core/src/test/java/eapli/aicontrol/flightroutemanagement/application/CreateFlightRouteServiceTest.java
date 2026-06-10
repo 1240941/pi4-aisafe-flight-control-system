@@ -25,16 +25,16 @@ class CreateFlightRouteServiceTest {
         final DomainUserRepository users = mock(DomainUserRepository.class);
         final CreateFlightRouteService service = new CreateFlightRouteService(routeRepo, airportRepo, users);
 
-        when(users.airTransportCompanyNameForUserEmail("atcc@alsafe.com")).thenReturn(Optional.of("ALSafe"));
-        when(routeRepo.existsByRouteName("AL101")).thenReturn(false);
+        when(users.airTransportCompanyNameForUserEmail("atcc@aisafe.com")).thenReturn(Optional.of("AISafe"));
+        when(routeRepo.existsByRouteName("AI101")).thenReturn(false);
         when(airportRepo.existsByIataCodeAndIcaoCode("OPO", "LPPR")).thenReturn(true);
         when(airportRepo.existsByIataCodeAndIcaoCode("VSE", "LPVZ")).thenReturn(true);
         when(routeRepo.save(any(FlightRoute.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        final FlightRoute saved = service.createFlightRoute("al101", "opo", "lppr", "vse", "lpvz", "atcc@alsafe.com");
+        final FlightRoute saved = service.createFlightRoute("ai101", "opo", "lppr", "vse", "lpvz", "atcc@aisafe.com");
 
-        assertEquals("AL101", saved.routeName());
-        verify(routeRepo).existsByRouteName("AL101");
+        assertEquals("AI101", saved.routeName());
+        verify(routeRepo).existsByRouteName("AI101");
         verify(routeRepo).save(any(FlightRoute.class));
     }
 
@@ -45,11 +45,11 @@ class CreateFlightRouteServiceTest {
         final DomainUserRepository users = mock(DomainUserRepository.class);
         final CreateFlightRouteService service = new CreateFlightRouteService(routeRepo, airportRepo, users);
 
-        when(users.airTransportCompanyNameForUserEmail("atcc@alsafe.com")).thenReturn(Optional.of("ALSafe"));
-        when(routeRepo.existsByRouteName("AL101")).thenReturn(true);
+        when(users.airTransportCompanyNameForUserEmail("atcc@aisafe.com")).thenReturn(Optional.of("AISafe"));
+        when(routeRepo.existsByRouteName("AI101")).thenReturn(true);
 
         assertThrows(IllegalArgumentException.class,
-                () -> service.createFlightRoute("AL101", "OPO", "LPPR", "VSE", "LPVZ", "atcc@alsafe.com"));
+                () -> service.createFlightRoute("AI101", "OPO", "LPPR", "VSE", "LPVZ", "atcc@aisafe.com"));
         verify(routeRepo, never()).save(any());
     }
 
@@ -60,12 +60,12 @@ class CreateFlightRouteServiceTest {
         final DomainUserRepository users = mock(DomainUserRepository.class);
         final CreateFlightRouteService service = new CreateFlightRouteService(routeRepo, airportRepo, users);
 
-        when(users.airTransportCompanyNameForUserEmail("atcc@alsafe.com")).thenReturn(Optional.of("ALSafe"));
-        when(routeRepo.existsByRouteName("AL101")).thenReturn(false);
+        when(users.airTransportCompanyNameForUserEmail("atcc@aisafe.com")).thenReturn(Optional.of("AISafe"));
+        when(routeRepo.existsByRouteName("AI101")).thenReturn(false);
         when(airportRepo.existsByIataCodeAndIcaoCode("OPO", "LPPR")).thenReturn(false);
 
         assertThrows(IllegalArgumentException.class,
-                () -> service.createFlightRoute("AL101", "OPO", "LPPR", "VSE", "LPVZ", "atcc@alsafe.com"));
+                () -> service.createFlightRoute("AI101", "OPO", "LPPR", "VSE", "LPVZ", "atcc@aisafe.com"));
         verify(routeRepo, never()).save(any());
     }
 
@@ -76,13 +76,13 @@ class CreateFlightRouteServiceTest {
         final DomainUserRepository users = mock(DomainUserRepository.class);
         final CreateFlightRouteService service = new CreateFlightRouteService(routeRepo, airportRepo, users);
 
-        when(users.airTransportCompanyNameForUserEmail("atcc@alsafe.com")).thenReturn(Optional.of("ALSafe"));
-        when(routeRepo.existsByRouteName("AL101")).thenReturn(false);
+        when(users.airTransportCompanyNameForUserEmail("atcc@aisafe.com")).thenReturn(Optional.of("AISafe"));
+        when(routeRepo.existsByRouteName("AI101")).thenReturn(false);
         when(airportRepo.existsByIataCodeAndIcaoCode("OPO", "LPPR")).thenReturn(true);
         when(airportRepo.existsByIataCodeAndIcaoCode("VSE", "LPVZ")).thenReturn(false);
 
         assertThrows(IllegalArgumentException.class,
-                () -> service.createFlightRoute("AL101", "OPO", "LPPR", "VSE", "LPVZ", "atcc@alsafe.com"));
+                () -> service.createFlightRoute("AI101", "OPO", "LPPR", "VSE", "LPVZ", "atcc@aisafe.com"));
         verify(routeRepo, never()).save(any());
     }
 
@@ -93,10 +93,10 @@ class CreateFlightRouteServiceTest {
         final DomainUserRepository users = mock(DomainUserRepository.class);
         final CreateFlightRouteService service = new CreateFlightRouteService(routeRepo, airportRepo, users);
 
-        when(users.airTransportCompanyNameForUserEmail("pilot@alsafe.com")).thenReturn(Optional.empty());
+        when(users.airTransportCompanyNameForUserEmail("pilot@aisafe.com")).thenReturn(Optional.empty());
 
         assertThrows(IllegalStateException.class,
-                () -> service.createFlightRoute("AL101", "OPO", "LPPR", "VSE", "LPVZ", "pilot@alsafe.com"));
+                () -> service.createFlightRoute("AI101", "OPO", "LPPR", "VSE", "LPVZ", "pilot@aisafe.com"));
         verify(routeRepo, never()).existsByRouteName(any());
     }
 
@@ -106,9 +106,9 @@ class CreateFlightRouteServiceTest {
                 mock(FlightRouteRepository.class), mock(AirportRepository.class), mock(DomainUserRepository.class));
 
         assertThrows(IllegalArgumentException.class,
-                () -> service.createFlightRoute("AL101", "OPO", "LPPR", "VSE", "LPVZ", null));
+                () -> service.createFlightRoute("AI101", "OPO", "LPPR", "VSE", "LPVZ", null));
         assertThrows(IllegalArgumentException.class,
-                () -> service.createFlightRoute("AL101", "OPO", "LPPR", "VSE", "LPVZ", "   "));
+                () -> service.createFlightRoute("AI101", "OPO", "LPPR", "VSE", "LPVZ", "   "));
     }
 
     @Test
@@ -118,12 +118,12 @@ class CreateFlightRouteServiceTest {
         final DomainUserRepository users = mock(DomainUserRepository.class);
         final CreateFlightRouteService service = new CreateFlightRouteService(routeRepo, airportRepo, users);
 
-        when(users.airTransportCompanyNameForUserEmail("atcc@alsafe.com")).thenReturn(Optional.of("ALSafe"));
+        when(users.airTransportCompanyNameForUserEmail("atcc@aisafe.com")).thenReturn(Optional.of("AISafe"));
 
         assertThrows(IllegalArgumentException.class,
-                () -> service.createFlightRoute(null, "OPO", "LPPR", "VSE", "LPVZ", "atcc@alsafe.com"));
+                () -> service.createFlightRoute(null, "OPO", "LPPR", "VSE", "LPVZ", "atcc@aisafe.com"));
         assertThrows(IllegalArgumentException.class,
-                () -> service.createFlightRoute("  ", "OPO", "LPPR", "VSE", "LPVZ", "atcc@alsafe.com"));
+                () -> service.createFlightRoute("  ", "OPO", "LPPR", "VSE", "LPVZ", "atcc@aisafe.com"));
         verify(routeRepo, never()).save(any());
     }
 
@@ -134,15 +134,15 @@ class CreateFlightRouteServiceTest {
         final DomainUserRepository users = mock(DomainUserRepository.class);
         final CreateFlightRouteService service = new CreateFlightRouteService(routeRepo, airportRepo, users);
 
-        when(users.airTransportCompanyNameForUserEmail("atcc@alsafe.com")).thenReturn(Optional.of("ALSafe"));
-        when(routeRepo.existsByRouteName("AL101")).thenReturn(false);
+        when(users.airTransportCompanyNameForUserEmail("atcc@aisafe.com")).thenReturn(Optional.of("AISafe"));
+        when(routeRepo.existsByRouteName("AI101")).thenReturn(false);
 
         assertThrows(IllegalArgumentException.class,
-                () -> service.createFlightRoute("AL101", "OP", "LPPR", "VSE", "LPVZ", "atcc@alsafe.com"));
+                () -> service.createFlightRoute("AI101", "OP", "LPPR", "VSE", "LPVZ", "atcc@aisafe.com"));
         assertThrows(IllegalArgumentException.class,
-                () -> service.createFlightRoute("AL101", "OPO", "LPPR", "VSE", "LPV", "atcc@alsafe.com"));
+                () -> service.createFlightRoute("AI101", "OPO", "LPPR", "VSE", "LPV", "atcc@aisafe.com"));
         assertThrows(IllegalArgumentException.class,
-                () -> service.createFlightRoute("AL101", null, "LPPR", "VSE", "LPVZ", "atcc@alsafe.com"));
+                () -> service.createFlightRoute("AI101", null, "LPPR", "VSE", "LPVZ", "atcc@aisafe.com"));
     }
 
     @Test
@@ -152,12 +152,12 @@ class CreateFlightRouteServiceTest {
         final DomainUserRepository users = mock(DomainUserRepository.class);
         final CreateFlightRouteService service = new CreateFlightRouteService(routeRepo, airportRepo, users);
 
-        when(users.airTransportCompanyNameForUserEmail("atcc@alsafe.com")).thenReturn(Optional.of("ALSafe"));
-        when(routeRepo.existsByRouteName("AL102")).thenReturn(false);
+        when(users.airTransportCompanyNameForUserEmail("atcc@aisafe.com")).thenReturn(Optional.of("AISafe"));
+        when(routeRepo.existsByRouteName("AI102")).thenReturn(false);
         when(airportRepo.existsByIataCodeAndIcaoCode("OPO", "LPPR")).thenReturn(true);
 
         assertThrows(IllegalArgumentException.class,
-                () -> service.createFlightRoute("AL102", "OPO", "LPPR", "OPO", "LPPR", "atcc@alsafe.com"));
+                () -> service.createFlightRoute("AI102", "OPO", "LPPR", "OPO", "LPPR", "atcc@aisafe.com"));
         verify(routeRepo, never()).save(any());
     }
 
@@ -168,13 +168,13 @@ class CreateFlightRouteServiceTest {
         final DomainUserRepository users = mock(DomainUserRepository.class);
         final CreateFlightRouteService service = new CreateFlightRouteService(routeRepo, airportRepo, users);
 
-        when(users.airTransportCompanyNameForUserEmail("atcc@alsafe.com")).thenReturn(Optional.of("ALSafe"));
+        when(users.airTransportCompanyNameForUserEmail("atcc@aisafe.com")).thenReturn(Optional.of("AISafe"));
         when(routeRepo.existsByRouteName("TP101")).thenReturn(false);
         when(airportRepo.existsByIataCodeAndIcaoCode("OPO", "LPPR")).thenReturn(true);
         when(airportRepo.existsByIataCodeAndIcaoCode("VSE", "LPVZ")).thenReturn(true);
 
         assertThrows(IllegalArgumentException.class,
-                () -> service.createFlightRoute("TP101", "OPO", "LPPR", "VSE", "LPVZ", "atcc@alsafe.com"));
+                () -> service.createFlightRoute("TP101", "OPO", "LPPR", "VSE", "LPVZ", "atcc@aisafe.com"));
         verify(routeRepo, never()).save(any());
     }
 
@@ -185,15 +185,15 @@ class CreateFlightRouteServiceTest {
         final DomainUserRepository users = mock(DomainUserRepository.class);
         final CreateFlightRouteService service = new CreateFlightRouteService(routeRepo, airportRepo, users);
 
-        when(users.airTransportCompanyNameForUserEmail("atcc@alsafe.com")).thenReturn(Optional.of("ALSafe"));
-        when(routeRepo.existsByRouteName("AL103")).thenReturn(false);
+        when(users.airTransportCompanyNameForUserEmail("atcc@aisafe.com")).thenReturn(Optional.of("AISafe"));
+        when(routeRepo.existsByRouteName("AI103")).thenReturn(false);
         when(airportRepo.existsByIataCodeAndIcaoCode("OPO", "LPPR")).thenReturn(true);
         when(airportRepo.existsByIataCodeAndIcaoCode("VSE", "LPVZ")).thenReturn(true);
         when(routeRepo.save(any(FlightRoute.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        service.createFlightRoute("AL103", "OPO", "LPPR", "VSE", "LPVZ", "  atcc@alsafe.com  ");
+        service.createFlightRoute("AI103", "OPO", "LPPR", "VSE", "LPVZ", "  atcc@aisafe.com  ");
 
-        verify(users).airTransportCompanyNameForUserEmail("atcc@alsafe.com");
+        verify(users).airTransportCompanyNameForUserEmail("atcc@aisafe.com");
     }
 
     @Test
@@ -203,14 +203,14 @@ class CreateFlightRouteServiceTest {
         final DomainUserRepository users = mock(DomainUserRepository.class);
         final CreateFlightRouteService service = new CreateFlightRouteService(routeRepo, airportRepo, users);
 
-        when(users.airTransportCompanyNameForUserEmail("atcc@alsafe.com")).thenReturn(Optional.of("ALSafe"));
-        when(routeRepo.existsByRouteName("AL105")).thenReturn(false);
+        when(users.airTransportCompanyNameForUserEmail("atcc@aisafe.com")).thenReturn(Optional.of("AISafe"));
+        when(routeRepo.existsByRouteName("AI105")).thenReturn(false);
         when(airportRepo.existsByIataCodeAndIcaoCode("OPO", "LPPR")).thenReturn(true);
         when(airportRepo.existsByIataCodeAndIcaoCode("VSE", "LPVZ")).thenReturn(true);
         when(routeRepo.save(any(FlightRoute.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        final FlightRoute saved = service.createFlightRoute("AL105", " opo ", " lppr ", " vse ", " lpvz ",
-                "atcc@alsafe.com");
+        final FlightRoute saved = service.createFlightRoute("AI105", " opo ", " lppr ", " vse ", " lpvz ",
+                "atcc@aisafe.com");
 
         assertEquals("OPO", saved.departureIata());
         assertEquals("LPPR", saved.departureIcao());
@@ -225,13 +225,13 @@ class CreateFlightRouteServiceTest {
         final DomainUserRepository users = mock(DomainUserRepository.class);
         final CreateFlightRouteService service = new CreateFlightRouteService(routeRepo, airportRepo, users);
 
-        when(users.airTransportCompanyNameForUserEmail("atcc@alsafe.com")).thenReturn(Optional.of("ALSafe"));
-        when(routeRepo.existsByRouteName("AL104")).thenReturn(false);
+        when(users.airTransportCompanyNameForUserEmail("atcc@aisafe.com")).thenReturn(Optional.of("AISafe"));
+        when(routeRepo.existsByRouteName("AI104")).thenReturn(false);
         when(airportRepo.existsByIataCodeAndIcaoCode("OPO", "LPPR")).thenReturn(true);
         when(airportRepo.existsByIataCodeAndIcaoCode("VSE", "LPVZ")).thenReturn(true);
         when(routeRepo.save(any(FlightRoute.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        final FlightRoute saved = service.createFlightRoute("AL104", "OPO", "LPPR", "VSE", "LPVZ", "atcc@alsafe.com");
+        final FlightRoute saved = service.createFlightRoute("AI104", "OPO", "LPPR", "VSE", "LPVZ", "atcc@aisafe.com");
 
         assertEquals(eapli.aicontrol.flightroutemanagement.domain.RouteStatus.ACTIVE, saved.status());
     }

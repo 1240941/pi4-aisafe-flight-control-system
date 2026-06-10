@@ -15,7 +15,7 @@ public class UserEmail implements Serializable {
     private static final long serialVersionUID = 1L;
 
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
-    private static final Set<String> DEFAULT_ALLOWED_DOMAINS = Set.of("aicontrol.local", "alsafe.com");
+    private static final Set<String> DEFAULT_ALLOWED_DOMAINS = Set.of("aicontrol.local", "aisafe.com");
 
     @Column(nullable = false, length = 255)
     private String address;

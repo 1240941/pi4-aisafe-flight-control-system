@@ -51,12 +51,12 @@ class AddWeatherDataToFlightPlanIntegrationTest {
         }
         service = new AddWeatherDataToFlightPlanService(plans, weather, users);
         users.save(new AirTransportCompanyCollaborator(
-                new UserEmail("pilot@alsafe.com"), "Pilot", new PhoneNumber("+351900000003"),
+                new UserEmail("pilot@aisafe.com"), "Pilot", new PhoneNumber("+351900000003"),
                 new SecurityClearance(LocalDate.of(2027, 1, 1)), new SkillsAssessment(LocalDate.of(2026, 1, 1)),
-                UserStatus.ACTIVE, "ALSafe", "Captain"));
+                UserStatus.ACTIVE, "AISafe", "Captain"));
         plans.saveRegistered(new FlightPlan(
-                "AI9001", "AI101", "CS-ALS01", LocalDateTime.of(2026, 7, 1, 8, 0), 1000,
-                "pilot@alsafe.com", PlanStatus.VALIDATED, PlanTestStatus.TESTED));
+                "AI9001", "AI101", "CS-AIS01", LocalDateTime.of(2026, 7, 1, 8, 0), 1000,
+                "pilot@aisafe.com", PlanStatus.VALIDATED, PlanTestStatus.TESTED));
     }
 
     @AfterEach
@@ -67,8 +67,8 @@ class AddWeatherDataToFlightPlanIntegrationTest {
     @Test
     void addsWeatherReferenceThroughInMemoryRepositories() {
         final long weatherId = weather.saveReturningId(new WeatherData(
-                LocalDateTime.of(2026, 6, 1, 9, 0), 270, 5.0, "PT_NORTH", "wx@alsafe.com"));
-        final FlightPlan updated = service.addWeatherByReference("AI9001", weatherId, "pilot@alsafe.com");
+                LocalDateTime.of(2026, 6, 1, 9, 0), 270, 5.0, "PT_NORTH", "wx@aisafe.com"));
+        final FlightPlan updated = service.addWeatherByReference("AI9001", weatherId, "pilot@aisafe.com");
         assertEquals(List.of(weatherId), updated.weatherDataIds());
         assertEquals(PlanStatus.DRAFT, updated.status());
         assertEquals(PlanTestStatus.VOIDED_BY_WEATHER, updated.testStatus());

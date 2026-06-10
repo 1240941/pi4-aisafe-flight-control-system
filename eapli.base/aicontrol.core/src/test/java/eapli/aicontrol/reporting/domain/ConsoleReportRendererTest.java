@@ -48,14 +48,14 @@ class ConsoleReportRendererTest {
                 Instant.parse("2026-06-15T10:00:00Z"),
                 new AreaCode("PT_NORTH"),
                 new UserEmail("fco@aicontrol.local"),
-                new FlightDesignator("AL1121"),
+                new FlightDesignator("AI1121"),
                 Map.of(),
                 0,
                 Map.of(),
                 0,
                 SimulationViolationSummary.empty());
 
-        assertTrue(renderer.render(report).contains("AL1121"));
+        assertTrue(renderer.render(report).contains("AI1121"));
     }
 
     @Test

@@ -91,7 +91,7 @@ class BulkImportWeatherDataControllerTest {
                 .withUsername("wx")
                 .withPassword("Password1")
                 .withName("Wx", "Person")
-                .withEmail("wx@alsafe.com")
+                .withEmail("wx@aisafe.com")
                 .withRoles(AiControlRoles.WEATHER_PERSON)
                 .build();
 
