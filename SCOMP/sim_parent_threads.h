@@ -15,6 +15,8 @@ typedef struct {
     pthread_cond_t violation;        /* safety -> report: evento de violacao */
     pthread_cond_t violation_done;   /* report -> safety: evento consumido (US107) */
     pthread_cond_t sim_finished;     /* sync -> report: loop de passos terminou */
+    pthread_cond_t env_step;         /* US110: sync -> environment: passo s a preparar */
+    pthread_cond_t env_done;         /* US110: environment -> sync: SHM actualizada */
 
     SimSharedEnv *env;
     const FlightPlan *plans;
@@ -27,12 +29,18 @@ typedef struct {
     int counts_read[MAX_FLIGHTS];
     int steps_completed;       /* passos concluidos pela sync (0..max) */
     int steps_safety_checked;  /* passos analisados pela safety */
+    int steps_env_requested;   /* US110: passo pedido pela sync (1..max) */
+    int steps_env_updated;     /* US110: passo com ambiente escrito em SHM */
 
     int sync_rc;
     int threshold_terminated;
     int sync_finished;
     int safety_finished;
     int report_finished;
+    int environment_finished;                           /* US110 */
+
+    char weather_area[32];                                /* US110: area CONSULT */
+    char weather_day[16];                                 /* US110: yyyy-MM-dd */
 
     int violation_pending;                              /* US107: report ainda nao consumiu */
     char violation_detail[SAFETY_DETAIL_LINE_CHARS];    /* US107: linha para a thread de relatorio */

@@ -28,4 +28,12 @@
 // Ficheiro de relatorio gerado apos a simulacao
 #define SIM_REPORT_FILENAME "simulation_report.txt"
 
+// US110: servico meteorologico TCP (US044) e vento por defeito
+#define WEATHER_TCP_HOST_DEFAULT "127.0.0.1"
+#define WEATHER_TCP_PORT_DEFAULT "10100"
+#define WEATHER_AREA_DEFAULT "PT_NORTH"
+#define WEATHER_CONSULT_DAY_DEFAULT "2026-06-01"
+#define WEATHER_WIND_SPEED_DEFAULT_MPS 8.0
+#define WEATHER_WIND_DIRECTION_DEFAULT_DEG 270.0
+
 #endif

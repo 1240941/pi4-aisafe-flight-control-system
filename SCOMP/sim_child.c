@@ -62,7 +62,7 @@ void sim_child_run(int flight_index, const FlightPlan *plan, SimSharedRegion *sh
                     rec.leg_index = li;
                     rec.segment_index = si;
                     rec.step = step;
-                    physics_apply_step(&rec, leg, seg, &st, SIMULATION_STEP_DT_SECONDS);
+                    physics_apply_step(&rec, leg, seg, &st, SIMULATION_STEP_DT_SECONDS, &shared->environment);
                     shared->latest[flight_index] = rec;
 
                     // US108: sinalizar ao pai que o passo terminou

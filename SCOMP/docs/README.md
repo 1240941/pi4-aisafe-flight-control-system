@@ -53,7 +53,7 @@ make clean && make
 
 - **Plataforma:** requer APIs POSIX (`fork`, `shm_open`, `sem_open`, `waitpid`, sinais); em Windows usar WSL na pasta `SCOMP/`.
 - **Parser JSON:** `load_flight_plan_json.c` é intencionalmente simples; planos fora do formato esperado falham na carga.
-- **Física:** modelo educativo por segmento (climb/cruise/descend), não simulação ATM completa nem vento/tráfego dinâmico.
+- **Física:** modelo educativo por segmento (climb/cruise/descend); vento horizontal via US110; sem tráfego dinâmico completo.
 - **Eventos de segurança:** o mesmo par pode gerar **vários** alertas em passos consecutivos (sem deduplicação); o limiar conta o total de eventos reais + previstos.
 - **Capacidade fixa:** máx. 8 voos; buffers estáticos (`SAFETY_MAX_DETAIL_LINES`, `SAFETY_MAX_STORED_EVENTS`); eventos/linhas extra são contados como suprimidos.
 - **Sincronização:** o ciclo global usa o **maior** número de passos entre voos; voos mais curtos deixam de receber ticks quando completam, mas o índice `s` continua até ao máximo da frota.
@@ -100,53 +100,54 @@ make clean && make
   sim_ui.c      --->  stderr [live], stdout (tabela final)
 ```
 
-| Ligação | Sentido | Conteúdo |
-|---------|---------|----------|
-| **SHM** `latest[]` | filho → pai | struct `FlightSimulation` do passo corrente |
-| **`tick_sem`** | pai → filho | `sem_post` liberta o passo (US108) |
-| **`done_sem`** | filho → pai | `sem_post` confirma passo concluído (US108) |
-| **SIGUSR1** | pai → filhos | aviso de violação (US102) |
-| **SIGTERM** / **SIGKILL** | pai → filhos | paragem por limiar ou erro |
-| **SIGINT** | utilizador → pai | paragem pedida (`sim_signal.c`) |
-| **Ficheiro** | programa → disco | `simulation_report.txt` (US109) |
+| Ligação                   | Sentido          | Conteúdo                                    |
+|---------------------------|------------------|---------------------------------------------|
+| **SHM** `latest[]`        | filho → pai      | struct `FlightSimulation` do passo corrente |
+| **`tick_sem`**            | pai → filho      | `sem_post` liberta o passo (US108)          |
+| **`done_sem`**            | filho → pai      | `sem_post` confirma passo concluído (US108) |
+| **SIGUSR1**               | pai → filhos     | aviso de violação (US102)                   |
+| **SIGTERM** / **SIGKILL** | pai → filhos     | paragem por limiar ou erro                  |
+| **SIGINT**                | utilizador → pai | paragem pedida (`sim_signal.c`)             |
+| **Ficheiro**              | programa → disco | `simulation_report.txt` (US109)             |
 
 ---
 
 ## Estrutura do código
 
-| Ficheiro | Função |
-|----------|--------|
-| `sim_main.c` | Entrada; carrega planos JSON e chama `run_simulation` |
-| `sim_run.c` | `fork`, SHM/sems, threads do pai, `waitpid`, relatórios finais |
-| `sim_shared.c` / `sim_shared.h` | SHM + semáforos nomeados (US108) |
-| `sim_parent_threads.c` | Threads sync / safety / report (US106, US107) |
-| `sim_child.c` | Loop de simulação no filho (US108: tick/done) |
-| `sim_child_signal.c` | Handlers `SIGUSR1` (aviso) e `SIGTERM` (paragem) |
-| `sim_signal.c` | Flag de paragem (`SIGINT`) e `SIGTERM` aos filhos |
-| `sim_safety.c` / `sim_safety.h` | Deteção de perda de separação e conflito previsto |
-| `sim_ui.c` / `sim_ui.h` | Logs `[live]` e tabela em stdout |
-| `sim_report.c` / `sim_report.h` | Relatório ficheiro + validação PASS/FAIL |
-| `sim_config.h` | Limiares de segurança, nome do relatório, passos |
-| `flight_simulator.h` | Tipos `FlightPlan`, `FlightSimulation`, etc. |
-| `load_flight_plan_json.c` | Parser JSON → `FlightPlan` |
-| `flight_physics.c` | Passo de voo, Haversine, extrapolação |
-| `flight_plan.json`, `flight_plan_2.json` | Planos de exemplo |
-| `tests/plans/` | JSON para testes manuais (ver `tests/plans/README.md`) |
+| Ficheiro                                 | Função                                                         |
+|------------------------------------------|----------------------------------------------------------------|
+| `sim_main.c`                             | Entrada; carrega planos JSON e chama `run_simulation`          |
+| `sim_run.c`                              | `fork`, SHM/sems, threads do pai, `waitpid`, relatórios finais |
+| `sim_shared.c` / `sim_shared.h`          | SHM + semáforos nomeados (US108)                               |
+| `sim_parent_threads.c`                   | Threads sync / safety / report (US106, US107)                  |
+| `sim_child.c`                            | Loop de simulação no filho (US108: tick/done)                  |
+| `sim_child_signal.c`                     | Handlers `SIGUSR1` (aviso) e `SIGTERM` (paragem)               |
+| `sim_signal.c`                           | Flag de paragem (`SIGINT`) e `SIGTERM` aos filhos              |
+| `sim_safety.c` / `sim_safety.h`          | Deteção de perda de separação e conflito previsto              |
+| `sim_ui.c` / `sim_ui.h`                  | Logs `[live]` e tabela em stdout                               |
+| `sim_report.c` / `sim_report.h`          | Relatório ficheiro + validação PASS/FAIL                       |
+| `sim_config.h`                           | Limiares de segurança, nome do relatório, passos               |
+| `flight_simulator.h`                     | Tipos `FlightPlan`, `FlightSimulation`, etc.                   |
+| `load_flight_plan_json.c`                | Parser JSON → `FlightPlan`                                     |
+| `flight_physics.c`                       | Passo de voo, Haversine, extrapolação                          |
+| `flight_plan.json`, `flight_plan_2.json` | Planos de exemplo                                              |
+| `tests/plans/`                           | JSON para testes manuais (ver `tests/plans/README.md`)         |
 
 ---
 
 ## Abordagem por user story (resumo)
 
-| US | Ideia central |
-|----|----------------|
-| **US100** | `fork` + pipes + `SIGINT` + carga JSON |
-| **US101** | Pai compara pares após cada passo sync; stderr + buffer |
-| **US102** | `SIGUSR1` em evento; paragem global ao 10.º evento |
-| **US103** | Índice global de passo de tempo; barreira antes da segurança |
+| US        | Ideia central                                                  |
+|-----------|----------------------------------------------------------------|
+| **US100** | `fork` + pipes + `SIGINT` + carga JSON                         |
+| **US101** | Pai compara pares após cada passo sync; stderr + buffer        |
+| **US102** | `SIGUSR1` em evento; paragem global ao 10.º evento             |
+| **US103** | Índice global de passo de tempo; barreira antes da segurança   |
 | **US108** | Semáforos `tick`/`done` + SHM para lockstep entre filhos e pai |
-| **US106** | Três threads no pai: sync + safety + report (`sim_parent_threads.c`) |
-| **US107** | Safety lê SHM; report em tempo real via cond vars |
-| **US109** | `simulation_report.txt` com PASS/FAIL após `waitpid` |
+| **US110** | Thread environment + vento em SHM + serviço meteorológico TCP  |
+| **US106** | Quatro threads no pai: environment + sync + safety + report    |
+| **US107** | Safety lê SHM; report em tempo real via cond vars              |
+| **US109** | `simulation_report.txt` com PASS/FAIL após `waitpid`           |
 
 Detalhe por US: [docs/us_100/readme.md](docs/us_100/readme.md) … [docs/us_109/readme.md](docs/us_109/readme.md), [docs/us_108/readme.md](docs/us_108/readme.md), [docs/us_107/readme.md](docs/us_107/readme.md) · índice: [docs/readme.md](docs/readme.md)
 
@@ -154,26 +155,27 @@ Detalhe por US: [docs/us_100/readme.md](docs/us_100/readme.md) … [docs/us_109/
 
 ## O que foi / não foi implementado
 
-| US | Estado | Notas |
-|----|--------|-------|
-| US100 | **OK** | Multi-processo, pipes, SIGINT, JSON |
-| US101 | **OK** | Haversine + previsto; alertas repetidos por par |
-| US102 | **OK** | SIGUSR1, limiar, paragem; sem deduplicação |
-| US103 | **OK** | Índice global de passo; barreira antes da segurança |
-| US108 | **OK** | `tick_sem` / `done_sem` + SHM (`sim_shared.c`, `sim_child.c`) |
-| US106 | **OK** | `sim_parent_threads.c`: sync + safety + report |
-| US107 | **OK** | SHM na safety thread; report em tempo real |
-| US109 | **OK** | `simulation_report.txt`, PASS/FAIL |
+| US    | Estado | Notas                                                                     |
+|-------|--------|---------------------------------------------------------------------------|
+| US100 | **OK** | Multi-processo, pipes, SIGINT, JSON                                       |
+| US101 | **OK** | Haversine + previsto; alertas repetidos por par                           |
+| US102 | **OK** | SIGUSR1, limiar, paragem; sem deduplicação                                |
+| US103 | **OK** | Índice global de passo; barreira antes da segurança                       |
+| US108 | **OK** | `tick_sem` / `done_sem` + SHM (`sim_shared.c`, `sim_child.c`)             |
+| US110 | **OK** | `sim_environment.c`, `sim_weather_service.c`, vento em `flight_physics.c` |
+| US106 | **OK** | `sim_parent_threads.c`: environment + sync + safety + report              |
+| US107 | **OK** | SHM na safety thread; report em tempo real                                |
+| US109 | **OK** | `simulation_report.txt`, PASS/FAIL                                        |
 
 ---
 
 ## Auto-avaliação da contribuição do grupo
 
-| Elemento | Nº aluno | Contribuição (%) |
-|----------|----------|------------------|
-| Maria Pinto | 1240892 | *17* |
-| Francisco Vasconcelos | 1240934 | *24.5* |
-| Gabriel Inácio | 1240935 | *17* |
-| Gonçalo Azevedo | 1240936 | *24.5* |
-| Paulo Ferreira | 1240941 | *17* |
-| **Total** | | **100** |
+| Elemento              | Nº aluno | Contribuição (%) |
+|-----------------------|----------|------------------|
+| Maria Pinto           | 1240892  | *17*             |
+| Francisco Vasconcelos | 1240934  | *24.5*           |
+| Gabriel Inácio        | 1240935  | *17*             |
+| Gonçalo Azevedo       | 1240936  | *24.5*           |
+| Paulo Ferreira        | 1240941  | *17*             |
+| **Total**             |          | **100**          |

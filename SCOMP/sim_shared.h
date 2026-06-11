@@ -8,11 +8,21 @@
 #include <stddef.h>
 #include <sys/types.h>
 
+// US110: condicoes ambientais do passo corrente (vento escrito pela thread environment)
+typedef struct {
+    int step_index;
+    double wind_direction_deg;
+    double wind_speed_mps;
+    char area_code[32];
+    int valid;
+} SimEnvironmentData;
+
 // Dados em shm_open + mmap (memoria partilhada)
 typedef struct {
     int flight_count;
     pid_t owner_pid; // pid do pai na criacao, para os nomes dos semaforos
     volatile sig_atomic_t stop;
+    SimEnvironmentData environment;
     FlightSimulation latest[MAX_FLIGHTS];
 } SimSharedRegion;
 

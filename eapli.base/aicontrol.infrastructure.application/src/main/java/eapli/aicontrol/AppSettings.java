@@ -28,7 +28,7 @@ public class AppSettings {
     private static final String WEATHER_TCP_PORT_KEY = "weather.tcp.port";
     private static final String SCHEMA_GENERATION_KEY = "jakarta.persistence.schema-generation.database.action";
     private static final String ALLOWED_EMAIL_DOMAINS_KEY = "usermanagement.allowedEmailDomains";
-    private static final String DEFAULT_ALLOWED_EMAIL_DOMAINS = "aicontrol.local,AISafe.com";
+    private static final String DEFAULT_ALLOWED_EMAIL_DOMAINS = "aicontrol.local,aisafe.com";
 
     private static final String SIMULATOR_ENABLED_KEY = "simulator.enabled";
     private static final String SIMULATOR_EXECUTABLE_KEY = "simulator.executable";
@@ -163,7 +163,7 @@ public class AppSettings {
     public Set<String> getAllowedEmailDomains() {
         final String raw = this.applicationProperties.getProperty(ALLOWED_EMAIL_DOMAINS_KEY, DEFAULT_ALLOWED_EMAIL_DOMAINS);
         return Arrays.stream(raw.split(","))
-                .map(String::trim)
+                .map(s -> s.replace("\r", "").replace("\n", "").trim())
                 .filter(s -> !s.isEmpty())
                 .map(String::toLowerCase)
                 .collect(Collectors.toUnmodifiableSet());

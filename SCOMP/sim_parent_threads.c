@@ -1,5 +1,6 @@
 #include "sim_parent_threads.h"
 
+#include "sim_environment.h"
 #include "sim_config.h"
 #include "sim_report.h"
 #include "sim_safety.h"
@@ -94,6 +95,25 @@ int parent_sim_ctrl_init(ParentSimCtrl *ctrl) {
         (void)pthread_mutex_destroy(&ctrl->lock);
         return -1;
     }
+    if (pthread_cond_init(&ctrl->env_step, NULL) != 0) {
+        (void)pthread_cond_destroy(&ctrl->sim_finished);
+        (void)pthread_cond_destroy(&ctrl->violation_done);
+        (void)pthread_cond_destroy(&ctrl->violation);
+        (void)pthread_cond_destroy(&ctrl->safety_done);
+        (void)pthread_cond_destroy(&ctrl->step_ready);
+        (void)pthread_mutex_destroy(&ctrl->lock);
+        return -1;
+    }
+    if (pthread_cond_init(&ctrl->env_done, NULL) != 0) {
+        (void)pthread_cond_destroy(&ctrl->env_step);
+        (void)pthread_cond_destroy(&ctrl->sim_finished);
+        (void)pthread_cond_destroy(&ctrl->violation_done);
+        (void)pthread_cond_destroy(&ctrl->violation);
+        (void)pthread_cond_destroy(&ctrl->safety_done);
+        (void)pthread_cond_destroy(&ctrl->step_ready);
+        (void)pthread_mutex_destroy(&ctrl->lock);
+        return -1;
+    }
     return 0;
 }
 
@@ -101,6 +121,8 @@ void parent_sim_ctrl_destroy(ParentSimCtrl *ctrl) {
     if (ctrl == NULL) {
         return;
     }
+    (void)pthread_cond_destroy(&ctrl->env_done);
+    (void)pthread_cond_destroy(&ctrl->env_step);
     (void)pthread_cond_destroy(&ctrl->sim_finished);
     (void)pthread_cond_destroy(&ctrl->violation_done);
     (void)pthread_cond_destroy(&ctrl->violation);
@@ -136,6 +158,22 @@ static void *parent_sync_thread(void *arg) {
         }
 
         sim_ui_log_live_step_begin(s, ctrl->max_step);
+
+        pthread_mutex_lock(&ctrl->lock);
+        ctrl->steps_env_requested = s + 1;
+        pthread_cond_broadcast(&ctrl->env_step);
+        while (ctrl->steps_env_updated < ctrl->steps_env_requested && ctrl->sync_rc == 0) {
+            if (ctrl->threshold_terminated) {
+                ctrl->sync_rc = -1;
+                break;
+            }
+            pthread_cond_wait(&ctrl->env_done, &ctrl->lock);
+        }
+        pthread_mutex_unlock(&ctrl->lock);
+
+        if (ctrl->sync_rc != 0 || ctrl->threshold_terminated) {
+            break;
+        }
 
         for (i = 0; i < flight_count; i++) {
             if (ctrl->counts_read[i] < ctrl->reg_esperados[i]) {
@@ -191,6 +229,8 @@ sync_done:
     pthread_cond_broadcast(&ctrl->safety_done);
     pthread_cond_broadcast(&ctrl->violation);
     pthread_cond_broadcast(&ctrl->violation_done);
+    pthread_cond_broadcast(&ctrl->env_step);
+    pthread_cond_broadcast(&ctrl->env_done);
     pthread_cond_broadcast(&ctrl->sim_finished);
     pthread_mutex_unlock(&ctrl->lock);
 
@@ -329,10 +369,13 @@ int parent_sim_run_threads(ParentSimCtrl *ctrl) {
     pthread_t tid_sync;
     pthread_t tid_safety;
     pthread_t tid_report;
+    pthread_t tid_environment;
 
     if (ctrl == NULL) {
         return -1;
     }
+
+    sim_environment_configure(ctrl);
 
     {
         FILE *live = fopen(SIM_REPORT_FILENAME, "w");
@@ -342,19 +385,27 @@ int parent_sim_run_threads(ParentSimCtrl *ctrl) {
         }
     }
 
+    // US110: thread environment arranca com a simulacao
+    if (pthread_create(&tid_environment, NULL, parent_environment_thread, ctrl) != 0) {
+        perror("pthread_create environment");
+        return -1;
+    }
     if (pthread_create(&tid_sync, NULL, parent_sync_thread, ctrl) != 0) {
         perror("pthread_create sync");
+        (void)pthread_join(tid_environment, NULL);
         return -1;
     }
     if (pthread_create(&tid_safety, NULL, parent_safety_thread, ctrl) != 0) {
         perror("pthread_create safety");
         (void)pthread_join(tid_sync, NULL);
+        (void)pthread_join(tid_environment, NULL);
         return -1;
     }
     if (pthread_create(&tid_report, NULL, parent_report_thread, ctrl) != 0) {
         perror("pthread_create report");
         (void)pthread_join(tid_sync, NULL);
         (void)pthread_join(tid_safety, NULL);
+        (void)pthread_join(tid_environment, NULL);
         return -1;
     }
 
@@ -366,6 +417,9 @@ int parent_sim_run_threads(ParentSimCtrl *ctrl) {
     }
     if (pthread_join(tid_report, NULL) != 0) {
         perror("pthread_join report");
+    }
+    if (pthread_join(tid_environment, NULL) != 0) {
+        perror("pthread_join environment");
     }
 
     return ctrl->sync_rc;

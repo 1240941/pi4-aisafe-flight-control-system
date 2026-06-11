@@ -109,7 +109,34 @@ void physics_state_init(PhysicsState *state, const FlightLeg *leg) {
     }
 }
 
-void physics_apply_step(FlightSimulation *simulation, const FlightLeg *leg, const FlightSegment *segment, PhysicsState *state, double step_dt_fallback_s) {
+// US110: desvio horizontal pela componente de vento durante dt
+static void physics_apply_wind_drift(Coordinate *pos, double step_dt_s, const SimEnvironmentData *environment) {
+    double wind_to_deg;
+    double wind_to_rad;
+    double drift_n_m;
+    double drift_e_m;
+    double lat_rad;
+
+    if (pos == NULL || environment == NULL || !environment->valid || step_dt_s <= 0.0) {
+        return;
+    }
+
+    wind_to_deg = environment->wind_direction_deg + 180.0;
+    if (wind_to_deg >= 360.0) {
+        wind_to_deg -= 360.0;
+    }
+    wind_to_rad = deg2rad(wind_to_deg);
+    drift_n_m = environment->wind_speed_mps * step_dt_s * cos(wind_to_rad);
+    drift_e_m = environment->wind_speed_mps * step_dt_s * sin(wind_to_rad);
+    lat_rad = deg2rad(pos->latitude);
+    pos->latitude += (drift_n_m / EARTH_RADIUS_M) * (180.0 / PI);
+    if (fabs(cos(lat_rad)) > 1e-6) {
+        pos->longitude += (drift_e_m / (EARTH_RADIUS_M * cos(lat_rad))) * (180.0 / PI);
+    }
+}
+
+void physics_apply_step(FlightSimulation *simulation, const FlightLeg *leg, const FlightSegment *segment,
+                        PhysicsState *state, double step_dt_fallback_s, const SimEnvironmentData *environment) {
     double tas_knots;
     double tas_mps;
     double dh_dt;
@@ -157,6 +184,7 @@ void physics_apply_step(FlightSimulation *simulation, const FlightLeg *leg, cons
         state->flight_time_s += step_dt_s;
         burn = fuel_burn_kg_s(segment->mode, tas_knots);
         state->fuel_kg = fmax(0.0, state->fuel_kg - burn * step_dt_s);
+        physics_apply_wind_drift(&pos, step_dt_s, environment);
     }
 
     state->first_point = 0;

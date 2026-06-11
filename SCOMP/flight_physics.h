@@ -2,6 +2,7 @@
 #define FLIGHT_PHYSICS_H
 
 #include "flight_simulator.h"
+#include "sim_shared.h"
 
 typedef struct {
     double mass_kg;
@@ -17,7 +18,7 @@ typedef struct {
 void physics_state_init(PhysicsState *state, const FlightLeg *leg);
 
 // step_dt_fallback_s: usado so se nao der para calcular dt = path_m / TAS.
-void physics_apply_step(FlightSimulation *simulation, const FlightLeg *leg, const FlightSegment *segment, PhysicsState *state, double step_dt_fallback_s);
+void physics_apply_step(FlightSimulation *simulation, const FlightLeg *leg, const FlightSegment *segment, PhysicsState *state, double step_dt_fallback_s, const SimEnvironmentData *environment);
 
 // Geometria partilhada com sim_safety (distancias em metros)
 double haversine_m(double lat1, double lon1, double lat2, double lon2);
