@@ -87,6 +87,8 @@ Open decisions (to confirm during design review):
 - Whether **`weatherPersonEmail`** on inline snapshots uses the pilot email, a system placeholder, or remains mandatory from an existing record only.
 - Maximum number of weather entries per plan (single latest vs list per `WeatherDataRefs`).
 
+![Domain Model](svg/DM.svg)
+
 Sources:
 
 - [Domain model (analysis)](./analysis/DM.puml) — excerpt from the [global domain model](../../global-artifacts/puml/DM.puml)
@@ -117,22 +119,206 @@ Sources:
 - [Class diagram source](./design/class-diagram.puml)
 - [Sequence diagram source](./design/sequence-diagram.puml)
 
-### 4.2 Acceptance Tests
+### 4.2 Acceptance Tests (business rules)
 
-> To be completed after implementation.
+The tests below document **business rules** mapped to acceptance criteria, exercised in the **application service** and **domain** layers. Controller tests (auth/audit) and persistence integration tests are listed in §5.
+
+**Test 1:** Add weather by reference to an own tested plan — voids prior test, reverts validated status, and stores the weather reference.
+
+**Refers to Acceptance Criteria:** US082.1, US082.2, US082.3, US082.4, US082.6
+
+```java
+@Test
+void addWeatherByReferenceForOwnTestedPlan() {
+    when(userRepo.hasValidSecurityClearanceForUserEmail(PILOT)).thenReturn(true);
+    final FlightPlan plan = testedPlan();
+    when(planRepo.findRegisteredByFlightDesignator(DESIGNATOR)).thenReturn(Optional.of(plan));
+    when(weatherRepo.findById(7L)).thenReturn(Optional.of(sampleWeather()));
+    when(planRepo.saveRegistered(any())).thenAnswer(inv -> inv.getArgument(0));
+
+    final FlightPlan result = service.addWeatherByReference(DESIGNATOR, 7L, PILOT);
+
+    assertEquals(PlanStatus.DRAFT, result.status());
+    assertEquals(PlanTestStatus.VOIDED_BY_WEATHER, result.testStatus());
+    assertEquals(List.of(7L), result.weatherDataIds());
+    verify(planRepo).saveRegistered(any());
+}
+```
+
+**Source:** `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/flightplanmanagement/application/AddWeatherDataToFlightPlanServiceTest.java`
+
+**Test 2:** Reject when the pilot has no active security clearance.
+
+**Refers to Acceptance Criteria:** US082.1
+
+```java
+@Test
+void rejectsWithoutSecurityClearance() {
+    when(userRepo.hasValidSecurityClearanceForUserEmail(PILOT)).thenReturn(false);
+    assertThrows(IllegalArgumentException.class,
+            () -> service.addWeatherByReference(DESIGNATOR, 1L, PILOT));
+    verify(planRepo, never()).saveRegistered(any());
+}
+```
+
+**Source:** `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/flightplanmanagement/application/AddWeatherDataToFlightPlanServiceTest.java`
+
+**Test 3:** Reject when the flight plan belongs to another pilot.
+
+**Refers to Acceptance Criteria:** US082.2, US082.7
+
+```java
+@Test
+void rejectsWhenPlanBelongsToOtherPilot() {
+    when(userRepo.hasValidSecurityClearanceForUserEmail(PILOT)).thenReturn(true);
+    when(planRepo.findRegisteredByFlightDesignator(DESIGNATOR)).thenReturn(Optional.of(
+            new FlightPlan(DESIGNATOR, "AI101", "CS-AIS01", LocalDateTime.now(), 100,
+                    "other@aisafe.com", PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED)));
+    assertThrows(IllegalArgumentException.class,
+            () -> service.addWeatherByReference(DESIGNATOR, 1L, PILOT));
+}
+```
+
+**Source:** `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/flightplanmanagement/application/AddWeatherDataToFlightPlanServiceTest.java`
+
+**Test 4:** Reject when the flight plan or weather reference does not exist.
+
+**Refers to Acceptance Criteria:** US082.7
+
+```java
+@Test
+void rejectsWhenPlanNotFound() {
+    when(userRepo.hasValidSecurityClearanceForUserEmail(PILOT)).thenReturn(true);
+    when(planRepo.findRegisteredByFlightDesignator(DESIGNATOR)).thenReturn(Optional.empty());
+    assertThrows(IllegalArgumentException.class,
+            () -> service.addWeatherByReference(DESIGNATOR, 1L, PILOT));
+}
+
+@Test
+void rejectsUnknownWeatherReference() {
+    when(userRepo.hasValidSecurityClearanceForUserEmail(PILOT)).thenReturn(true);
+    when(planRepo.findRegisteredByFlightDesignator(DESIGNATOR)).thenReturn(Optional.of(draftPlan()));
+    when(weatherRepo.findById(5L)).thenReturn(Optional.empty());
+    assertThrows(IllegalArgumentException.class,
+            () -> service.addWeatherByReference(DESIGNATOR, 5L, PILOT));
+}
+```
+
+**Source:** `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/flightplanmanagement/application/AddWeatherDataToFlightPlanServiceTest.java`
+
+**Test 5:** Domain — void prior test result and revert validated plan to draft when weather changes.
+
+**Refers to Acceptance Criteria:** US082.4
+
+```java
+@Test
+void voidTestDueToWeatherChangeVoidsTestedPlanAndRevertsValidatedStatus() {
+    final FlightPlan tested = new FlightPlan(
+            "AI9001", "AI101", "CS-AIS01", LocalDateTime.now(), 100,
+            "pilot@aisafe.com", PlanStatus.VALIDATED, PlanTestStatus.TESTED);
+    final FlightPlan updated = tested.voidTestDueToWeatherChange();
+
+    assertEquals(PlanStatus.DRAFT, updated.status());
+    assertEquals(PlanTestStatus.VOIDED_BY_WEATHER, updated.testStatus());
+}
+```
+
+**Source:** `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/flightplanmanagement/domain/FlightPlanTest.java`
+
+**Test 6:** Domain — associate weather reference on the plan aggregate.
+
+**Refers to Acceptance Criteria:** US082.3, US082.6
+
+```java
+@Test
+void associateWeatherDataIdAppendsReference() {
+    final FlightPlan plan = new FlightPlan(
+            "AI9003", "AI101", "CS-AIS01", LocalDateTime.now(), 100,
+            "pilot@aisafe.com", PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED);
+    final FlightPlan updated = plan.associateWeatherDataId(42L);
+
+    assertEquals(List.of(42L), updated.weatherDataIds());
+    assertEquals(List.of(), plan.weatherDataIds());
+}
+```
+
+**Source:** `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/flightplanmanagement/domain/FlightPlanTest.java`
+
+**Test 7:** Controller — authorized pilot request is audited and delegated to the service.
+
+**Refers to Acceptance Criteria:** US082.1, US082.5
+
+```java
+@Test
+void addWeatherByReferenceDelegatesWhenAuthorized() {
+    // ... authz session with PILOT role ...
+    final FlightPlan result = controller.addWeatherByReference("AI9001", 3L);
+    verify(auditLog).logRemoteRequest("pilot@aisafe.com", "addWeatherDataToFlightPlan",
+            "designator=AI9001, weatherDataId=3");
+}
+```
+
+**Source:** `eapli.base/aicontrol.core/src/test/java/eapli/aicontrol/flightplanmanagement/application/AddWeatherDataToFlightPlanControllerTest.java`
 
 ## 5. Implementation
 
-> To be completed after implementation.
+Main classes and paths in the repository:
+
+| Layer | Files |
+|--------|-------|
+| UI (console) | `eapli.base/aicontrol.app.backoffice.console/.../flightplan/AddWeatherDataToFlightPlanUI.java` |
+| Menu | `eapli.base/aicontrol.app.backoffice.console/.../presentation/MainMenu.java` (Flight Plans submenu) |
+| Application | `AddWeatherDataToFlightPlanController.java`, `AddWeatherDataToFlightPlanService.java`, `FlightPlanRepositoryProvider.java` |
+| Domain | `FlightPlan.java` (`associateWeatherDataId`, `voidTestDueToWeatherChange`, `weatherDataIds`) |
+| Repository contracts | `FlightPlanRepository` (`findRegisteredByFlightDesignator`, `saveRegistered`), `WeatherDataRepository` (`findById`, `saveReturningId`), `DomainUserRepository` (`hasValidSecurityClearanceForUserEmail`) |
+| Remote audit | `RemoteAccessAuditLog`, `LoggingRemoteAccessAuditLog` (reused from **US074**) |
+| Persistence (InMemory) | `InMemoryFlightPlanRepository`, `InMemoryWeatherDataRepository` via `InMemoryRepositoryFactory` |
+| Persistence (JPA) | `JpaFlightPlanRepository`, `JpaWeatherDataRepository` via `JpaRepositoryFactory` |
+| DTO / Mapper | `RegisteredFlightPlanDTO` + `RegisteredFlightPlanMapper`; `FlightPlanWeatherRefDTO` + `FlightPlanWeatherRefId`; `WeatherDataDTO` + `WeatherDataMapper` |
+| JPA config | `META-INF/persistence.xml` — registers `FlightPlanWeatherRefDTO` |
+
+**Input mode implemented:** reference to an existing **`WeatherData`** record by id (UI browses observations via **US043** `ConsultWeatherDataController`).
+
+**Unit / integration tests:**
+
+| Scope | Files |
+|--------|-------|
+| Service | `AddWeatherDataToFlightPlanServiceTest.java` |
+| Controller | `AddWeatherDataToFlightPlanControllerTest.java` |
+| Domain | `FlightPlanTest.java` |
+| InMemory integration | `AddWeatherDataToFlightPlanIntegrationTest.java` |
+| Persistence | `JpaWeatherDataRepositoryTest.java`, `RegisteredFlightPlanMapperTest.java` |
 
 ## 6. Integration / Demonstration
 
-> To be completed after implementation.
+Run from `eapli.base`:
+
+```bash
+mvn -B -pl aicontrol.app.backoffice.console -am verify
+```
+
+JaCoCo gate (domain + application ≥ 90%) is enforced on `aicontrol.core`; quick local check:
+
+```bash
+mvn -B -pl aicontrol.core -am verify -Dmaven.javadoc.skip=true
+```
+
+**Console demo (backoffice):**
+
+1. Start the backoffice console application.
+2. Authenticate as a **Pilot** with active security clearance (bootstrap example: see project bootstrap data).
+3. Register a flight plan (**US080**) where you are the assigned pilot, or use an existing plan.
+4. Optionally consult weather data (**US043**) to obtain a valid observation id.
+5. Open **Flight Plans > Add weather to my flight plan**.
+6. Enter your flight designator and select an existing weather observation id.
+7. Confirm `PlanTestStatus` becomes **VOIDED_BY_WEATHER** (if previously tested) and `weatherDataIds` includes the selected id.
+
+**Remote (TCP / Air Transport Company App):** `AddWeatherDataToFlightPlanController` is the use-case entry point; remote requests are logged via `RemoteAccessAuditLog` before delegation to the service.
 
 ## 7. Observations
 
 - US082 **extends** the **US080** `FlightPlan` aggregate; it does not apply to **US121** `ImportedFlightPlan` file-import summaries.
 - **`PlanTestStatus.VOIDED_BY_WEATHER`** already exists in the domain model — US082 is the story that transitions into this state.
 - Re-validation after weather change belongs to **US085**; US082 only resets plan/test status and stores the association.
-- Diagrams reflect **InMemory** dev + **JPA/PostgreSQL** deploy; domain classes remain free of persistence annotations.
-- Console UI can mirror the TCP flow for local demonstration under **Flight Plans >** (pilot menu), following **US080** presentation conventions.
+- Weather references are persisted in **`FLIGHT_PLAN_WEATHER_REF`** (JPA) alongside **`REGISTERED_FLIGHT_PLAN`**; domain classes stay persistence-agnostic.
+- Related: **US080** (registered plans), **US043** (consult weather), **US074** (remote audit pattern), **US085** (downstream validation).
