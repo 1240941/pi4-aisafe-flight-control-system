@@ -1,0 +1,68 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+
+title Class Diagram (CD) - US111 Generate Simulation Report
+
+package "eapli.aicontrol.flightplanvalidation.application" {
+
+    class GenerateSimulationReportController {
+        - service : GenerateSimulationReportService
+        + generateReport()
+    }
+
+    class GenerateSimulationReportService {
+        + generate()
+    }
+}
+
+package "eapli.aicontrol.flightplanvalidation.infrastructure" {
+
+    class SimulationReportParser {
+        + parse(reportPath)
+    }
+
+    class SimulationSummaryReportWriter {
+        + write(report)
+    }
+}
+
+package "eapli.aicontrol.flightplanvalidation.domain" {
+
+    class SimulationSummaryReport {
+        + generatedAt()
+        + totalFlights()
+        + passed()
+    }
+
+    class SafetyViolation {
+        + timestamp()
+        + latitude()
+        + longitude()
+        + description()
+    }
+
+    class FlightExecutionStatus {
+        + flightDesignator()
+        + status()
+    }
+}
+
+package "eapli.aicontrol.flightplanvalidation.ports" {
+
+    class PhysicsValidationResult {
+        + success()
+        + issues()
+    }
+}
+
+GenerateSimulationReportController --> GenerateSimulationReportService
+GenerateSimulationReportService --> SimulationReportParser
+GenerateSimulationReportService --> SimulationSummaryReportWriter
+GenerateSimulationReportService --> PhysicsValidationResult
+
+SimulationSummaryReport *-- SafetyViolation
+SimulationSummaryReport *-- FlightExecutionStatus
+
+@enduml

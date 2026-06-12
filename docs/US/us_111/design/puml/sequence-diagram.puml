@@ -1,0 +1,40 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "Flight Control\nOperator" as FCO
+
+participant ":GenerateSimulationReportController" as Ctrl
+participant ":AuthorizationService" as Authz
+participant ":GenerateSimulationReportService" as Svc
+participant ":SimulationReportParser" as Parser
+participant ":SimulationSummaryReportWriter" as Writer
+
+FCO -> Ctrl : generateReport()
+activate Ctrl
+
+Ctrl -> Authz : ensureAuthenticatedUserHasAnyOf(FCO)
+activate Authz
+Authz --> Ctrl : authorized
+deactivate Authz
+
+Ctrl -> Svc : generate()
+activate Svc
+
+Svc -> Parser : parse(simulation_report.txt)
+activate Parser
+Parser --> Svc : simulation results
+deactivate Parser
+
+Svc -> Writer : write(report)
+activate Writer
+Writer --> Svc : report file path
+deactivate Writer
+
+Svc --> Ctrl : report file path
+Ctrl --> FCO : display generated report location
+
+deactivate Svc
+deactivate Ctrl
+
+@enduml
