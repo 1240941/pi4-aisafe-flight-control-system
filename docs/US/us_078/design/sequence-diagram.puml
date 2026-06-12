@@ -1,0 +1,94 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "ATCC\n(Air Transport\nCompany App)" as Client
+participant ":AirTransportCompanyTcpServer" as Server
+participant ":AirTransportCompanyTcpSessionHandler" as Handler
+participant ":CredentialHandler" as Cred
+participant ":AuthorizationService" as Authz
+participant ":RemoteAccessUdpLogger" as UdpLog
+participant ":AirTransportCompanyTcpGateway" as Gateway
+participant ":ListFleetController" as Ctrl
+participant ":ListFleetService" as Svc
+participant ":PersistenceContext" as Ctx
+participant ":FleetAircraftRepository" as FleetRepo
+
+== TCP connection and authentication (AC1, AC2, AC5) ==
+
+Client -> Server : TCP connect(host, port)
+activate Server
+Server -> Handler : new session(socket)
+activate Handler
+Handler --> Client : OK|AIControl ATCC TCP v1
+
+Client -> Handler : LOGIN|atcc@aisafe.com|Password1
+Handler -> Cred : authenticatedAnyOf(email, pwd,\nAIR_TRANSPORT_COMPANY_COLLABORATOR)
+Cred -> Authz : establish session
+Cred --> Handler : true / false
+
+alt login failed
+  Handler -> UdpLog : logAccessEvent(LOGIN_FAILED,\nUS078, clientIp, clientPort)
+  Handler --> Client : ERR|Authentication failed
+else login success
+  Handler -> UdpLog : logAccessEvent(LOGIN_SUCCESS,\nUS078, clientIp, clientPort)
+  Handler --> Client : OK|Welcome
+end
+
+== Authenticated command — example LIST_FLEET (AC4, AC3, AC6, AC7) ==
+
+Client -> Handler : LIST_FLEET
+Handler -> Gateway : listFleet()
+activate Gateway
+Gateway -> Ctrl : listFleet()
+activate Ctrl
+Ctrl -> Authz : ensureAuthenticatedUserHasAnyOf(ATCC)
+Ctrl -> Svc : listMyFleet(authenticatedEmail)
+activate Svc
+
+Svc -> Ctx : repositories()
+Ctx --> Svc : RepositoryFactory
+
+alt local dev/test
+  Svc --> Svc : InMemoryRepositoryFactory
+else deployment
+  Svc --> Svc : JpaRepositoryFactory
+end
+
+Svc -> FleetRepo : findByCompanyName(collaboratorCompany)
+FleetRepo --> Svc : fleet rows (company-scoped)
+Svc --> Ctrl : result
+Ctrl --> Gateway : formatted payload
+deactivate Svc
+deactivate Ctrl
+Gateway --> Handler : OK|payload
+deactivate Gateway
+Handler --> Client : OK|count=N;...
+
+== Logout / disconnect (AC5) ==
+
+Client -> Handler : LOGOUT
+Handler -> Authz : clearSession()
+Handler -> UdpLog : logAccessEvent(LOGOUT, US078, ...)
+Handler --> Client : OK|Bye
+deactivate Handler
+deactivate Server
+
+note over Client, FleetRepo
+  **AC3:** client never touches PostgreSQL or repositories.
+  **AC7:** ListFleetService resolves company from authenticated ATCC email;
+  aircraft from other companies are never returned.
+end note
+
+== Deployment persistence path (server-only) ==
+box "JpaRepositoryFactory + Hibernate + PostgreSQL" #DDDDDD
+participant ":JpaFleetAircraftRepository" as JpaFleet
+participant ":FleetAircraftMapper" as Mapper
+database "PostgreSQL" as Pg
+end box
+
+FleetRepo -> JpaFleet : findByCompanyName(...) [JPA mode]
+JpaFleet -> Mapper : toDomain(dto)
+JpaFleet -> Pg : query via Hibernate
+
+@enduml

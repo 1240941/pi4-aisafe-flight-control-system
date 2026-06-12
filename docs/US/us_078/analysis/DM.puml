@@ -1,0 +1,192 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+left to right direction
+
+title Domain Model - US078 Remote ATCC access (analysis)
+
+' Excerpt from the global domain model (docs/global-artifacts/puml/DM.puml)
+' showing aggregates and relationships relevant to remote ATCC operations.
+
+package "User Identity Aggregate" <<Aggregate>> {
+    enum UserStatus {
+        ACTIVE
+        INACTIVE
+    }
+
+    enum PilotStatus {
+        ACTIVE
+        INACTIVE
+    }
+
+    class User <<Aggregate Root>> {
+        + name: String
+        + status: UserStatus
+    }
+
+    class UserEmail <<Value Object>> {
+        + address: String <<unique>>
+    }
+
+    class PhoneNumber <<Value Object>> {
+        + number: String
+    }
+
+    class SecurityClearance <<Value Object>> {
+        + expiryDate: String
+    }
+
+    class SkillsAssessment <<Value Object>> {
+        + lastAssessmentDate: String
+    }
+
+    class AirTransportCompanyCollaborator <<Entity>> {
+        + position: String
+    }
+
+    class AirTransportCompanyName <<Value Object>> {
+        + companyName: String
+    }
+
+    class Pilot <<Entity>> {
+        + status: PilotStatus
+    }
+
+    class CertifiedAircraftModelNames <<Value Object>> {
+        + listOfNames: List<AircraftModelName>
+    }
+
+    class AircraftModelName <<Value Object>> {
+        + name: String
+    }
+
+    class Position <<Value Object>> {
+        + name: String
+    }
+
+    User *-- "1" UserEmail : has
+    User *-- "1" PhoneNumber : has
+    User *-- "1" SecurityClearance : has
+    User *-- "1" SkillsAssessment : has
+    AirTransportCompanyCollaborator --|> User
+    Pilot --|> User
+    AirTransportCompanyCollaborator *-- "1" AirTransportCompanyName : has
+    Pilot *-- "1" AirTransportCompanyName : has
+    Pilot *-- "1..*" CertifiedAircraftModelNames : has
+    Pilot *-- "1" Position : has
+}
+
+package "AirTransportCompany Aggregate" <<Aggregate>> {
+    class AirTransportCompany <<Aggregate Root>> {
+    }
+
+    class AirTransportCompanyName <<Value Object>> {
+        + name: String <<unique>>
+    }
+
+    class CountryIsoCode <<Value Object>> {
+        + code: String
+    }
+
+    AirTransportCompany *-- "1" AirTransportCompanyName : has
+    AirTransportCompany *-- "1" CountryIsoCode : has
+}
+
+package "Aircraft Aggregate" <<Aggregate>> {
+    enum OperationalStatus {
+        ACTIVE
+        MAINTENANCE
+        RETIRED
+    }
+
+    class Aircraft <<Aggregate Root>> {
+        + status: OperationalStatus
+    }
+
+    class AircraftRegistration <<Value Object>> {
+        + registration: String <<unique>>
+    }
+
+    class CabinConfiguration <<Value Object>> {
+        + configuration: Map<SeatClass, Integer>
+    }
+
+    class CountryIsoCode <<Value Object>> {
+        + code: String
+    }
+
+    class AirTransportCompanyName <<Value Object>> {
+        + name: String
+    }
+
+    class AircraftModelName <<Value Object>> {
+        + name: String
+    }
+
+    class EngineModelName <<Value Object>> {
+        + name: String
+    }
+
+    Aircraft *-- "1" AircraftRegistration
+    Aircraft *-- "1" CabinConfiguration
+    Aircraft *-- "1" CountryIsoCode : countryOfRegistration
+    Aircraft *-- "1" AirTransportCompanyName : owningCompany
+    Aircraft *-- "1" AircraftModelName : model
+    Aircraft *-- "1" EngineModelName : engineAsConfigured
+}
+
+package "FlightRoute Aggregate" <<Aggregate>> {
+    enum RouteStatus {
+        ACTIVE
+        SUSPENDED
+        DEACTIVATION_SCHEDULED
+    }
+
+    class FlightRoute <<Aggregate Root>> {
+        + status: RouteStatus
+    }
+
+    class RouteName <<Value Object>> {
+        + name: String <<unique>>
+    }
+
+    class AirTransportCompanyName <<Value Object>> {
+        + name: String
+    }
+
+    FlightRoute *-- "1" RouteName
+    FlightRoute *-- "1" AirTransportCompanyName : has
+}
+
+' --- Cross-aggregate references (global DM) ---
+
+AirTransportCompanyCollaborator "0..*" ..> "1" AirTransportCompany : companyName
+AirTransportCompany "1" ..> "0..*" AirTransportCompanyCollaborator
+
+Aircraft "0..*" ..> "1" AirTransportCompany : owningCompany
+FlightRoute "0..*" ..> "1" AirTransportCompany : company
+Pilot "0..*" ..> "1" AirTransportCompany : roster
+
+note bottom of AirTransportCompanyCollaborator
+  **US078.1:** only this User subtype may
+  authenticate via the Air Transport Company App.
+  Login requires email, name, phone, active clearance.
+end note
+
+note bottom of Aircraft
+  **US078.7:** remote fleet commands are scoped
+  to the ATCC's **AirTransportCompanyName**.
+end note
+
+note bottom of FlightRoute
+  **US078.7:** route create/deactivate scoped
+  to collaborator's company.
+end note
+
+note bottom of Pilot
+  **US078.7:** pilot add/list/deactivate scoped
+  to collaborator's company roster.
+end note
+
+@enduml

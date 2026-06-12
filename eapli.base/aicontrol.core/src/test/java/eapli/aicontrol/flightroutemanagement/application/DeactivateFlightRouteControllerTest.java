@@ -3,15 +3,24 @@ package eapli.aicontrol.flightroutemanagement.application;
 import eapli.aicontrol.flightroutemanagement.domain.FlightRoute;
 import eapli.aicontrol.testsupport.PersistenceContextTestSupport;
 import eapli.aicontrol.testsupport.StubRepositoryFactory;
+import eapli.aicontrol.usermanagement.domain.AiControlPasswordPolicy;
 import eapli.aicontrol.usermanagement.domain.AiControlRoles;
 import eapli.aicontrol.usermanagement.domain.UserBuilderHelper;
+import eapli.framework.domain.repositories.TransactionalContext;
 import eapli.framework.infrastructure.authz.application.AuthorizationService;
+import eapli.framework.infrastructure.authz.application.AuthzRegistry;
 import eapli.framework.infrastructure.authz.application.UserSession;
+import eapli.framework.infrastructure.authz.domain.model.PlainTextEncoder;
 import eapli.framework.infrastructure.authz.domain.model.SystemUser;
+import eapli.framework.infrastructure.authz.domain.model.Username;
+import eapli.framework.infrastructure.authz.domain.repositories.UserRepository;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Proxy;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -24,6 +33,37 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class DeactivateFlightRouteControllerTest {
+
+    @BeforeAll
+    static void configureAuthzRegistryForControllerInstantiation() {
+        final UserRepository repoProxy = (UserRepository) Proxy.newProxyInstance(
+                UserRepository.class.getClassLoader(),
+                new Class<?>[] { UserRepository.class },
+                (proxy, method, args) -> {
+                    final String name = method.getName();
+                    if ("findAll".equals(name) || "allUsers".equals(name) || "activeUsers".equals(name)) {
+                        return List.of();
+                    }
+                    if ("ofIdentity".equals(name) && args != null && args.length == 1 && args[0] instanceof Username) {
+                        return Optional.empty();
+                    }
+                    if ("newTransactionalContext".equals(name) || "buildTransactionalContext".equals(name)) {
+                        return mock(TransactionalContext.class);
+                    }
+                    if (method.getReturnType().equals(Optional.class)) {
+                        return Optional.empty();
+                    }
+                    if (method.getReturnType().equals(boolean.class)) {
+                        return false;
+                    }
+                    if (method.getReturnType().equals(List.class)) {
+                        return List.of();
+                    }
+                    return null;
+                });
+
+        AuthzRegistry.configure(repoProxy, new AiControlPasswordPolicy(), new PlainTextEncoder());
+    }
 
     @AfterEach
     void restorePersistenceContext() {
