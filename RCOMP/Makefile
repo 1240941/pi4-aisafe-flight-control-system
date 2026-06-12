@@ -1,22 +1,29 @@
-# RCOMP US44 — Weather Person TCP client (C / Berkeley sockets).
-# Build on Linux, macOS, or WSL (not native Windows without a POSIX socket layer).
+# RCOMP Sprint 3 — C TCP/UDP clients (Berkeley sockets).
+# US044 weather_client implemented; US078/US086/US090/US091 TODO.
 
 CC = gcc
 CFLAGS = -Wall -Wextra -std=c11 -O2 -D_POSIX_C_SOURCE=200809L -Iinclude
 
-SRC = src/main.c src/net_line.c src/weather_tcp.c
-OBJ = $(SRC:.c=.o)
-TARGET = weather_client
+COMMON_SRC = src/net_line.c src/remote_tcp.c src/protocol.c src/client_ui.c
 
-all: $(TARGET)
+all: weather_client
 
-$(TARGET): $(OBJ)
-	$(CC) $(CFLAGS) -o $(TARGET) $(OBJ)
+weather_client: src/main.c $(COMMON_SRC)
+	$(CC) $(CFLAGS) -o $@ src/main.c $(COMMON_SRC)
 
-src/%.o: src/%.c
-	$(CC) $(CFLAGS) -c -o $@ $<
+# TODO US078
+atcc_client: src/atcc_main.c
+	$(CC) $(CFLAGS) -o $@ src/atcc_main.c
+
+# TODO US086
+pilot_client: src/pilot_main.c
+	$(CC) $(CFLAGS) -o $@ src/pilot_main.c
+
+# TODO US090 / US091
+logging_server: src/logging_server.c
+	$(CC) $(CFLAGS) -o $@ src/logging_server.c
 
 clean:
-	rm -f $(OBJ) $(TARGET)
+	rm -f weather_client atcc_client pilot_client logging_server src/*.o
 
-.PHONY: all clean
+.PHONY: all clean atcc_client pilot_client logging_server

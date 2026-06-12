@@ -23,6 +23,7 @@ public class AiControlBootstrapper {
             new CustomerCollaboratorBootstrapper();
     private final FlightRouteBootstrapper flightRouteBootstrapper = new FlightRouteBootstrapper();
     private final Us085DemoBootstrapper us085DemoBootstrapper = new Us085DemoBootstrapper();
+    private final RemoteAccessUserBootstrapper remoteAccessUserBootstrapper = new RemoteAccessUserBootstrapper();
 
     public void execute() {
         registerUser("admin", "Password1", "Admin", "AiControl", "admin@aicontrol.local",
@@ -40,6 +41,7 @@ public class AiControlBootstrapper {
         flightRouteBootstrapper.execute();
         weatherDataBootstrapper.execute();
         us085DemoBootstrapper.execute();
+        remoteAccessUserBootstrapper.execute();
     }
 
     private void registerUser(final String username, final String password, final String firstName,

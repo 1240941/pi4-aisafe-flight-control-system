@@ -31,21 +31,21 @@ public class WeatherTcpServer implements AutoCloseable {
         this.port = port;
     }
 
-    public void start() {
+    public void start() throws IOException {
         if (!running.compareAndSet(false, true)) {
             return;
         }
+        serverSocket = new ServerSocket(port);
+        LOGGER.info("Weather Person TCP server listening on port {}", port);
         acceptThread = new Thread(this::acceptLoop, "weather-tcp-accept");
         acceptThread.setDaemon(true);
         acceptThread.start();
     }
 
     private void acceptLoop() {
-        try (ServerSocket ss = new ServerSocket(port)) {
-            serverSocket = ss;
-            LOGGER.info("Weather Person TCP server listening on port {}", port);
+        try {
             while (running.get()) {
-                final Socket client = ss.accept();
+                final Socket client = serverSocket.accept();
                 executor.submit(new WeatherTcpSessionHandler(client));
             }
         } catch (final IOException ex) {

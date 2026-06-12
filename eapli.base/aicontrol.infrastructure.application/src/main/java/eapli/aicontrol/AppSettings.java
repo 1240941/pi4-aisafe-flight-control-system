@@ -26,9 +26,14 @@ public class AppSettings {
     private static final String PERSISTENCE_MODE_KEY = "persistence.mode";
     private static final String WEATHER_TCP_ENABLED_KEY = "weather.tcp.enabled";
     private static final String WEATHER_TCP_PORT_KEY = "weather.tcp.port";
+    private static final String REMOTE_TCP_ENABLED_KEY = "remote.tcp.enabled";
+    private static final String REMOTE_TCP_PORT_KEY = "remote.tcp.port";
+    private static final String REMOTE_UDP_LOGGING_ENABLED_KEY = "remote.udp.logging.enabled";
+    private static final String REMOTE_UDP_LOGGING_HOST_KEY = "remote.udp.logging.host";
+    private static final String REMOTE_UDP_LOGGING_PORT_KEY = "remote.udp.logging.port";
     private static final String SCHEMA_GENERATION_KEY = "jakarta.persistence.schema-generation.database.action";
     private static final String ALLOWED_EMAIL_DOMAINS_KEY = "usermanagement.allowedEmailDomains";
-    private static final String DEFAULT_ALLOWED_EMAIL_DOMAINS = "aicontrol.local,aisafe.com";
+    private static final String DEFAULT_ALLOWED_EMAIL_DOMAINS = "aicontrol.local,aisafe.com,aisafe.local";
 
     private static final String SIMULATOR_ENABLED_KEY = "simulator.enabled";
     private static final String SIMULATOR_EXECUTABLE_KEY = "simulator.executable";
@@ -119,6 +124,26 @@ public class AppSettings {
 
     public int getWeatherTcpPort() {
         return Integer.parseInt(applicationProperties.getProperty(WEATHER_TCP_PORT_KEY, "10100"));
+    }
+
+    public boolean isRemoteTcpServerEnabled() {
+        return Boolean.parseBoolean(applicationProperties.getProperty(REMOTE_TCP_ENABLED_KEY, "true"));
+    }
+
+    public int getRemoteTcpPort() {
+        return Integer.parseInt(applicationProperties.getProperty(REMOTE_TCP_PORT_KEY, "9000"));
+    }
+
+    public boolean isRemoteAccessUdpLoggingEnabled() {
+        return Boolean.parseBoolean(applicationProperties.getProperty(REMOTE_UDP_LOGGING_ENABLED_KEY, "true"));
+    }
+
+    public String getRemoteAccessUdpLoggingHost() {
+        return applicationProperties.getProperty(REMOTE_UDP_LOGGING_HOST_KEY, "localhost");
+    }
+
+    public int getRemoteAccessUdpLoggingPort() {
+        return Integer.parseInt(applicationProperties.getProperty(REMOTE_UDP_LOGGING_PORT_KEY, "5000"));
     }
 
     public boolean isRemotePersistence() {

@@ -1,8 +1,6 @@
 package eapli.aicontrol.app.backoffice.console;
 
-import eapli.aicontrol.Application;
 import eapli.aicontrol.app.backoffice.console.infrastructure.bootstrap.AiControlBootstrapper;
-import eapli.aicontrol.app.backoffice.console.infrastructure.weathertcp.WeatherTcpServer;
 import eapli.aicontrol.app.backoffice.console.presentation.MainMenu;
 import eapli.aicontrol.app.backoffice.console.presentation.authz.BackofficeLoginRoles;
 import eapli.aicontrol.app.backoffice.console.presentation.authz.LoginUI;
@@ -14,9 +12,10 @@ import eapli.framework.infrastructure.authz.application.AuthzRegistry;
 import eapli.framework.infrastructure.authz.domain.model.PlainTextEncoder;
 import eapli.framework.infrastructure.pubsub.EventDispatcher;
 
+/**
+ * Interactive backoffice console. For remote TCP (RCOMP / SCOMP), use {@link RemoteAccessMain} instead.
+ */
 public final class AiControlBackoffice extends BaseApp {
-
-    private WeatherTcpServer weatherTcpServer;
 
     private AiControlBackoffice() {
     }
@@ -25,23 +24,7 @@ public final class AiControlBackoffice extends BaseApp {
         AuthzRegistry.configure(PersistenceContext.repositories().users(), new AiControlPasswordPolicy(),
                 new PlainTextEncoder());
         new AiControlBootstrapper().execute();
-        final AiControlBackoffice app = new AiControlBackoffice();
-        app.startWeatherTcpServerIfEnabled();
-        app.run(args);
-        app.stopWeatherTcpServer();
-    }
-
-    private void startWeatherTcpServerIfEnabled() {
-        if (Application.settings().isWeatherTcpServerEnabled()) {
-            weatherTcpServer = new WeatherTcpServer(Application.settings().getWeatherTcpPort());
-            weatherTcpServer.start();
-        }
-    }
-
-    private void stopWeatherTcpServer() {
-        if (weatherTcpServer != null) {
-            weatherTcpServer.close();
-        }
+        new AiControlBackoffice().run(args);
     }
 
     @Override
