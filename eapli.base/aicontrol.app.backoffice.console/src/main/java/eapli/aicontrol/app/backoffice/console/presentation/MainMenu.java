@@ -9,6 +9,7 @@ import eapli.aicontrol.app.backoffice.console.presentation.reporting.GenerateMon
 import eapli.aicontrol.app.backoffice.console.presentation.pilot.AddPilotUI;
 import eapli.aicontrol.app.backoffice.console.presentation.pilot.DeactivatePilotUI;
 import eapli.aicontrol.app.backoffice.console.presentation.pilot.ListPilotRosterUI;
+import eapli.aicontrol.app.backoffice.console.presentation.reporting.GenerateSimulationReportUI;
 import eapli.aicontrol.app.backoffice.console.presentation.usermanagement.RegisterUserUI;
 import eapli.aicontrol.app.backoffice.console.presentation.airtransportcompany.RegisterAirTransportCompanyUI;
 import eapli.aicontrol.app.backoffice.console.presentation.airport.RegisterAirportUI;
@@ -76,6 +77,7 @@ public class MainMenu extends AbstractUI {
         if (sessionHasRole(AiControlRoles.FLIGHT_CONTROL_OPERATOR)) {
             menu.addSubMenu(option++, buildReportsMenu());
             menu.addItem(option++, "Consult weather data", new ConsultWeatherDataUI()::show);
+            menu.addItem(option++, "Generate simulation report", new GenerateSimulationReportUI()::show);
         }
 
         menu.addItem(option++, "Logout", new LogoutAction());
