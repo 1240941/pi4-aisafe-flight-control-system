@@ -37,8 +37,8 @@ class ImportFlightPlanServiceTest {
 
         final FlightPlanImportResult result = service.importFromPath(file);
         assertTrue(result.ok(), () -> result.issues().toString());
-        assertTrue(repository.existsByFlightId("DEMO01"));
-        assertEquals("DEMO01", repository.findByFlightId("DEMO01").orElseThrow().flightId());
+        assertTrue(repository.existsByFlightId("UX1144"));
+        assertEquals("UX1144", repository.findByFlightId("UX1144").orElseThrow().flightId());
     }
 
     @Test
@@ -73,7 +73,7 @@ class ImportFlightPlanServiceTest {
 
     private static String minimalValidPlan() {
         return """
-                flight DEMO01 regular {
+                flight UX1144 regular {
                   leg {
                     departure OPO
                     arrival MAD

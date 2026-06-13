@@ -1,6 +1,6 @@
 /**
- * US083 — Core Flight DSL (formal ANTLR grammar).
- * US081 imports files that conform to this language only.
+ * US120 — Core Flight DSL (formal ANTLR grammar).
+ * US121 imports files that conform to this language only.
  * Keywords case-insensitive; identifiers and airport codes preserve case.
  */
 grammar CoreFlightDSL;
@@ -12,7 +12,11 @@ package gen;
 options { caseInsensitive = true; }
 
 flightPlan
-    : FLIGHT flightId=IDENTIFIER flightType LBRACE leg+ RBRACE EOF
+    : FLIGHT flightId=flightIdentifier flightType LBRACE leg+ RBRACE EOF
+    ;
+
+flightIdentifier
+    : FLIGHT_ID
     ;
 
 flightType
@@ -44,7 +48,7 @@ fuelUnit
     ;
 
 segmentUnit
-    : IDENTIFIER
+    : SEGMENT_UNIT
     ;
 
 dateTime
@@ -88,12 +92,16 @@ DATETIME
 
 NUMERIC : [0-9]+ ('.' [0-9]+)? ;
 
-UNIT : 'kg' | 'l' | 'm' | 'm/s' ;
+UNIT : 'kg' | 'l' ;
 
-fragment LETTER : [A-Za-z] ;
+SEGMENT_UNIT : 'ft' | 'nm' | 'kt' | 'm' | 'm/s' ;
+
+fragment LETTER : [a-z] ;
 AIRPORT_CODE : LETTER LETTER LETTER (LETTER)? ;
 
-IDENTIFIER : [a-zA-Z_] [a-zA-Z0-9_]* ;
+FLIGHT_ID : LETTER LETTER [0-9] [0-9] [0-9] [0-9]? ;
+
+IDENTIFIER : [a-z_] [a-z0-9_]* ;
 
 LINE_COMMENT : '//' ~[\r\n]* -> skip ;
 WS           : [ \t\r\n]+ -> skip ;
