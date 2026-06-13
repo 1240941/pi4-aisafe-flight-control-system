@@ -1,58 +1,65 @@
-# US110 - Environmental influences (wind) in simulation
+# US110 - Environmental influences (wind)
 
 ## 1. Context
 
-**US110** adds dynamic environmental conditions to the C simulator. A dedicated **environment thread** in the parent process loads wind speed and direction from the **Weather TCP service** (US044) and writes them into **shared memory** before each simulation time step. Flight children read `shared->environment` and apply wind drift in `flight_physics.c`.
+**US110** adds dynamic environmental conditions to the C simulator. A dedicated **environment thread** in the parent loads wind speed and direction from the **Weather TCP service** (US044) and writes them into **shared memory** before each simulation time step. Children apply wind drift in `flight_physics.c`.
+
+Implementation lives in **`SCOMP/`** (`sim_environment.c`, `sim_weather_service.c`).
 
 ## 2. Requirements (summary)
 
-- Parent spawns an **environment thread** at simulation start.
-- Thread loads wind configuration from the weather service (`CONSULT|area|yyyy-MM-dd`).
+- Parent spawns an **environment thread** at simulation start (US106).
+- Thread loads wind from the weather service (`CONSULT|area|yyyy-MM-dd`).
 - Environment data is written to `SimSharedRegion.environment` at **each time step**.
+- If the service is unavailable, use a **default wind profile**.
 
 ## 3. How it works
 
-| Step         | Behaviour                                                                              |
-|--------------|----------------------------------------------------------------------------------------|
-| Start        | `parent_sim_run_threads` creates `parent_environment_thread` (US110).                  |
-| Per step `s` | Sync thread sets `steps_env_requested = s+1`, waits for `env_done`.                    |
-| Environment  | Fetches wind (TCP or defaults), writes `shared->environment`.                          |
-| Children     | After `sem_wait(tick)`, `physics_apply_step(..., &shared->environment)` applies drift. |
-
-### Shared memory
-
-```c
-typedef struct {
-    int step_index;
-    double wind_direction_deg;
-    double wind_speed_mps;
-    char area_code[32];
-    int valid;
-} SimEnvironmentData;
+```text
+parent_sync_thread (step s)
+  → request env update → wait env_done
+parent_environment_thread
+  → TCP LOGIN + CONSULT (or defaults) → shared->environment
+parent_sync_thread
+  → sem_post(tick_sem[i]) for active flights
+child
+  → sem_wait(tick) → physics_apply_step(..., &shared->environment) → SHM
 ```
 
-### Configuration (environment variables)
+**Build:** `cd SCOMP && make` → `./simulator flight_plan.json`  
+See [`../README.md`](../README.md).
 
-| Variable               | Default      | Purpose                        |
-|------------------------|--------------|--------------------------------|
-| `WEATHER_TCP_HOST`     | `127.0.0.1`  | Weather server host            |
-| `WEATHER_TCP_PORT`     | `10100`      | Weather server port            |
-| `WEATHER_TCP_EMAIL`    | -            | Weather Person login           |
-| `WEATHER_TCP_PASSWORD` | -            | Weather Person password        |
-| `WEATHER_AREA`         | `PT_NORTH`   | Air control area for `CONSULT` |
-| `WEATHER_CONSULT_DAY`  | `2026-06-01` | Day for `CONSULT`              |
+## 4. Design artifacts
 
-If the service is unavailable or credentials are missing, the simulator uses a **default wind profile** (`sim_config.h`).
+- Component view: [`../README.md`](../README.md)
+- Environment thread: `SCOMP/sim_environment.c`, `SCOMP/sim_environment.h`
+- TCP client: `SCOMP/sim_weather_service.c`
+- SHM type: `SimEnvironmentData` in `SCOMP/sim_shared.h`
+- Wind drift: `SCOMP/flight_physics.c`
+- Env vars: `WEATHER_TCP_HOST`, `WEATHER_TCP_PORT`, `WEATHER_TCP_EMAIL`, `WEATHER_TCP_PASSWORD`, `WEATHER_AREA`, `WEATHER_CONSULT_DAY`
 
-## 4. Build and test
+## 5. Implementation status
+
+| Item                                                                | Status      |
+|---------------------------------------------------------------------|-------------|
+| `parent_environment_thread`                                         | Implemented |
+| TCP weather client                                                  | Implemented |
+| SHM `environment` write per step                                    | Implemented |
+| Wind drift in physics                                               | Implemented |
+| Fallback default wind                                               | Implemented |
+| Linked in `Makefile` (`sim_environment.o`, `sim_weather_service.o`) | Yes         |
+
+## 6. Tests / demonstration
+
+Manual:
 
 ```bash
 cd SCOMP
-make clean && make
+make
 ./simulator flight_plan.json
 ```
 
-With backoffice weather TCP server running:
+With backoffice weather TCP on port 10100:
 
 ```bash
 export WEATHER_TCP_EMAIL=wx@aisafe.com
@@ -61,20 +68,10 @@ export WEATHER_AREA=PT_NORTH
 ./simulator tests/plans/fleet_sep_01.json tests/plans/fleet_sep_02.json
 ```
 
-## 5. Code map
+Without server, stderr shows default-wind notice and simulation continues.
 
-| File                    | Role                                       |
-|-------------------------|--------------------------------------------|
-| `sim_environment.c`     | Environment thread + defaults              |
-| `sim_weather_service.c` | TCP client (`LOGIN`, `CONSULT`)            |
-| `sim_shared.h`          | `SimEnvironmentData` in SHM                |
-| `sim_parent_threads.c`  | Sync waits for env before `sem_post(tick)` |
-| `flight_physics.c`      | Wind drift on horizontal position          |
+## 7. Observations
 
-## 6. Related user stories
-
-| US    | Role                                          |
-|-------|-----------------------------------------------|
-| US044 | Weather TCP server (Java backoffice)          |
-| US108 | Step barrier before children read environment |
-| US106 | Parent threading model                        |
+- US044 (Java backoffice) provides the weather server; SCOMP is the client only.
+- Sync thread waits for `env_done` before posting ticks.
+- Related: [us_106](us_106/readme.md), [us_108](us_108/readme.md).
