@@ -1,5 +1,7 @@
 package eapli.aicontrol.app.backoffice.console.infrastructure.remotetcp;
 
+import eapli.aicontrol.flightplanmanagement.application.AddWeatherDataToFlightPlanController;
+import eapli.aicontrol.flightplanmanagement.application.ImportFlightPlanController;
 import eapli.aicontrol.flightplanmanagement.domain.FlightPlan;
 import eapli.aicontrol.flightroutemanagement.domain.FlightRoute;
 import eapli.aicontrol.pilotmanagement.domain.Pilot;
@@ -17,13 +19,15 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * Server-side adapter for unified remote TCP. US044 weather use cases only; US078/US086 TODO.
+ * Server-side adapter for unified remote TCP (US044 weather, US086 pilot, US078 ATCC TODO).
  */
 public class RemoteTcpUseCases implements RemoteTcpGateway {
 
     private final RegisterWeatherDataController registerWeather = new RegisterWeatherDataController();
     private final ConsultWeatherDataController consultWeather = new ConsultWeatherDataController();
     private final BulkImportWeatherDataController bulkImportWeather = new BulkImportWeatherDataController();
+    private final AddWeatherDataToFlightPlanController addWeatherToFlightPlan = new AddWeatherDataToFlightPlanController();
+    private final ImportFlightPlanController importFlightPlanController = new ImportFlightPlanController();
 
     @Override
     public WeatherData registerWeather(final String areaCode, final LocalDateTime observationAt,
@@ -48,7 +52,7 @@ public class RemoteTcpUseCases implements RemoteTcpGateway {
 
     @Override
     public FlightPlan addWeatherToFlightPlan(final String flightDesignator, final long weatherDataId) {
-        throw new UnsupportedOperationException("TODO US086");
+        return addWeatherToFlightPlan.addWeatherByReference(flightDesignator, weatherDataId);
     }
 
     @Override
@@ -58,6 +62,6 @@ public class RemoteTcpUseCases implements RemoteTcpGateway {
 
     @Override
     public FlightPlanImportResult importFlightPlan(final Path path) throws IOException {
-        throw new UnsupportedOperationException("TODO US086");
+        return importFlightPlanController.importFromPath(path);
     }
 }

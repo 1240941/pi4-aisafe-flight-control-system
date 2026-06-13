@@ -15,6 +15,7 @@ int remote_tcp_open(RemoteTcpSession *session, const char *host, const char *por
 void remote_tcp_close(RemoteTcpSession *session);
 
 int remote_tcp_exchange(RemoteTcpSession *session, const char *command, char *buf, size_t cap);
+int remote_tcp_send_line(RemoteTcpSession *session, const char *line);
 int remote_tcp_response_ok(const char *response);
 
 #endif

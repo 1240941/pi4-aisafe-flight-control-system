@@ -1,5 +1,6 @@
 package eapli.aicontrol.app.backoffice.console.infrastructure.remotetcp;
 
+import eapli.aicontrol.app.backoffice.console.infrastructure.bootstrap.Us085DemoBootstrapper;
 import eapli.aicontrol.flightplanmanagement.domain.FlightPlan;
 import eapli.aicontrol.flightplanmanagement.domain.PlanStatus;
 import eapli.aicontrol.flightplanmanagement.domain.PlanTestStatus;
@@ -7,8 +8,13 @@ import eapli.aicontrol.flightroutemanagement.domain.FlightRoute;
 import eapli.aicontrol.flightroutemanagement.domain.RouteStatus;
 import eapli.aicontrol.infrastructure.authz.CredentialHandler;
 import eapli.aicontrol.infrastructure.network.RemoteTcpProtocol;
-import org.junit.jupiter.api.Disabled;
-import org.junit.jupiter.api.Test;
+import pt.isep.sem4pi.coreflightdsl.FlightPlanImportResult;
+import pt.isep.sem4pi.coreflightdsl.domain.DimensionalValue;
+import pt.isep.sem4pi.coreflightdsl.domain.FlightKind;
+import pt.isep.sem4pi.coreflightdsl.domain.FlightPlanModel;
+import pt.isep.sem4pi.coreflightdsl.domain.FuelModel;
+import pt.isep.sem4pi.coreflightdsl.domain.LegModel;
+import pt.isep.sem4pi.coreflightdsl.domain.RouteModel;
 
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
@@ -18,16 +24,24 @@ import java.io.OutputStreamWriter;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class RemoteTcpSessionHandlerTest {
+
+    private static final String FLIGHT_ID = Us085DemoBootstrapper.DEMO_DESIGNATOR;
 
     @Test
     @Disabled("TODO US078")
@@ -58,11 +72,10 @@ class RemoteTcpSessionHandlerTest {
     }
 
     @Test
-    @Disabled("TODO US086")
     void addWeatherAfterPilotLogin() throws Exception {
         final RemoteTcpGateway gateway = mock(RemoteTcpGateway.class);
-        when(gateway.addWeatherToFlightPlan(eq("DEMO01"), anyLong()))
-                .thenReturn(new FlightPlan("DEMO01", "AI101", "CS-AIS01", LocalDateTime.now(), 100,
+        when(gateway.addWeatherToFlightPlan(eq(FLIGHT_ID), anyLong()))
+                .thenReturn(new FlightPlan(FLIGHT_ID, "AI101", "CS-AIS01", LocalDateTime.now(), 100,
                         "pilot.testeus@aisafe.com", PlanStatus.DRAFT, PlanTestStatus.VOIDED_BY_WEATHER));
 
         try (ServerSocket serverSocket = new ServerSocket(0)) {
@@ -76,8 +89,50 @@ class RemoteTcpSessionHandlerTest {
                 send(out, RemoteTcpProtocol.CMD_LOGIN + ";pilot.testeus@aisafe.com;Password1");
                 assertTrue(readLine(in).startsWith(RemoteTcpProtocol.SUCCESS));
 
-                send(out, RemoteTcpProtocol.CMD_ADD_WEATHER + ";DEMO01;1");
+                send(out, RemoteTcpProtocol.CMD_ADD_WEATHER + ";" + FLIGHT_ID + ";1");
                 assertTrue(readLine(in).startsWith(RemoteTcpProtocol.SUCCESS));
+
+                send(out, RemoteTcpProtocol.CMD_BYE);
+                readLine(in);
+            }
+        }
+    }
+
+    @Test
+    void importFlightPlanAfterPilotLogin() throws Exception {
+        final RemoteTcpGateway gateway = mock(RemoteTcpGateway.class);
+        final FlightPlanModel model = new FlightPlanModel(
+                FLIGHT_ID,
+                FlightKind.REGULAR,
+                Optional.empty(),
+                Optional.empty(),
+                List.of(new LegModel(
+                        "OPO",
+                        "MAD",
+                        new RouteModel("OPO", "MAD"),
+                        List.of(),
+                        List.of(),
+                        Optional.empty(),
+                        List.of(),
+                        new FuelModel(new DimensionalValue(4200, "kg")))));
+        when(gateway.importFlightPlan(any())).thenReturn(FlightPlanImportResult.success(model));
+
+        try (ServerSocket serverSocket = new ServerSocket(0)) {
+            runHandler(serverSocket, gateway, pilotCredentials());
+
+            try (Socket socket = new Socket("localhost", serverSocket.getLocalPort());
+                 BufferedWriter out = writer(socket);
+                 BufferedReader in = reader(socket)) {
+
+                readLine(in);
+                send(out, RemoteTcpProtocol.CMD_LOGIN + ";pilot.testeus@aisafe.com;Password1");
+                assertTrue(readLine(in).startsWith(RemoteTcpProtocol.SUCCESS));
+
+                send(out, RemoteTcpProtocol.CMD_IMPORT_FLIGHT_PLAN);
+                send(out, "flight " + FLIGHT_ID + " regular {");
+                send(out, "}");
+                send(out, RemoteTcpProtocol.CMD_IMPORT_FLIGHT_PLAN_END);
+                assertTrue(readLine(in).contains(RemoteTcpProtocol.CODE_FLIGHT_IMPORTED));
 
                 send(out, RemoteTcpProtocol.CMD_BYE);
                 readLine(in);

@@ -12,7 +12,7 @@ import eapli.framework.infrastructure.authz.domain.model.PlainTextEncoder;
 import java.io.IOException;
 
 /**
- * Headless entry point for DEI deployment: TCP remote access (US044 implemented; US078/US086 TODO),
+ * Headless entry point for DEI deployment: TCP remote access (US044 weather, US086 pilot on port 9000),
  * without the backoffice console login menu.
  */
 public final class RemoteAccessMain {

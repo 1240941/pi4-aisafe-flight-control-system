@@ -8,7 +8,7 @@ import java.time.LocalDate;
 import java.util.Map;
 
 /**
- * Seeds backoffice users for remote TCP clients (US044 weather; US078/US086 TODO).
+ * Seeds backoffice users for remote TCP clients (US044 weather, US086 pilot; US078 TODO).
  */
 public class RemoteAccessUserBootstrapper {
 
@@ -18,8 +18,13 @@ public class RemoteAccessUserBootstrapper {
     public void execute() {
         safeRegister("weather@aisafe.local", "Weather Person", "Weather123",
                 "WEATHER_PERSON", Map.of("designation", "Forecaster"));
+        safeRegister("pilot@aisafe.local", "Pilot Remote", "Password1",
+                "PILOT", Map.of(
+                        "companyName", "AISafe",
+                        "position", "Captain",
+                        "certifiedAircraftModelIds", java.util.List.of("737-800"),
+                        "pilotStatus", "ACTIVE"));
         // TODO US078: collaborator@aisafe.local (ATCC)
-        // TODO US086: pilot@aisafe.local (Pilot)
     }
 
     private void safeRegister(final String email, final String name, final String password,
