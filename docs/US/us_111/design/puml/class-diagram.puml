@@ -5,64 +5,78 @@ hide empty members
 
 title Class Diagram (CD) - US111 Generate Simulation Report
 
-package "eapli.aicontrol.flightplanvalidation.application" {
+package "eapli.aicontrol.reporting.application" {
 
     class GenerateSimulationReportController {
+        - authz : AuthorizationService
         - service : GenerateSimulationReportService
-        + generateReport()
+        + generateReport(simulatorReport, outputReport) : Path
     }
 
     class GenerateSimulationReportService {
-        + generate()
+        + generateReport(simulatorReport, outputReport) : Path
     }
 }
 
-package "eapli.aicontrol.flightplanvalidation.infrastructure" {
+package "eapli.aicontrol.reporting.infrastructure" {
 
-    class SimulationReportParser {
-        + parse(reportPath)
+    class SimulationSummaryParser {
+        + parse(reportPath) : SimulationReport
     }
 
     class SimulationSummaryReportWriter {
-        + write(report)
+        + write(report, outputPath)
     }
 }
 
-package "eapli.aicontrol.flightplanvalidation.domain" {
+package "eapli.aicontrol.reporting.domain" {
 
-    class SimulationSummaryReport {
-        + generatedAt()
-        + totalFlights()
-        + passed()
-    }
-
-    class SafetyViolation {
-        + timestamp()
-        + latitude()
-        + longitude()
-        + description()
+    class SimulationReport {
+        + passed() : boolean
+        + totalFlights() : int
+        + flightStatuses() : List<FlightExecutionStatus>
+        + violations() : List<SafetyViolation>
     }
 
     class FlightExecutionStatus {
-        + flightDesignator()
-        + status()
+        + flightNumber() : int
+        + route() : String
+        + status() : String
+    }
+
+    class SafetyViolation {
+        + type() : String
+        + simulatedTimeSeconds() : double
+        + latitudeA() : double
+        + longitudeA() : double
+        + latitudeB() : double
+        + longitudeB() : double
+    }
+
+
+}
+
+package "Authorization Context" {
+
+    class AuthorizationService
+
+    class AiControlRoles {
+        + FLIGHT_CONTROL_OPERATOR : Role
     }
 }
 
-package "eapli.aicontrol.flightplanvalidation.ports" {
-
-    class PhysicsValidationResult {
-        + success()
-        + issues()
-    }
-}
-
+GenerateSimulationReportController --> AuthorizationService
 GenerateSimulationReportController --> GenerateSimulationReportService
-GenerateSimulationReportService --> SimulationReportParser
-GenerateSimulationReportService --> SimulationSummaryReportWriter
-GenerateSimulationReportService --> PhysicsValidationResult
 
-SimulationSummaryReport *-- SafetyViolation
-SimulationSummaryReport *-- FlightExecutionStatus
+GenerateSimulationReportService --> SimulationSummaryParser
+GenerateSimulationReportService --> SimulationSummaryReportWriter
+
+SimulationSummaryParser --> SimulationReport
+SimulationSummaryReportWriter --> SimulationReport
+
+SimulationReport *-- FlightExecutionStatus
+SimulationReport *-- SafetyViolation
+
+GenerateSimulationReportController ..> AiControlRoles
 
 @enduml
