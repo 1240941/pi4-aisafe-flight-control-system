@@ -1,0 +1,90 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+title US086 - Pilot remote access (import flight plan over TCP)
+
+actor "Pilot" as P
+participant "Air Transport\nCompany App\n(RCOMP pilot_client)" as Client
+participant ":RemoteAccessTcpServer" as Server
+participant ":RemoteTcpSessionHandler" as Handler
+participant ":CredentialHandler" as Cred
+participant ":AuthzRegistry" as Authz
+participant ":RemoteTcpGateway" as Gateway
+participant ":ImportFlightPlanController" as Ctrl
+participant ":ImportFlightPlanService" as Svc
+participant "LPROG parser\n(CoreFlightDSL)" as Parser
+
+== Connect ==
+P -> Client : open app / connect(host, 9000)
+Client -> Server : TCP connect
+activate Server
+Server -> Handler : new session(socket)
+activate Handler
+Handler --> Client : SUCCESS: READY;AIControl Remote TCP v1
+
+== Login (AC4) ==
+Client -> Handler : LOGIN;pilot.testeus@aisafe.com;Password1
+Handler -> Cred : authenticated(email, pwd, PILOT)
+activate Cred
+alt invalid credentials
+    Cred --> Handler : false
+    Handler --> Client : AUTH_FAILED
+    Client --> P : login denied
+else valid pilot
+    Cred --> Handler : true
+    Handler --> Client : SUCCESS: SESSION;pilot.testeus@aisafe.com
+    Client --> P : authenticated
+end
+deactivate Cred
+
+== Import flight plan (US121 via TCP) ==
+P -> Client : import us085-demo.flight
+Client -> Handler : IMPORT_FLIGHT_PLAN
+Client -> Handler : flight UX1144 regular { ... }
+Client -> Handler : IMPORT_FLIGHT_PLAN_END
+Handler -> Handler : require PILOT role
+
+alt not logged in
+    Handler --> Client : FAILURE: Authentication required
+else authenticated
+    Handler -> Handler : write temp .flight file
+    Handler -> Gateway : importFlightPlan(tempPath)
+    activate Gateway
+    Gateway -> Ctrl : importFromPath(path)
+    activate Ctrl
+    Ctrl -> Authz : ensureAuthenticatedUserHasAnyOf(PILOT)
+    Authz --> Ctrl : ok
+    Ctrl -> Svc : importFromPath(path)
+    activate Svc
+    Svc -> Parser : parse + validate LPROG
+    note over Parser
+        flight id must match
+        LETTER LETTER digit digit digit [digit]
+        e.g. UX1144 — not DEMO01
+    end note
+    Parser --> Svc : FlightPlanModel
+    Svc --> Ctrl : FlightPlanImportResult
+    deactivate Svc
+    Ctrl --> Gateway : result
+    deactivate Ctrl
+    Gateway --> Handler : result
+    deactivate Gateway
+    Handler --> Client : SUCCESS: FLIGHT_IMPORTED;flightId=UX1144
+    Client --> P : show result
+end
+
+== Logout ==
+P -> Client : exit
+Client -> Handler : BYE
+Handler -> Authz : clearSession()
+Handler --> Client : SUCCESS: LOGOUT
+deactivate Handler
+deactivate Server
+
+note over Client, Handler
+    **AC2:** Client never touches PersistenceContext / JDBC.
+    File bytes travel over TCP only; server materializes temp file.
+end note
+
+@enduml

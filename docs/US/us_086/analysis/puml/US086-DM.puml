@@ -1,0 +1,87 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+left to right direction
+title Domain Model - US086 Pilot remote access (analysis)
+
+package "Authorization Context" {
+    class AiControlRoles {
+        + PILOT: Role
+    }
+}
+
+package "User Identity Aggregate" <<Aggregate>> {
+    class Pilot <<Aggregate Root>> {
+        + email: String
+        + status: PilotStatus
+    }
+    class PilotStatus <<enumeration>> {
+        ACTIVE
+        INACTIVE
+    }
+    Pilot --> PilotStatus
+}
+
+package "FlightPlan Aggregate" <<Aggregate>> {
+    class FlightPlan <<Aggregate Root>> {
+        + flightDesignator: String
+        + planStatus: PlanStatus
+        + planTestStatus: PlanTestStatus
+    }
+    class ImportedFlightPlan <<Entity>> {
+        + flightId: String
+    }
+    class PlanStatus <<enumeration>> {
+        DRAFT
+        VALIDATED
+    }
+    class PlanTestStatus <<enumeration>> {
+        NOT_TESTED
+        TESTED
+        VOIDED_BY_WEATHER
+    }
+    FlightPlan --> PlanStatus
+    FlightPlan --> PlanTestStatus
+}
+
+package "WeatherData Aggregate" <<Aggregate>> {
+    class WeatherData <<Aggregate Root>> {
+        + areaCode: String
+        + date: LocalDateTime
+    }
+}
+
+package "Remote access (application / infrastructure)" <<Application>> {
+    class RemoteTcpSession <<Session>> {
+        + authenticated: boolean
+        + pilotEmail: String
+        + roles: Set<Role>
+    }
+    note bottom of RemoteTcpSession
+        One instance per TCP connection on port 9000.
+        Not a persisted aggregate.
+        Shared handler with US044 (role-based dispatch).
+    end note
+
+    class RemoteAccessAuditEntry <<Value Object>> {
+        + actorEmail: String
+        + operation: String
+        + payloadSummary: String
+        + occurredAt: Instant
+    }
+
+
+    class RemoteTcpCommand <<Value Object>> {
+        + name: String
+        + parameters: List<String>
+    }
+
+}
+
+' Cross-aggregate references (US010) — business rules unchanged
+FlightPlan ..> Pilot : pilotEmail
+ImportedFlightPlan ..> FlightPlan : flightId / designator (US085)
+
+
+@enduml
