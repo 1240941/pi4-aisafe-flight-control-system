@@ -21,6 +21,7 @@ public final class RemoteTcpProtocol {
     public static final String CMD_LIST_PILOT_ROSTER = "LIST_PILOT_ROSTER";
     public static final String CMD_ADD_WEATHER = "ADD_WEATHER";
     public static final String CMD_IMPORT_FLIGHT_PLAN = "IMPORT_FLIGHT_PLAN";
+    public static final String CMD_IMPORT_FLIGHT_PLAN_END = "IMPORT_FLIGHT_PLAN_END";
 
     public static final String SUCCESS = "SUCCESS";
     public static final String FAILURE = "FAILURE";

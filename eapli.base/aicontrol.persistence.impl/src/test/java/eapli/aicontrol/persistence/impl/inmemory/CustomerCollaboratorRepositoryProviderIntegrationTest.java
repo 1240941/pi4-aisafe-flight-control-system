@@ -1,5 +1,6 @@
-package eapli.aicontrol.collaboratormanagement.application;
+package eapli.aicontrol.persistence.impl.inmemory;
 
+import eapli.aicontrol.collaboratormanagement.application.CustomerCollaboratorRepositoryProvider;
 import eapli.aicontrol.collaboratormanagement.repositories.CustomerCollaboratorRepository;
 import eapli.aicontrol.infrastructure.persistence.PersistenceContext;
 import org.junit.jupiter.api.Test;

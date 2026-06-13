@@ -26,7 +26,7 @@ public class Us085DemoBootstrapper {
     /** Login: {@value} / Password1 */
     public static final String DEMO_PILOT_EMAIL = "pilot.testeus@aisafe.com";
 
-    public static final String DEMO_DESIGNATOR = "DEMO01";
+    public static final String DEMO_DESIGNATOR = "UX1144";
     private static final String DEMO_ROUTE = "AI101";
     private static final String DEMO_AIRCRAFT = "CS-AIS01";
     private static final LocalDateTime DEMO_DEPARTURE = LocalDateTime.of(2026, 6, 15, 14, 0);

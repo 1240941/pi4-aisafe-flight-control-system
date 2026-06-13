@@ -1,51 +1,65 @@
-# US107 — Notify report thread via condition variables on safety violation
+# US107 - Notify report thread on safety violation
 
 ## 1. Context
 
-**US107** extends the **US106** parent-thread model (sync + safety + report). The safety thread monitors `SimSharedRegion.latest[]` directly; on violation it signals the report thread under a mutex. The report thread logs immediately to **stderr** and appends to `simulation_report.txt` before the final **US109** summary.
+**US107** extends the **US106** parent-thread model. The safety thread monitors `SimSharedRegion.latest[]`; on violation it signals the report thread under a mutex. The report thread logs immediately to **stderr** and appends to `simulation_report.txt` before the final **US109** summary.
+
+Implementation lives in **`SCOMP/`** (`sim_parent_threads.c`, `sim_safety.c`, `sim_report.c`).
 
 ## 2. Requirements (summary)
 
-- Safety violation detection thread monitors shared memory for flight conflicts.
-- On violation, signal the report generation thread using condition variables.
-- Report thread waits on the condition variable, processes the event, and logs it.
+- Safety thread monitors shared memory for flight conflicts at each step `s`.
+- On violation, signal the report thread using **condition variables** (`violation`, `violation_done`).
+- Report thread waits, processes the event, and logs it.
 - Mutex locking ensures thread-safe notification.
 
-## 3. How it works (on top of US106)
+## 3. How it works
 
-US106 provides three pthreads in `sim_parent_threads.c`:
+```text
+parent_safety_thread
+  → wait step_ready → sim_safety_check_shared_step(...)
+       → on violation: signal violation (condvar)
+parent_report_thread
+  → wait violation → stderr + sim_report_append_live_violation
+       → signal violation_done
+  → safety signals safety_done → sync advances s
+```
 
-| Thread                 | Role                                                                                                                              |
-|------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
-| `parent_sync_thread`   | **US108:** `tick`/`done` semaphores with children; copies `latest[]` into `simulation[][]`                                        |
-| `parent_safety_thread` | **US107:** reads `shared->latest[]` via `sim_safety_check_shared_step()`                                                          |
-| `parent_report_thread` | **US107:** waits on `violation` / `violation_done`, logs via `sim_safety_log_event_realtime` + `sim_report_append_live_violation` |
+**Build:** `cd SCOMP && make` → `./simulator tests/plans/conflict_a.json tests/plans/conflict_b.json`  
+See [`../README.md`](../README.md).
 
-Handshake per violation (mutex + `while`):
+## 4. Design artifacts
 
-1. Safety sets `violation_detail` + `violation_event_index`, signals `violation`.
-2. Report logs to stderr and `simulation_report.txt`, clears `violation_pending`, signals `violation_done`.
-3. Safety continues to the next pair / step.
+- Component view: [`../README.md`](../README.md)
+- Threads: `SCOMP/sim_parent_threads.c` (`parent_safety_thread`, `parent_report_thread`)
+- Safety checks: `SCOMP/sim_safety.c` (`sim_safety_check_shared_step`, `sim_safety_log_event_realtime`)
+- Live report append: `SCOMP/sim_report.c` (`sim_report_append_live_violation`)
+- Parent model: [us_106/readme.md](us_106/readme.md)
 
-**US102** unchanged: safety still sends `SIGUSR1` and checks `SAFETY_VIOLATION_TERMINATE_THRESHOLD`.
+## 5. Implementation status
 
-**Code:** `sim_parent_threads.c`, `sim_safety.c` (`sim_safety_check_shared_step`, `sim_safety_log_event_realtime`), `sim_report.c` (`sim_report_append_live_violation`).
+| Item | Status |
+|------|--------|
+| `parent_safety_thread` | Implemented |
+| `parent_report_thread` | Implemented |
+| `violation` / `violation_done` handshake | Implemented |
+| `sim_report_append_live_violation` | Implemented |
+| Linked in `Makefile` (`sim_parent_threads.o`, `sim_report.o`) | Yes |
 
-## 4. Build and test
+## 6. Tests / demonstration
+
+Manual:
 
 ```bash
 cd SCOMP
-make clean && make
+make
 ./simulator tests/plans/conflict_a.json tests/plans/conflict_b.json
 ```
 
-Expect `[safety report]` on stderr and `[live safety]` lines in `simulation_report.txt` during the run.
+Expect `[safety report]` on stderr and live lines in `simulation_report.txt` during the run.
 
-## 5. Related user stories
+## 7. Observations
 
-| US    | Role                                                    |
-|-------|---------------------------------------------------------|
-| US106 | Parent sync + safety + report threads (`ParentSimCtrl`) |
-| US101 | Separation rules (`sim_safety.c`)                       |
-| US102 | SIGUSR1 + termination threshold                         |
-| US109 | Final validated report file                             |
+- US102 (SIGUSR1, threshold) still runs inside safety checks; US107 adds live file append only.
+- Final structured report remains **US109**.
+- Related: [us_106](us_106/readme.md), [us_101](us_101/readme.md), [us_109](us_109/readme.md).

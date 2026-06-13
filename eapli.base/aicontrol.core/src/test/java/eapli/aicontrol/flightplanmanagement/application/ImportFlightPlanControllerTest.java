@@ -55,7 +55,7 @@ class ImportFlightPlanControllerTest {
 
     private static String minimalValidPlan() {
         return """
-                flight DEMO01 regular {
+                flight UX1144 regular {
                   leg {
                     departure OPO
                     arrival MAD

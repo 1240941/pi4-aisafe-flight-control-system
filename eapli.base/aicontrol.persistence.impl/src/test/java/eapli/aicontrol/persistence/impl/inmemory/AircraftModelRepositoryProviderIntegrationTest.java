@@ -1,5 +1,6 @@
-package eapli.aicontrol.aircraftmodelmanagement.application;
+package eapli.aicontrol.persistence.impl.inmemory;
 
+import eapli.aicontrol.aircraftmodelmanagement.application.AircraftModelRepositoryProvider;
 import eapli.aicontrol.aircraftmodelmanagement.repositories.AircraftModelRepository;
 import eapli.aicontrol.infrastructure.persistence.PersistenceContext;
 import org.junit.jupiter.api.Test;

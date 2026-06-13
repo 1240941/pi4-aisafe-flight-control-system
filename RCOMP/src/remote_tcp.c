@@ -52,6 +52,13 @@ int remote_tcp_exchange(RemoteTcpSession *session, const char *command, char *bu
     return 0;
 }
 
+int remote_tcp_send_line(RemoteTcpSession *session, const char *line) {
+    if (session == NULL || session->fd < 0) {
+        return -1;
+    }
+    return tcp_write_line(session->fd, line);
+}
+
 int remote_tcp_response_ok(const char *response) {
     return response != NULL && strncmp(response, REMOTE_TCP_GREETING_PREFIX, strlen(REMOTE_TCP_GREETING_PREFIX)) == 0;
 }

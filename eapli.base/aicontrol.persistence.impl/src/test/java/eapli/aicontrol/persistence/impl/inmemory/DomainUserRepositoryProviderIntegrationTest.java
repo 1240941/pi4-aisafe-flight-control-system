@@ -1,6 +1,8 @@
-package eapli.aicontrol.usermanagement.repositories;
+package eapli.aicontrol.persistence.impl.inmemory;
 
 import eapli.aicontrol.infrastructure.persistence.PersistenceContext;
+import eapli.aicontrol.usermanagement.repositories.DomainUserRepository;
+import eapli.aicontrol.usermanagement.repositories.DomainUserRepositoryProvider;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;

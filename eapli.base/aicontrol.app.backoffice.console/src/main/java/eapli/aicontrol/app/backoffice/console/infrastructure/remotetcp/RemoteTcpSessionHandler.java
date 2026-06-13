@@ -12,6 +12,7 @@ import eapli.framework.infrastructure.authz.application.AuthzRegistry;
 import eapli.framework.infrastructure.authz.domain.model.Role;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import pt.isep.sem4pi.coreflightdsl.FlightPlanImportResult;
 
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
@@ -30,7 +31,7 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Handles one unified remote TCP client. US044 (weather) implemented; US078/US086 TODO.
+ * Handles one unified remote TCP client. US044 (weather) and US086 (pilot) implemented; US078 TODO.
  */
 public class RemoteTcpSessionHandler implements Runnable {
 
@@ -149,7 +150,10 @@ public class RemoteTcpSessionHandler implements Runnable {
         if (credentialHandler.authenticated(email, password, AiControlRoles.WEATHER_PERSON)) {
             accepted.add(AiControlRoles.WEATHER_PERSON);
         }
-        // TODO US078 / US086 — ATCC and Pilot remote login not enabled yet.
+        if (credentialHandler.authenticated(email, password, AiControlRoles.PILOT)) {
+            accepted.add(AiControlRoles.PILOT);
+        }
+        // TODO US078 — ATCC remote login not enabled yet.
         return Set.copyOf(accepted);
     }
 
@@ -167,8 +171,10 @@ public class RemoteTcpSessionHandler implements Runnable {
                         clientPort, () -> handleBulkBegin(out, in, parts, roles));
                 case RemoteTcpProtocol.CMD_DEACTIVATE_ROUTE, RemoteTcpProtocol.CMD_LIST_PILOT_ROSTER ->
                         writeLine(out, RemoteTcpProtocol.failure("TODO: US078 not implemented"));
-                case RemoteTcpProtocol.CMD_ADD_WEATHER, RemoteTcpProtocol.CMD_IMPORT_FLIGHT_PLAN ->
-                        writeLine(out, RemoteTcpProtocol.failure("TODO: US086 not implemented"));
+                case RemoteTcpProtocol.CMD_ADD_WEATHER -> withContext(RemoteTcpProtocol.US_PILOT, clientAddress,
+                        clientPort, () -> handleAddWeather(out, parts, roles));
+                case RemoteTcpProtocol.CMD_IMPORT_FLIGHT_PLAN -> withContext(RemoteTcpProtocol.US_PILOT, clientAddress,
+                        clientPort, () -> handleImportFlightPlan(out, in, roles));
                 default -> writeLine(out, RemoteTcpProtocol.failure("Unknown command: " + command));
             }
         } catch (final IllegalArgumentException | IllegalStateException ex) {
@@ -262,6 +268,55 @@ public class RemoteTcpSessionHandler implements Runnable {
             }
             LOGGER.info("Remote TCP bulk import source={} rows={}", dataSourceId, result.importedCount());
             writeLine(out, RemoteTcpProtocol.success("BULK_IMPORTED", "count=" + result.importedCount()));
+        } finally {
+            Files.deleteIfExists(temp);
+        }
+    }
+
+    private void handleAddWeather(final BufferedWriter out, final String[] parts, final Set<Role> roles)
+            throws IOException {
+        ensureSessionRole(roles, AiControlRoles.PILOT);
+        if (parts.length < 3) {
+            writeLine(out, RemoteTcpProtocol.failure("ADD_WEATHER requires designator;weatherDataId"));
+            return;
+        }
+        final String designator = parts[1].trim();
+        final long weatherDataId = Long.parseLong(parts[2].trim());
+        final var updated = useCases.addWeatherToFlightPlan(designator, weatherDataId);
+        LOGGER.info("Remote TCP add weather designator={} weatherId={}", designator, weatherDataId);
+        writeLine(out, RemoteTcpProtocol.success(RemoteTcpProtocol.CODE_WEATHER_ADDED,
+                updated.flightDesignator() + ";" + updated.status() + ";" + updated.testStatus()));
+    }
+
+    private void handleImportFlightPlan(final BufferedWriter out, final BufferedReader in,
+                                        final Set<Role> roles) throws IOException {
+        ensureSessionRole(roles, AiControlRoles.PILOT);
+        final List<String> flightLines = new ArrayList<>();
+        String line;
+        while ((line = in.readLine()) != null) {
+            final String trimmed = line.trim();
+            if (RemoteTcpProtocol.CMD_IMPORT_FLIGHT_PLAN_END.equalsIgnoreCase(trimmed)) {
+                break;
+            }
+            flightLines.add(line);
+        }
+        if (flightLines.isEmpty()) {
+            writeLine(out, RemoteTcpProtocol.failure("Empty flight plan payload"));
+            return;
+        }
+        final Path temp = Files.createTempFile("remote-tcp-flight-", ".flight");
+        try {
+            Files.write(temp, flightLines, StandardCharsets.UTF_8);
+            final FlightPlanImportResult result = useCases.importFlightPlan(temp);
+            if (!result.ok()) {
+                writeLine(out, RemoteTcpProtocol.failure(
+                        "Import failed: " + result.issues().size() + " issue(s)"));
+                return;
+            }
+            final String flightId = result.plan().map(p -> p.flightId()).orElse("unknown");
+            LOGGER.info("Remote TCP import flightId={}", flightId);
+            writeLine(out, RemoteTcpProtocol.success(RemoteTcpProtocol.CODE_FLIGHT_IMPORTED,
+                    "flightId=" + flightId));
         } finally {
             Files.deleteIfExists(temp);
         }
