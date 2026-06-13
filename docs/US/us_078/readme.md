@@ -1,158 +1,317 @@
-# US 078
+# US078 — ATCC remote access (Air Transport Company App)
+
+> Backoffice context: fleet (**US070–US072**), routes (**US073–US074**), pilots (**US075–US077**) in [`docs/US/`](../). Shared remote stack with **US044** / **US086** on port **9000**.
 
 ## 1. Context
 
-US078 enables an **Air Transport Company Collaborator (ATCC)** to **remotely access the system** through the **Air Transport Company App** — a dedicated **TCP-based client** that talks only to the embedded server in the Java backoffice. The client must **never** access the database directly; all authentication, authorization, business rules, and persistence run **server-side**.
+**US078** enables an **Air Transport Company Collaborator (ATCC)** to use the **Air Transport Company App** as a **TCP network client** against the server embedded in AIControl. The client must **not** access the database directly; all persistence goes through existing application services on the server (same constraint as **US044** / **US086**).
 
-This is a **cross-cutting infrastructure** user story. It does not introduce a new domain aggregate; it exposes the existing ATCC use cases (**US070–US077**) over a stable remote channel and integrates with **US090** for external access logging.
+**Status:** **TODO / partial** — unified remote TCP on port **9000** exists (`RemoteAccessMain` + `RemoteTcpSessionHandler`). Protocol constants `DEACTIVATE_ROUTE`, `LIST_PILOT_ROSTER` are wired but return **TODO**. ATCC **login not enabled** yet. RCOMP `atcc_client` is a stub (`atcc_main.c`).
 
-### 1.1 List of issues
+### 1.1 Reference — US044 / US086 (same socket, role routing)
 
-Analysis:
+US078 does **not** use a dedicated TCP server on a separate port. It reuses the **unified remote TCP stack**:
 
-- Define the **remote access boundary**: TCP client ↔ embedded server ↔ application controllers ↔ repositories (no client-side persistence).
-- Reuse the **User Identity** aggregate: only **`AirTransportCompanyCollaborator`** may authenticate; require **email**, **name**, **phone**, and **active security clearance** (**AC1**).
-- Confirm **company scoping** is enforced in each downstream ATCC service (aircraft, routes, pilots belong to the collaborator’s **AirTransportCompany**) (**AC7**).
-- Map the **functional scope** of the Air Transport Company App to existing controllers: fleet (**US070**, **US071**, **US072**), routes (**US073**, **US074**), pilots (**US075**, **US076**, **US077**) (**AC4**).
-- Specify **UDP logging** contract for **US090**: timestamp, username, client IP/port, service code **US078**, events for login/logout/disconnect (**AC5**).
-- Ensure **InMemory** dev/tests and **JPA/PostgreSQL** deploy share the same application entry points so remote operations respect the same domain invariants (**AC6**).
+| Layer | US044 (Weather) | US078 (ATCC) — target |
+|-------|-----------------|------------------------|
+| Protocol | `RemoteTcpProtocol` | same (`SUCCESS:` / `FAILURE:` / `AUTH_FAILED`) |
+| Server | `RemoteAccessTcpServer` | same (port **9000**) |
+| Session handler | `RemoteTcpSessionHandler` | same; dispatches by role |
+| Gateway | `RemoteTcpGateway` / `RemoteTcpUseCases` | + fleet/route/pilot controllers |
+| C client | `weather_client` (`main.c`) | `atcc_client` (`atcc_main.c`) |
+| Shared C lib | `remote_tcp.c`, `protocol.c`, `client_ui.c` | same |
+| Startup | `RemoteAccessMain` | same (`remote.tcp.enabled=true`) |
+| Auth | `CredentialHandler` + `WEATHER_PERSON` | `CredentialHandler` + `AIR_TRANSPORT_COMPANY_COLLABORATOR` |
+| UDP audit (**US090**) | `RemoteAccessUdpNotifier` | same; service code **`US78`** on ATCC session |
 
-Design:
+Port **10100** (`WeatherTcpServer`) is a **different** protocol for SCOMP/US110 — not used by RCOMP `atcc_client`.
 
-- Mirror the **US044** Weather Person TCP pattern: `AirTransportCompanyTcpServer`, `AirTransportCompanyTcpSessionHandler`, line-based `AirTransportCompanyTcpProtocol`.
-- `AirTransportCompanyTcpGateway` delegates authenticated commands to existing ATCC **controllers** (no duplicate business logic).
-- `AuthorizationService` + `CredentialHandler` for login; `DomainUserRepository.hasValidSecurityClearanceForUserEmail()` for clearance (**AC1**).
-- `RemoteAccessUdpLogger` port for **US090** integration (successful/failed logins, logouts, disconnects).
-- Per-use-case `RemoteAccessAuditLog` on individual controllers (pattern from **US074**) for operation-level audit in addition to session-level UDP logging.
-- Configuration: `atcc.tcp.enabled`, `atcc.tcp.port` in `application.properties` (analogous to `weather.tcp.*`).
-
-Implement:
-
-- Embedded TCP server and session handler in `aicontrol.app.backoffice.console`.
-- Protocol constants in `aicontrol.infrastructure.application`.
-- C client in **RCOMP** (Air Transport Company App) connecting to the server.
-- UDP logger adapter for **US090**.
-
-Test:
-
-- Session handler tests: login success/failure, role rejection, clearance expiry, command without auth.
-- Gateway delegation tests per exposed command.
-- UDP logger payload/format tests.
-- Integration test with InMemory repositories end-to-end.
+---
 
 ## 2. Requirements
 
 **US078** As an **Air Transport Company Collaborator**, I want to **remotely access the system using the Air Transport Company App**.
 
-Additional clarifications:
+### Acceptance criteria
 
-- The **Air Transport Company App** is a standalone **TCP client** (RCOMP C program) analogous to the Weather Person client (**US044**).
-- Remote access is **exclusive** to ATCC role users; other roles (Pilot, Weather Person, …) use their own channels.
-- All ATCC stories already implemented server-side remain the **source of truth** for business rules; US078 only adds the transport and session layer.
-- Database isolation: the client sends **commands** and receives **responses**; it never receives connection strings, SQL, or direct repository access.
+| ID | Criterion | Status |
+|----|-----------|--------|
+| **AC1** | Only ATCC role; auth with email, name, phone; active security clearance | TODO — login + clearance check |
+| **AC2** | TCP-based client; interaction limited to TCP | TODO — `atcc_client` |
+| **AC3** | No direct database access from client | Design done — TCP lines only |
+| **AC4** | US070–US077 available remotely | **Partial** — see §3.2 |
+| **AC5** | UDP logging (**US090**); service code US078 | **Partial** — notifier exists; ATCC login TODO |
+| **AC6** | Domain invariants; InMemory / JPA consistency | Done on server (existing services) |
+| **AC7** | Meaningful errors; company-scoped data | Done in services; expose via TCP TODO |
 
-**Acceptance Criteria:**
+### Dependencies
 
-- **US078.1** Only users with role **Air Transport Company Collaborator** may access via this application. Authentication requires a **unique valid email**, **name**, and **phone number**. Access is granted only with **active security clearance** not past its expiration date.
-- **US078.2** Communication uses a **TCP-based** Air Transport Company App client; interaction is **strictly limited** to the TCP connection.
-- **US078.3** The client is **prohibited** from direct database interaction; all requests, processing, and persistence are handled **exclusively** by the server.
-- **US078.4** All ATCC user stories are available remotely:
-  - **Fleet management:** add, decommission, list aircraft (**US070**, **US071**, **US072**).
-  - **Route management:** create and deactivate flight routes (**US073**, **US074**).
-  - **Pilot management:** add, list, deactivate pilots (**US075**, **US076**, **US077**).
-- **US078.5** Every remote access event is logged externally at the **Remote Accesses Logging Server** (**US090**) via **UDP datagrams** including timestamp, username, client IP/port, and service code **US078** (successful/failed logins, logouts, disconnects).
-- **US078.6** Remote operations respect domain invariants on **AirTransportCompany**, **Aircraft**, **FlightRoute**, and **User Identity** aggregates; data stays consistent across **InMemory** and **RDBMS** persistence modes.
-- **US078.7** Meaningful error messages for failed authentication or unauthorized access; a collaborator may only view or manage data (pilots, routes, aircraft) belonging to **their** air transport company.
+| Reference | Role in US078 |
+|-----------|----------------|
+| **US030** | Authentication (`CredentialHandler`, `AuthzRegistry`) |
+| **US031** | ATCC users (`AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR`) |
+| **US044** | Unified remote TCP pattern (port 9000) |
+| **US070–US072** | Fleet → `ADD_AIRCRAFT`, `DECOMMISSION_AIRCRAFT`, `LIST_FLEET` (planned) |
+| **US073–US074** | Routes → `CREATE_ROUTE`, `DEACTIVATE_ROUTE` |
+| **US075–US077** | Pilots → `ADD_PILOT`, `LIST_PILOT_ROSTER`, `DEACTIVATE_PILOT` |
+| **US074** | `RemoteAccessAuditLog` on controllers — **TODO** in gateway |
+| **US090** | `RemoteAccessUdpNotifier` — wired; ATCC sessions TODO |
+
+---
 
 ## 3. Analysis
 
-US078 is an **infrastructure** story at the system boundary. The domain model itself is unchanged; analysis focuses on which aggregates are **touched remotely** and how **company scope** flows from the authenticated ATCC session into downstream services.
+### 3.1 Actor and goal
 
-The **User Identity** aggregate provides `AirTransportCompanyCollaborator` (subtype of `User`) with `UserEmail`, `PhoneNumber`, `SecurityClearance`, and `AirTransportCompanyName`. Login validates credentials and role; the service layer re-checks clearance before mutating state (same pattern as **US074** / **US075**).
+**Primary actor:** Air Transport Company Collaborator (role `AIR_TRANSPORT_COMPANY_COLLABORATOR`).
 
-**AirTransportCompany** is the scope root for fleet, routes, and pilot roster:
+**Goal:** Manage company fleet, routes, and pilot roster from the Air Transport Company App without local backoffice console or database access.
 
-- **Aircraft** references `AirTransportCompanyName` (owning company).
-- **FlightRoute** references `AirTransportCompanyName`.
-- **Pilot** references `AirTransportCompanyName` (company roster).
+**Preconditions:**
 
-Remote commands never bypass these references: each ATCC controller delegates to a service that resolves `airTransportCompanyNameForUserEmail(authenticatedEmail)` and rejects cross-company access (**US078.7**).
+- `RemoteAccessMain` running with `remote.tcp.enabled=true`.
+- ATCC credentials in the system (**US031** / bootstrap).
+- Active security clearance not expired (**AC1**).
+- Network connectivity to port **9000**.
 
-Main analysis decisions:
+### 3.2 ATCC operations — remote availability
 
-- **Single TCP server** embedded in `AiControlBackoffice`, started when `atcc.tcp.enabled=true` (parallel to `WeatherTcpServer` for **US044**).
-- **One session per TCP connection** on a dedicated thread; `AuthzRegistry` session is thread-local (same as Weather TCP handler).
-- **Line-based protocol**: `LOGIN|email|password`, then authenticated commands; responses `OK|payload` or `ERR|message` (consistent with **US044**).
-- **Command catalogue** maps 1:1 to existing controllers — no new application services for business logic.
-- **Persistence path**: TCP handler → controller → service → `RepositoryFactory` (`InMemoryRepositoryFactory` or `JpaRepositoryFactory`) — client never sees this stack (**US078.3**).
-- **Session logging (US090)**: UDP emitter invoked on login attempt (success/fail), explicit logout, and socket disconnect; payload includes service code **`US078`**.
-- **Operation logging**: retain per-request `RemoteAccessAuditLog` on ATCC controllers for traceability inside the server (complements UDP external log).
+| Story | TCP command | Server delegate | Remote status |
+|-------|-------------|-----------------|---------------|
+| Deactivate route (**US074**) | `DEACTIVATE_ROUTE;routeName;yyyy-MM-dd` | `DeactivateFlightRouteController` | **Stub** — handler returns TODO |
+| List pilot roster (**US076**) | `LIST_PILOT_ROSTER` | `ListPilotRosterController` | **Stub** — handler returns TODO |
+| Add aircraft (**US070**) | `ADD_AIRCRAFT;…` (planned) | `AddAircraftToFleetController` | TODO |
+| Decommission aircraft (**US071**) | `DECOMMISSION_AIRCRAFT;registration` (planned) | `DecommissionFleetAircraftController` | TODO |
+| List fleet (**US072**) | `LIST_FLEET` (planned) | `ListFleetController` | TODO |
+| Create route (**US073**) | `CREATE_ROUTE;…` (planned) | `CreateFlightRouteController` | TODO |
+| Add pilot (**US075**) | `ADD_PILOT;…` (planned) | `AddPilotController` | TODO |
+| Deactivate pilot (**US077**) | `DEACTIVATE_PILOT;email` (planned) | `DeactivatePilotController` | TODO |
 
-![Domain Model](svg/DM.svg)
+Session:
 
-Sources:
+| Command | Purpose |
+|---------|---------|
+| `LOGIN;email;password` | Authenticate (accepts `AIR_TRANSPORT_COMPANY_COLLABORATOR`) |
+| `LOGOUT` / `BYE` | Clear session and close |
 
-- [Domain model (analysis)](./analysis/DM.puml) — excerpt from the [global domain model](../../global-artifacts/puml/DM.puml)
-- Weather Person TCP pattern (**US044**): `WeatherTcpServer.java`, `WeatherTcpSessionHandler.java`, `WeatherTcpProtocol.java`
-- [US074 remote audit pattern](../us_074/readme.md)
-- ATCC functional stories: [US070](../us_070/readme.md) … [US077](../us_077/readme.md)
+### 3.3 Difference from US044 / US086
+
+| Aspect | US044 (Weather) | US086 (Pilot) | US078 (ATCC) |
+|--------|-----------------|---------------|--------------|
+| Role | `WEATHER_PERSON` | `PILOT` | `AIR_TRANSPORT_COMPANY_COLLABORATOR` |
+| Port | **9000** (unified) | **9000** | **9000** |
+| C client | `weather_client` | `pilot_client` | `atcc_client` |
+| Scope | Weather data | Own flight plans | **Company** fleet/routes/pilots |
+
+### 3.4 Architectural constraints (AC2, AC3)
+
+```text
+Air Transport Company App (RCOMP atcc_client)
+        │  TCP lines only
+        ▼
+RemoteTcpSessionHandler  →  RemoteTcpGateway  →  *Controller  →  *Service  →  Repository
+                                                                                    │
+                                                                                    ▼
+                                                                              InMemory / PostgreSQL
+```
+
+- **Forbidden:** JDBC/JPA in RCOMP client or direct `PersistenceContext` on client.
+- **Allowed:** Prompt user for command parameters; server enforces company scope via `airTransportCompanyNameForUserEmail`.
+
+### 3.5 Protocol (port 9000 — target)
+
+Greeting on connect:
+
+```text
+SUCCESS: READY;AIControl Remote TCP v1
+```
+
+Login:
+
+```text
+LOGIN;atcc.aisafe@aisafe.com;Password1
+SUCCESS: SESSION;atcc.aisafe@aisafe.com
+```
+
+List pilot roster (**US076** — planned):
+
+```text
+LIST_PILOT_ROSTER
+SUCCESS: PILOT_ROSTER;count=2;name;email;…
+```
+
+Deactivate route (**US074** — planned):
+
+```text
+DEACTIVATE_ROUTE;AI101;2026-09-01
+SUCCESS: ROUTE_DEACTIVATED;AI101;DEACTIVATION_SCHEDULED
+```
+
+Failures: `AUTH_FAILED` or `FAILURE: message`.
+
+### 3.6 Domain model scope
+
+US078 adds **no new business aggregates**. See [`analysis/puml/US078-DM.puml`](./analysis/puml/US078-DM.puml):
+
+- **Reused:** `AirTransportCompanyCollaborator`, `AirTransportCompany`, `Aircraft`, `FlightRoute`, `Pilot`
+- **Infrastructure (non-persisted):** `RemoteTcpSession`, protocol command vocabulary
+
+![DM](./analysis/svg/US078-DM.svg)
+
+---
 
 ## 4. Design
 
-The remote channel is realized as an **adapter** around existing application controllers:
+### 4.1 Adopted solution
 
-| TCP command (illustrative) | Controller | User story |
-|----------------------------|------------|------------|
-| `ADD_AIRCRAFT\|…` | `AddAircraftToFleetController` | US070 |
-| `DECOMMISSION_AIRCRAFT\|…` | `DecommissionFleetAircraftController` | US071 |
-| `LIST_FLEET\|…` | `ListFleetController` | US072 |
-| `CREATE_ROUTE\|…` | `CreateFlightRouteController` | US073 |
-| `DEACTIVATE_ROUTE\|…` | `DeactivateFlightRouteController` | US074 |
-| `ADD_PILOT\|…` | `AddPilotController` | US075 |
-| `LIST_PILOTS` | `ListPilotRosterController` | US076 |
-| `DEACTIVATE_PILOT\|…` | `DeactivatePilotController` | US077 |
+Extend the **US044 unified adapter** (`infrastructure.remotetcp`):
 
-Infrastructure components:
+1. **`RemoteAccessTcpServer`** — `ServerSocket` on `remote.tcp.port` (default **9000**).
+2. **`RemoteTcpSessionHandler`** — read loop; `LOGIN` accepts ATCC; role check per command; UDP notify with **`US78`**.
+3. **`RemoteTcpGateway`** — implemented by **`RemoteTcpUseCases`** (existing + ATCC controllers).
+4. **`RemoteTcpProtocol`** — wire constants and `success()` / `failure()` helpers.
+5. **`RemoteAccessMain`** — headless bootstrap + start TCP.
+6. **RCOMP `atcc_main.c`** — menu: login, fleet/routes/pilots operations, logout.
 
-- **`AirTransportCompanyTcpServer`**: accepts connections, dispatches `AirTransportCompanyTcpSessionHandler` per socket.
-- **`AirTransportCompanyTcpSessionHandler`**: parses lines, handles `LOGIN` / `LOGOUT` / `BYE`, enforces authenticated session, logs access events.
-- **`AirTransportCompanyTcpProtocol`**: greeting, command constants, `ok()` / `err()` helpers.
-- **`AirTransportCompanyTcpGateway`** (or `AirTransportCompanyTcpUseCases`): thin facade wiring TCP commands to controllers.
-- **`RemoteAccessUdpLogger`**: port for **US090**; `UdpRemoteAccessLogger` implementation sends datagrams.
-- **`AuthorizationService`** + **`CredentialHandler`**: `authenticatedAnyOf(email, password, AIR_TRANSPORT_COMPANY_COLLABORATOR)`.
-- **`DomainUserRepository`**: clearance validation; company name resolution for downstream services.
+### 4.2 Layering
 
-Persistence (server-only, **US078.3**, **US078.6**):
+See [`design/puml/US078-CD.puml`](./design/puml/US078-CD.puml).
 
-- `PersistenceContext` → `RepositoryFactory` → InMemory or JPA repositories.
-- Domain classes remain persistence-agnostic; DTO + Mapper for JPA deploy.
+![CD](./design/svg/US078-CD.svg)
 
-### 4.1 Realization
+```text
+RCOMP atcc_client (atcc_main.c + remote_tcp.c)
+    → RemoteTcpSessionHandler
+        → RemoteTcpGateway (RemoteTcpUseCases)
+            → ListFleetController              (US072)
+            → AddAircraftToFleetController     (US070)
+            → DecommissionFleetAircraftController (US071)
+            → CreateFlightRouteController      (US073)
+            → DeactivateFlightRouteController  (US074)
+            → AddPilotController               (US075)
+            → ListPilotRosterController        (US076)
+            → DeactivatePilotController        (US077)
+```
 
-![Class Diagram](svg/class-diagram.svg)
-![Sequence Diagram](svg/sequence-diagram.svg)
+### 4.3 Main interaction
 
-Sources:
+See [`design/puml/US078-SD.puml`](./design/puml/US078-SD.puml) — list pilot roster over TCP (target path for **US076**).
 
-- [Class diagram source](./design/class-diagram.puml)
-- [Sequence diagram source](./design/sequence-diagram.puml)
+![SD](./design/svg/US078-SD.svg)
 
-### 4.2 Acceptance Tests (business rules)
+### 4.4 Configuration
 
-> To be completed after implementation.
+```properties
+# application.properties
+remote.tcp.enabled=true
+remote.tcp.port=9000
+```
 
-## 5. Implementation
+### 4.5 Code locations
 
-> To be completed after implementation.
+**C client** (`RCOMP/`):
 
-## 6. Integration / Demonstration
+| File | Role |
+|------|------|
+| `src/atcc_main.c` | `atcc_client` menu (TODO) |
+| `src/remote_tcp.c` | Socket + line exchange (shared) |
+| `src/protocol.c` | Response parsing (shared) |
+| `src/client_ui.c` | Prompts (shared) |
+| `Makefile` | `atcc_client` target (TODO) |
 
-> To be completed after implementation.
+**Java server** (`eapli.base/aicontrol.app.backoffice.console/`):
 
-## 7. Observations
+| File | Role |
+|------|------|
+| `RemoteAccessMain.java` | Headless entry |
+| `infrastructure/remotetcp/RemoteAccessTcpServer.java` | Accept loop |
+| `infrastructure/remotetcp/RemoteTcpSessionHandler.java` | Auth + dispatch (ATCC TODO) |
+| `infrastructure/remotetcp/RemoteTcpUseCases.java` | Controller adapter (ATCC TODO) |
+| `infrastructure/bootstrap/UserBootstrapper.java` | `atcc.aisafe@aisafe.com` |
+| `aicontrol.infrastructure.application/.../RemoteTcpProtocol.java` | Wire format + `US_ATCC` |
 
-- US078 is **orthogonal** to individual ATCC stories: implementing US070–US077 server-side is a prerequisite; US078 adds transport and session management.
-- The **Weather Person** remote channel (**US044**) is a separate TCP server/port and role — do not merge protocols.
-- **US090** owns the Remote Accesses Logging Server; US078 defines *what* to log and *when*; US090 defines transport/receiver details.
-- Console backoffice UI remains available for local demos; the Air Transport Company App is the remote counterpart for ATCC collaborators.
-- RCOMP delivers the C **Air Transport Company App** client (build/run instructions to be added under `RCOMP/` alongside `weather_client`).
+**Tests:**
+
+| File | Role |
+|------|------|
+| `RemoteTcpSessionHandlerTest.java` | ATCC cases `@Disabled` until US078 done |
+
+---
+
+## 5. Test process
+
+### Prerequisites
+
+- Java server built: `mvn -B -pl aicontrol.app.backoffice.console -am package dependency:copy-dependencies -DskipTests`
+- C client built on Linux/WSL: `cd RCOMP && make atcc_client` (when implemented)
+
+### Run (two terminals)
+
+**Server:**
+
+```bash
+cd eapli.base/aicontrol.app.backoffice.console
+java -cp "target/aicontrol.app.backoffice.console-1.4.0-SNAPSHOT.jar:target/dependency/*" \
+  eapli.aicontrol.app.backoffice.console.RemoteAccessMain
+```
+
+**Client (when implemented):**
+
+```bash
+cd RCOMP
+./atcc_client 127.0.0.1 9000
+```
+
+### Test users
+
+| Email | Password | Notes |
+|-------|----------|-------|
+| `atcc.aisafe@aisafe.com` | `Password1` | Bootstrap ATCC — company **AISafe** |
+| `collaborator@aisafe.local` | `Password1` | Planned in `RemoteAccessUserBootstrapper` (TODO) |
+
+### Happy path (target demo)
+
+| Step | Action | Expected |
+|------|--------|----------|
+| 1 | Menu **1** Login | `SUCCESS: SESSION;atcc.aisafe@aisafe.com` |
+| 2 | Menu **List pilots** | `SUCCESS: PILOT_ROSTER;…` |
+| 3 | Menu **Deactivate route** | Route `AI101`, date `2026-09-01` |
+| 4 | Menu **Logout** | `SUCCESS: LOGOUT` |
+
+### Automated tests
+
+```bash
+cd eapli.base
+mvn -B -pl aicontrol.app.backoffice.console -am \
+  -Dtest=RemoteTcpSessionHandlerTest -Dsurefire.failIfNoSpecifiedTests=false test
+```
+
+### Troubleshooting
+
+| Symptom | Fix |
+|---------|-----|
+| `Connection refused` on 9000 | Start `RemoteAccessMain`; free port 9000 |
+| `AUTH_FAILED` | ATCC login not enabled yet — implement US078 handler |
+| `FAILURE: TODO: US078 not implemented` | Expected until gateway wired |
+| `TODO US078: atcc_client not implemented` | Build/run `pilot_client` or `weather_client` to verify stack |
+
+---
+
+## 6. Rendering diagrams
+
+SVG copies live under `analysis/svg/` and `design/svg/`. Regenerate:
+
+```bash
+java -jar libs/plantuml.jar -tsvg -o ../svg docs/US/us_078/analysis/puml/US078-DM.puml
+java -jar libs/plantuml.jar -tsvg -o ../svg docs/US/us_078/design/puml/US078-SD.puml
+java -jar libs/plantuml.jar -tsvg -o ../svg docs/US/us_078/design/puml/US078-CD.puml
+```
+
+---
+
+## 7. Related user stories
+
+- **US044, US086** — Same unified TCP server (port 9000)
+- **US070–US077** — Business operations exposed via TCP
+- **US074** — `RemoteAccessAuditLog` pattern on controllers
+- **US090** — UDP remote access logging (`RemoteAccessUdpNotifier`)

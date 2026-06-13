@@ -1,0 +1,91 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+title US078 - ATCC remote access (list pilot roster over TCP)
+
+actor "Air Transport Company\nCollaborator" as Atcc
+participant "Air Transport\nCompany App\n(RCOMP atcc_client)" as Client
+participant ":RemoteAccessTcpServer" as Server
+participant ":RemoteTcpSessionHandler" as Handler
+participant ":CredentialHandler" as Cred
+participant ":AuthzRegistry" as Authz
+participant ":RemoteAccessUdpNotifier" as Udp
+participant ":RemoteTcpGateway" as Gateway
+participant ":ListPilotRosterController" as Ctrl
+participant ":ListPilotRosterService" as Svc
+participant ":DomainUserRepository" as Users
+
+== Connect ==
+Atcc -> Client : open app / connect(host, 9000)
+Client -> Server : TCP connect
+activate Server
+Server -> Handler : new session(socket)
+activate Handler
+Handler --> Client : SUCCESS: READY;AIControl Remote TCP v1
+
+== Login (AC1, AC5) ==
+Client -> Handler : LOGIN;atcc.aisafe@aisafe.com;Password1
+Handler -> Cred : authenticated(email, pwd, ATCC)
+activate Cred
+alt invalid credentials or no clearance
+    Cred --> Handler : false
+    Handler -> Udp : LOGIN_FAILED, US78, clientIp:port
+    Handler --> Client : AUTH_FAILED
+    Client --> Atcc : login denied
+else valid ATCC
+    Cred --> Handler : true
+    Handler -> Udp : LOGIN_SUCCESS, US78, clientIp:port
+    Handler --> Client : SUCCESS: SESSION;atcc.aisafe@aisafe.com
+    Client --> Atcc : authenticated
+end
+deactivate Cred
+
+== List pilot roster (US076 via TCP) ==
+Atcc -> Client : list company pilots
+Client -> Handler : LIST_PILOT_ROSTER
+Handler -> Handler : require ATCC role
+
+alt not logged in
+    Handler --> Client : FAILURE: Authentication required
+else authenticated
+    Handler -> Gateway : listPilotRoster()
+    activate Gateway
+    Gateway -> Ctrl : listPilotRoster()
+    activate Ctrl
+    Ctrl -> Authz : ensureAuthenticatedUserHasAnyOf(ATCC)
+    Authz --> Ctrl : ok
+    Ctrl -> Svc : listPilotRoster(authenticatedEmail)
+    activate Svc
+    Svc -> Users : airTransportCompanyNameForUserEmail(email)
+    Users --> Svc : AISafe
+    Svc -> Svc : find pilots for company AISafe
+    note over Svc
+        AC7: only pilots belonging to
+        the collaborator company are returned.
+    end note
+    Svc --> Ctrl : List<Pilot>
+    deactivate Svc
+    Ctrl --> Gateway : result
+    deactivate Ctrl
+    Gateway --> Handler : result
+    deactivate Gateway
+    Handler --> Client : SUCCESS: PILOT_ROSTER;count=N;…
+    Client --> Atcc : show roster table
+end
+
+== Logout (AC5) ==
+Atcc -> Client : exit
+Client -> Handler : BYE
+Handler -> Authz : clearSession()
+Handler -> Udp : LOGOUT_SUCCESS, US78, clientIp:port
+Handler --> Client : SUCCESS: LOGOUT
+deactivate Handler
+deactivate Server
+
+note over Client, Users
+    **AC2 / AC3:** Client never touches PersistenceContext / JDBC.
+    All company scoping enforced on the server (AC7).
+end note
+
+@enduml

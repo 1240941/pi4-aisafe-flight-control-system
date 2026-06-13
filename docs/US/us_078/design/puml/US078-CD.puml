@@ -1,0 +1,166 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+
+title US078 - ATCC remote access (class diagram)
+
+package "RCOMP (Air Transport Company App client)" {
+    class atcc_main.c <<C client>> {
+        + main()
+        - do_login()
+        - do_list_fleet()
+        - do_add_aircraft()
+        - do_decommission_aircraft()
+        - do_create_route()
+        - do_deactivate_route()
+        - do_add_pilot()
+        - do_list_pilots()
+        - do_deactivate_pilot()
+    }
+    class remote_tcp.c <<C library>> {
+        + remote_tcp_open()
+        + remote_tcp_exchange()
+        + remote_tcp_send_line()
+        + remote_tcp_close()
+    }
+    class protocol.c <<C library>> {
+        + protocol_is_success()
+        + protocol_is_auth_failed()
+    }
+}
+
+package "eapli.aicontrol.infrastructure.network" {
+    class RemoteTcpProtocol <<protocol>> {
+        + {static} GREETING: String
+        + {static} CMD_LOGIN: String
+        + {static} CMD_DEACTIVATE_ROUTE: String
+        + {static} CMD_LIST_PILOT_ROSTER: String
+        + {static} US_ATCC: String
+        + {static} success(code, details): String
+        + {static} failure(message): String
+    }
+}
+
+package "eapli.aicontrol.infrastructure.application" {
+    class AppSettings {
+        + isRemoteTcpServerEnabled(): boolean
+        + getRemoteTcpPort(): int
+    }
+}
+
+package "eapli.aicontrol.app.backoffice.console" {
+    class RemoteAccessMain <<bootstrap>> {
+        + main()
+    }
+}
+
+package "eapli.aicontrol.app.backoffice.console.infrastructure.remotetcp" {
+    class RemoteAccessTcpServer <<tcp>> {
+        - port: int
+        + start()
+        + close()
+    }
+
+    class RemoteTcpSessionHandler <<tcp>> {
+        - socket: Socket
+        - useCases: RemoteTcpGateway
+        - credentialHandler: CredentialHandler
+        + run()
+        - handleDeactivateRoute()
+        - handleListPilotRoster()
+    }
+
+    interface RemoteTcpGateway <<gateway>> {
+        + deactivateRoute(routeName, effectiveFrom): FlightRoute
+        + listPilotRoster(): List<Pilot>
+        + registerWeather(...): WeatherData
+        + addWeatherToFlightPlan(...): FlightPlan
+    }
+
+    class RemoteTcpUseCases <<gateway>> {
+        - deactivateRoute: DeactivateFlightRouteController
+        - listPilots: ListPilotRosterController
+        - addAircraft: AddAircraftToFleetController <<planned>>
+        - listFleet: ListFleetController <<planned>>
+    }
+}
+
+package "eapli.aicontrol.infrastructure.authz" {
+    interface CredentialHandler {
+        + authenticated(email, password, role): boolean
+    }
+    class AuthenticationCredentialHandler
+}
+
+package "eapli.aicontrol.fleetmanagement.application" {
+    class AddAircraftToFleetController <<controller>> <<planned>>
+    class DecommissionFleetAircraftController <<controller>> <<planned>>
+    class ListFleetController <<controller>> <<planned>>
+}
+
+package "eapli.aicontrol.flightroutemanagement.application" {
+    class CreateFlightRouteController <<controller>> <<planned>>
+    class DeactivateFlightRouteController <<controller>> {
+        + deactivateRoute(routeName, effectiveFrom): FlightRoute
+    }
+}
+
+package "eapli.aicontrol.pilotmanagement.application" {
+    class AddPilotController <<controller>> <<planned>>
+    class ListPilotRosterController <<controller>> {
+        + listPilotRoster(): List<Pilot>
+    }
+    class DeactivatePilotController <<controller>> <<planned>>
+}
+
+package "eapli.aicontrol.flightroutemanagement.application" {
+    interface RemoteAccessAuditLog <<audit>>
+    class RemoteAccessUdpNotifier <<udp>> {
+        + notifySessionEvent(...)
+    }
+}
+
+package "eapli.framework.infrastructure.authz.application" {
+    interface AuthorizationService <<framework>> {
+        + ensureAuthenticatedUserHasAnyOf(roles): void
+        + clearSession(): void
+    }
+    class AuthzRegistry
+}
+
+atcc_main.c ..> remote_tcp.c : uses >
+atcc_main.c ..> protocol.c : uses >
+remote_tcp.c ..> RemoteAccessTcpServer : TCP connect >
+RemoteAccessMain --> RemoteAccessTcpServer : starts when enabled >
+RemoteAccessTcpServer --> RemoteTcpSessionHandler : spawns >
+RemoteTcpSessionHandler --> RemoteTcpProtocol : uses >
+RemoteTcpSessionHandler --> CredentialHandler : LOGIN >
+RemoteTcpSessionHandler --> RemoteTcpGateway : ATCC commands >
+RemoteTcpSessionHandler --> RemoteAccessUdpNotifier : US078 session events >
+
+RemoteTcpUseCases ..|> RemoteTcpGateway
+RemoteTcpUseCases --> DeactivateFlightRouteController
+RemoteTcpUseCases --> ListPilotRosterController
+RemoteTcpUseCases --> AddAircraftToFleetController
+RemoteTcpUseCases --> ListFleetController
+RemoteTcpUseCases --> CreateFlightRouteController
+RemoteTcpUseCases --> AddPilotController
+RemoteTcpUseCases --> DeactivatePilotController
+
+DeactivateFlightRouteController --> AuthorizationService
+ListPilotRosterController --> AuthorizationService
+DeactivateFlightRouteController ..> RemoteAccessAuditLog
+
+RemoteAccessMain --> AppSettings : reads remote.tcp.* >
+AuthenticationCredentialHandler ..|> CredentialHandler
+
+note bottom of RemoteTcpUseCases
+    **US078 design rule**
+    Gateway delegates to existing controllers only.
+    No repository imports in remotetcp package (AC3).
+    Weather (US044) and Pilot (US086) share same handler/server.
+    ATCC login + full command set — TODO.
+end note
+
+@enduml
