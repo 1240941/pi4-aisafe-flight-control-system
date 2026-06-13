@@ -12,7 +12,8 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Semantic validation for Core Flight DSL plans (US121). All issues are collected in a single pass.
+ * Semantic validation for Core Flight DSL plans (US120 rules; used by US121 import).
+ * All issues are collected in a single pass.
  */
 public final class SemanticValidator {
 

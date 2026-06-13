@@ -1,4 +1,4 @@
-flight BADROUTE regular {
+flight FR9441 regular {
   leg {
     departure OPO
     arrival MAD

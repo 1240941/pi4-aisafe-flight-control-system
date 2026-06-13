@@ -8,8 +8,8 @@
     <artifactId>lprog-core-flight-dsl</artifactId>
     <version>1.0.0-SNAPSHOT</version>
     <packaging>jar</packaging>
-    <name>LPROG - Core Flight DSL (ANTLR) - US121</name>
-    <description>US121: Core Flight DSL grammar, validation pipeline, and flight plan file import.</description>
+    <name>LPROG - Core Flight DSL (ANTLR) - US120 / US121</name>
+    <description>US120: Core Flight DSL (ANTLR). US121: import/validate flight plan files. Not part of EAPLI base.</description>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>

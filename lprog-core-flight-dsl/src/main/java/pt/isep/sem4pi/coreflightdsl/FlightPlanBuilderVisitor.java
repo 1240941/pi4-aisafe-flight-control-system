@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Visitor: builds {@link FlightPlanModel} from the Core Flight DSL parse tree (US083).
+ * Visitor: builds {@link FlightPlanModel} from the Core Flight DSL parse tree (US120).
  */
 public final class FlightPlanBuilderVisitor extends CoreFlightDSLBaseVisitor<Object> {
 
