@@ -3,6 +3,8 @@ package eapli.aicontrol.app.backoffice.console.infrastructure.remotetcp;
 import eapli.aicontrol.flightroutemanagement.application.RemoteAccessNetworkContext;
 import eapli.aicontrol.flightroutemanagement.application.RemoteAccessNetworkContextHolder;
 import eapli.aicontrol.flightroutemanagement.application.RemoteAccessUdpNotifier;
+import eapli.aicontrol.flightroutemanagement.domain.FlightRoute;
+import eapli.aicontrol.pilotmanagement.domain.Pilot;
 import eapli.aicontrol.infrastructure.authz.AuthenticationCredentialHandler;
 import eapli.aicontrol.infrastructure.authz.CredentialHandler;
 import eapli.aicontrol.infrastructure.network.RemoteTcpProtocol;
@@ -31,7 +33,7 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Handles one unified remote TCP client. US044 (weather) and US086 (pilot) implemented; US078 TODO.
+ * Handles one unified remote TCP client. US044 (weather), US078 (ATCC), US086 (pilot).
  */
 public class RemoteTcpSessionHandler implements Runnable {
 
@@ -153,7 +155,9 @@ public class RemoteTcpSessionHandler implements Runnable {
         if (credentialHandler.authenticated(email, password, AiControlRoles.PILOT)) {
             accepted.add(AiControlRoles.PILOT);
         }
-        // TODO US078 — ATCC remote login not enabled yet.
+        if (credentialHandler.authenticated(email, password, AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR)) {
+            accepted.add(AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR);
+        }
         return Set.copyOf(accepted);
     }
 
@@ -169,8 +173,10 @@ public class RemoteTcpSessionHandler implements Runnable {
                         clientPort, () -> handleConsult(out, parts, roles));
                 case RemoteTcpProtocol.CMD_BULK_BEGIN -> withContext(RemoteTcpProtocol.US_WEATHER, clientAddress,
                         clientPort, () -> handleBulkBegin(out, in, parts, roles));
-                case RemoteTcpProtocol.CMD_DEACTIVATE_ROUTE, RemoteTcpProtocol.CMD_LIST_PILOT_ROSTER ->
-                        writeLine(out, RemoteTcpProtocol.failure("TODO: US078 not implemented"));
+                case RemoteTcpProtocol.CMD_DEACTIVATE_ROUTE -> withContext(RemoteTcpProtocol.US_ATCC, clientAddress,
+                        clientPort, () -> handleDeactivateRoute(out, parts, roles));
+                case RemoteTcpProtocol.CMD_LIST_PILOT_ROSTER -> withContext(RemoteTcpProtocol.US_ATCC, clientAddress,
+                        clientPort, () -> handleListPilotRoster(out, roles));
                 case RemoteTcpProtocol.CMD_ADD_WEATHER -> withContext(RemoteTcpProtocol.US_PILOT, clientAddress,
                         clientPort, () -> handleAddWeather(out, parts, roles));
                 case RemoteTcpProtocol.CMD_IMPORT_FLIGHT_PLAN -> withContext(RemoteTcpProtocol.US_PILOT, clientAddress,
@@ -271,6 +277,33 @@ public class RemoteTcpSessionHandler implements Runnable {
         } finally {
             Files.deleteIfExists(temp);
         }
+    }
+
+    private void handleDeactivateRoute(final BufferedWriter out, final String[] parts, final Set<Role> roles)
+            throws IOException {
+        ensureSessionRole(roles, AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR);
+        if (parts.length < 3) {
+            writeLine(out, RemoteTcpProtocol.failure("DEACTIVATE_ROUTE requires routeName;yyyy-MM-dd"));
+            return;
+        }
+        final LocalDate effectiveFrom = LocalDate.parse(parts[2].trim());
+        final FlightRoute route = useCases.deactivateRoute(parts[1].trim(), effectiveFrom);
+        LOGGER.info("Remote TCP deactivate route={} effective={}", route.routeName(), effectiveFrom);
+        writeLine(out, RemoteTcpProtocol.success(RemoteTcpProtocol.CODE_ROUTE_DEACTIVATED,
+                route.routeName() + ";" + route.status()));
+    }
+
+    private void handleListPilotRoster(final BufferedWriter out, final Set<Role> roles) throws IOException {
+        ensureSessionRole(roles, AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR);
+        final List<Pilot> pilots = useCases.listPilotRoster();
+        final List<String> rows = new ArrayList<>();
+        for (final Pilot pilot : pilots) {
+            rows.add(pilot.name() + ";" + pilot.email().address() + ";" + pilot.position() + ";"
+                    + pilot.pilotStatus() + ";" + pilot.certifiedAircraftModels());
+        }
+        LOGGER.info("Remote TCP list pilot roster count={}", pilots.size());
+        writeLine(out, RemoteTcpProtocol.success(RemoteTcpProtocol.CODE_PILOT_ROSTER,
+                "count=" + pilots.size() + ";" + String.join(";", rows)));
     }
 
     private void handleAddWeather(final BufferedWriter out, final String[] parts, final Set<Role> roles)

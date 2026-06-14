@@ -6,6 +6,14 @@ import eapli.aicontrol.flightplanmanagement.domain.PlanStatus;
 import eapli.aicontrol.flightplanmanagement.domain.PlanTestStatus;
 import eapli.aicontrol.flightroutemanagement.domain.FlightRoute;
 import eapli.aicontrol.flightroutemanagement.domain.RouteStatus;
+import eapli.aicontrol.pilotmanagement.domain.CertifiedAircraftModelNames;
+import eapli.aicontrol.pilotmanagement.domain.Pilot;
+import eapli.aicontrol.pilotmanagement.domain.PilotStatus;
+import eapli.aicontrol.usermanagement.domain.PhoneNumber;
+import eapli.aicontrol.usermanagement.domain.SecurityClearance;
+import eapli.aicontrol.usermanagement.domain.SkillsAssessment;
+import eapli.aicontrol.usermanagement.domain.UserEmail;
+import eapli.aicontrol.usermanagement.domain.UserStatus;
 import eapli.aicontrol.infrastructure.authz.CredentialHandler;
 import eapli.aicontrol.infrastructure.network.RemoteTcpProtocol;
 import pt.isep.sem4pi.coreflightdsl.FlightPlanImportResult;
@@ -24,7 +32,6 @@ import java.io.OutputStreamWriter;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -44,7 +51,6 @@ class RemoteTcpSessionHandlerTest {
     private static final String FLIGHT_ID = Us085DemoBootstrapper.DEMO_DESIGNATOR;
 
     @Test
-    @Disabled("TODO US078")
     void deactivateRouteAfterAtccLogin() throws Exception {
         final RemoteTcpGateway gateway = mock(RemoteTcpGateway.class);
         when(gateway.deactivateRoute(eq("AI101"), eq(LocalDate.of(2026, 12, 1))))
@@ -64,6 +70,42 @@ class RemoteTcpSessionHandlerTest {
 
                 send(out, RemoteTcpProtocol.CMD_DEACTIVATE_ROUTE + ";AI101;2026-12-01");
                 assertTrue(readLine(in).startsWith(RemoteTcpProtocol.SUCCESS));
+
+                send(out, RemoteTcpProtocol.CMD_BYE);
+                readLine(in);
+            }
+        }
+    }
+
+    @Test
+    void listPilotRosterAfterAtccLogin() throws Exception {
+        final RemoteTcpGateway gateway = mock(RemoteTcpGateway.class);
+        when(gateway.listPilotRoster()).thenReturn(List.of(
+                new Pilot(
+                        new UserEmail("pilot.demo@aisafe.com"),
+                        "Demo Pilot",
+                        new PhoneNumber("+351977777777"),
+                        new SecurityClearance(LocalDate.of(2027, 1, 1)),
+                        new SkillsAssessment(LocalDate.of(2026, 6, 1)),
+                        UserStatus.ACTIVE,
+                        "AISafe",
+                        "Captain",
+                        new CertifiedAircraftModelNames(List.of("A320", "A321")),
+                        PilotStatus.ACTIVE)));
+
+        try (ServerSocket serverSocket = new ServerSocket(0)) {
+            runHandler(serverSocket, gateway, atccCredentials());
+
+            try (Socket socket = new Socket("localhost", serverSocket.getLocalPort());
+                 BufferedWriter out = writer(socket);
+                 BufferedReader in = reader(socket)) {
+
+                readLine(in);
+                send(out, RemoteTcpProtocol.CMD_LOGIN + ";atcc.aisafe@aisafe.com;Password1");
+                assertTrue(readLine(in).startsWith(RemoteTcpProtocol.SUCCESS));
+
+                send(out, RemoteTcpProtocol.CMD_LIST_PILOT_ROSTER);
+                assertTrue(readLine(in).contains(RemoteTcpProtocol.CODE_PILOT_ROSTER));
 
                 send(out, RemoteTcpProtocol.CMD_BYE);
                 readLine(in);

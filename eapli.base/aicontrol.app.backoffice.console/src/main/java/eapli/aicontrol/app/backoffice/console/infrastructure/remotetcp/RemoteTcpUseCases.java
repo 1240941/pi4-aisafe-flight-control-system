@@ -3,8 +3,13 @@ package eapli.aicontrol.app.backoffice.console.infrastructure.remotetcp;
 import eapli.aicontrol.flightplanmanagement.application.AddWeatherDataToFlightPlanController;
 import eapli.aicontrol.flightplanmanagement.application.ImportFlightPlanController;
 import eapli.aicontrol.flightplanmanagement.domain.FlightPlan;
+import eapli.aicontrol.flightroutemanagement.application.DeactivateFlightRouteController;
 import eapli.aicontrol.flightroutemanagement.domain.FlightRoute;
+import eapli.aicontrol.pilotmanagement.application.ListPilotRosterController;
+import eapli.aicontrol.pilotmanagement.application.PilotRepositoryProvider;
 import eapli.aicontrol.pilotmanagement.domain.Pilot;
+import eapli.aicontrol.usermanagement.repositories.DomainUserRepositoryProvider;
+import eapli.framework.infrastructure.authz.application.AuthzRegistry;
 import eapli.aicontrol.weatherdatamanagement.application.BulkImportWeatherDataController;
 import eapli.aicontrol.weatherdatamanagement.application.BulkWeatherImportResult;
 import eapli.aicontrol.weatherdatamanagement.application.ConsultWeatherDataController;
@@ -19,7 +24,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * Server-side adapter for unified remote TCP (US044 weather, US086 pilot, US078 ATCC TODO).
+ * Server-side adapter for unified remote TCP (US044 weather, US078 ATCC, US086 pilot).
  */
 public class RemoteTcpUseCases implements RemoteTcpGateway {
 
@@ -28,6 +33,11 @@ public class RemoteTcpUseCases implements RemoteTcpGateway {
     private final BulkImportWeatherDataController bulkImportWeather = new BulkImportWeatherDataController();
     private final AddWeatherDataToFlightPlanController addWeatherToFlightPlan = new AddWeatherDataToFlightPlanController();
     private final ImportFlightPlanController importFlightPlanController = new ImportFlightPlanController();
+    private final DeactivateFlightRouteController deactivateRouteController = new DeactivateFlightRouteController();
+    private final ListPilotRosterController listPilotRosterController = new ListPilotRosterController(
+            AuthzRegistry.authorizationService(),
+            PilotRepositoryProvider.get(),
+            DomainUserRepositoryProvider.get());
 
     @Override
     public WeatherData registerWeather(final String areaCode, final LocalDateTime observationAt,
@@ -47,7 +57,7 @@ public class RemoteTcpUseCases implements RemoteTcpGateway {
 
     @Override
     public FlightRoute deactivateRoute(final String routeName, final LocalDate effectiveFrom) {
-        throw new UnsupportedOperationException("TODO US078");
+        return deactivateRouteController.deactivateRoute(routeName, effectiveFrom);
     }
 
     @Override
@@ -57,7 +67,7 @@ public class RemoteTcpUseCases implements RemoteTcpGateway {
 
     @Override
     public List<Pilot> listPilotRoster() {
-        throw new UnsupportedOperationException("TODO US078");
+        return listPilotRosterController.listRoster();
     }
 
     @Override
