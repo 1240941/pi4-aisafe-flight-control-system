@@ -15,6 +15,6 @@ class RemoteAccessUdpNotifierTest {
     @Test
     void notifySessionEventSanitizesNullEmail() {
         assertDoesNotThrow(() -> RemoteAccessUdpNotifier.notifySessionEvent(
-                null, "127.0.0.1", 9000, "US44", "LOGOUT"));
+                null, "127.0.0.1", 9000, "US78", "LOGIN_FAILED"));
     }
 }

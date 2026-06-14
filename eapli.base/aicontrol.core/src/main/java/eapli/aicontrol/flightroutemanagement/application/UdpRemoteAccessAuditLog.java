@@ -11,8 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 
 /**
- * TODO US090 — forwards remote-access audit events to the logging server via UDP datagram.
- * Disabled by default ({@code remote.udp.logging.enabled=false}).
+ * US090 — forwards remote operation audit events to the logging server via UDP datagram.
  */
 public final class UdpRemoteAccessAuditLog implements RemoteAccessAuditLog {
 
@@ -27,12 +26,9 @@ public final class UdpRemoteAccessAuditLog implements RemoteAccessAuditLog {
         final String clientIp = ctx == null ? "unknown" : ctx.clientAddress();
         final int clientPort = ctx == null ? 0 : ctx.clientPort();
         final String usCode = ctx == null ? "REMOTE" : ctx.service();
-        final String payload = Instant.now()
-                + ";" + sanitize(userEmail)
-                + ";" + sanitize(clientIp)
-                + ";" + clientPort
-                + ";" + sanitize(usCode)
-                + ";" + sanitize(operation);
+        final String event = details == null || details.isBlank() ? operation : operation + ";" + details;
+        final String payload = RemoteAccessUdpWireFormat.format(
+                Instant.now(), userEmail, clientIp, clientPort, usCode, event);
 
         try (DatagramSocket socket = new DatagramSocket()) {
             final byte[] data = payload.getBytes(StandardCharsets.UTF_8);
@@ -42,12 +38,5 @@ public final class UdpRemoteAccessAuditLog implements RemoteAccessAuditLog {
         } catch (final Exception ex) {
             LOGGER.debug("UDP remote access log failed: {}", ex.getMessage());
         }
-    }
-
-    private static String sanitize(final String value) {
-        if (value == null) {
-            return "";
-        }
-        return value.replace(';', ',').replace('\n', ' ').trim();
     }
 }

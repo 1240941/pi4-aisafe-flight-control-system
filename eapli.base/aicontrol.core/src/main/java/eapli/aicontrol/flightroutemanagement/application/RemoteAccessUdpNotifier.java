@@ -11,7 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 
 /**
- * TODO US090 — session events (login/logout) to the logging server (tutorial wire format).
+ * US090 — forwards remote TCP session events (login/logout/disconnect) to the logging server via UDP.
  */
 public final class RemoteAccessUdpNotifier {
 
@@ -25,12 +25,8 @@ public final class RemoteAccessUdpNotifier {
         if (!Application.settings().isRemoteAccessUdpLoggingEnabled()) {
             return;
         }
-        final String payload = Instant.now()
-                + ";" + sanitize(userEmail)
-                + ";" + sanitize(clientIp)
-                + ";" + clientPort
-                + ";" + sanitize(usCode)
-                + ";" + sanitize(event);
+        final String payload = RemoteAccessUdpWireFormat.format(
+                Instant.now(), userEmail, clientIp, clientPort, usCode, event);
 
         try (DatagramSocket socket = new DatagramSocket()) {
             final byte[] data = payload.getBytes(StandardCharsets.UTF_8);
@@ -40,12 +36,5 @@ public final class RemoteAccessUdpNotifier {
         } catch (final Exception ex) {
             LOGGER.debug("UDP session notify failed: {}", ex.getMessage());
         }
-    }
-
-    private static String sanitize(final String value) {
-        if (value == null) {
-            return "";
-        }
-        return value.replace(';', ',').replace('\n', ' ').trim();
     }
 }

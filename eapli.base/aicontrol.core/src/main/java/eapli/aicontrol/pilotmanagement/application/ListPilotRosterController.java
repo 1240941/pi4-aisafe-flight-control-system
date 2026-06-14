@@ -1,5 +1,7 @@
 package eapli.aicontrol.pilotmanagement.application;
 
+import eapli.aicontrol.flightroutemanagement.application.LoggingRemoteAccessAuditLog;
+import eapli.aicontrol.flightroutemanagement.application.RemoteAccessAuditLog;
 import eapli.aicontrol.pilotmanagement.domain.Pilot;
 import eapli.aicontrol.pilotmanagement.repositories.PilotRepository;
 import eapli.aicontrol.usermanagement.repositories.DomainUserRepository;
@@ -11,19 +13,32 @@ import java.util.Objects;
 
 public class ListPilotRosterController {
 
+    private static final String OPERATION = "listPilotRoster";
+
     private final AuthorizationService authz;
     private final ListPilotRosterService service;
+    private final RemoteAccessAuditLog auditLog;
 
     public ListPilotRosterController(
             final AuthorizationService authz,
             final PilotRepository pilotRepository,
             final DomainUserRepository domainUserRepository
     ) {
+        this(authz, pilotRepository, domainUserRepository, new LoggingRemoteAccessAuditLog());
+    }
+
+    ListPilotRosterController(
+            final AuthorizationService authz,
+            final PilotRepository pilotRepository,
+            final DomainUserRepository domainUserRepository,
+            final RemoteAccessAuditLog auditLog
+    ) {
         this.authz = authz;
         this.service = new ListPilotRosterService(
                 pilotRepository,
                 domainUserRepository
         );
+        this.auditLog = Objects.requireNonNull(auditLog, "auditLog must not be null");
     }
 
     public List<Pilot> listRoster() {
@@ -40,6 +55,7 @@ public class ListPilotRosterController {
 
         Objects.requireNonNull(email, "Authenticated email required");
 
+        auditLog.logRemoteRequest(email, OPERATION, "company roster");
         return service.listRoster(email);
     }
 }
