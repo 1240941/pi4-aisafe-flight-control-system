@@ -34,13 +34,13 @@
 
 | File                                            | Role                              |
 |-------------------------------------------------|-----------------------------------|
-| `RemoteAccessMain.java`                         | Headless entry (TCP 9000 + 10100) |
+| `RemoteAccessMain.java`                         | Headless entry (TCP 9000)         |
 | `remotetcp/RemoteAccessTcpServer.java`          | Accept loop                       |
 | `remotetcp/RemoteTcpSessionHandler.java`        | Auth + ATCC command dispatch      |
 | `remotetcp/RemoteTcpUseCases.java`              | Fleet / route / pilot controllers |
 | `infrastructure/network/RemoteTcpProtocol.java` | Wire format                       |
 
-Port **10100** (`WeatherTcpServer`) uses a different protocol for SCOMP/US110 - not this client.
+All remote clients (weather, ATCC, pilot, SCOMP/US110) share port **9000** and `RemoteTcpProtocol`.
 
 ## 4. Test process
 
@@ -76,7 +76,7 @@ cd RCOMP
 ### Happy path
 
 1. Menu **1** Login → `SUCCESS: SESSION;atcc.aisafe@aisafe.com`
-2. Menu **5** List fleet → `SUCCESS: FLEET_LIST;count=…;…`
+2. Menu **5** List fleet → choose filter (entire / model / maker / capacity / age) → `SUCCESS: FLEET_LIST;count=…;…`
 3. Menu **2** List pilot roster → `SUCCESS: PILOT_ROSTER;count=…;…`
 4. Menu **8** Create route → e.g. `AI202`, `OPO`/`LPPR`, `LIS`/`LPPT` → `SUCCESS: ROUTE_CREATED;…`
 5. Menu **9** Deactivate route → route `AI101`, date `2026-09-01` → `SUCCESS: ROUTE_DEACTIVATED;…`
@@ -93,18 +93,22 @@ Wrong password → `AUTH_FAILED`. Commands without login → authentication erro
 
 Greeting: `SUCCESS: READY;AIControl Remote TCP v1`
 
-| Command              | Example                                                                 |
-|----------------------|-------------------------------------------------------------------------|
-| Login                | `LOGIN;atcc.aisafe@aisafe.com;Password1`                                |
-| List pilot roster    | `LIST_PILOT_ROSTER`                                                     |
-| Add pilot            | `ADD_PILOT;email;name;phone;2027-01-01;2026-06-01;Captain;737-800,A320` |
-| Deactivate pilot     | `DEACTIVATE_PILOT;pilot.demo@aisafe.com`                                |
-| List fleet           | `LIST_FLEET`                                                            |
-| Add aircraft         | `ADD_AIRCRAFT;CS-NEW1;737-800;Boeing;2020-01-01;ACTIVE;PT;CFM56-7B;CFM International;150;20;10` |
-| Decommission aircraft| `DECOMMISSION_AIRCRAFT;CS-NEW1`                                         |
-| Create route         | `CREATE_ROUTE;AI202;OPO;LPPR;LIS;LPPT`                                  |
-| Deactivate route     | `DEACTIVATE_ROUTE;AI101;2026-09-01`                                     |
-| Logout               | `LOGOUT`                                                                |
+| Command                | Example                                                                                         |
+|------------------------|-------------------------------------------------------------------------------------------------|
+| Login                  | `LOGIN;atcc.aisafe@aisafe.com;Password1`                                                        |
+| List pilot roster      | `LIST_PILOT_ROSTER`                                                                             |
+| Add pilot              | `ADD_PILOT;email;name;phone;2027-01-01;2026-06-01;Captain;737-800,A320`                         |
+| Deactivate pilot       | `DEACTIVATE_PILOT;pilot.demo@aisafe.com`                                                        |
+| List fleet             | `LIST_FLEET`                                                                                    |
+| List fleet by model    | `LIST_FLEET;model;737-800`                                                                      |
+| List fleet by maker    | `LIST_FLEET;maker;Boeing`                                                                       |
+| List fleet by capacity | `LIST_FLEET;capacity;189`                                                                       |
+| List fleet by age      | `LIST_FLEET;age;10`                                                                             |
+| Add aircraft           | `ADD_AIRCRAFT;CS-NEW1;737-800;Boeing;2020-01-01;ACTIVE;PT;CFM56-7B;CFM International;150;20;10` |
+| Decommission aircraft  | `DECOMMISSION_AIRCRAFT;CS-NEW1`                                                                 |
+| Create route           | `CREATE_ROUTE;AI202;OPO;LPPR;LIS;LPPT`                                                          |
+| Deactivate route       | `DEACTIVATE_ROUTE;AI101;2026-09-01`                                                             |
+| Logout                 | `LOGOUT`                                                                                        |
 
 Responses: `SUCCESS: CODE;details`, `AUTH_FAILED`, or `FAILURE: …`.
 

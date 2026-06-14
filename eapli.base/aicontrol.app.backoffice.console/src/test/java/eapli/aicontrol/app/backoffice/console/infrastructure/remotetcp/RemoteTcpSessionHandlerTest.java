@@ -42,9 +42,11 @@ import org.junit.jupiter.api.Test;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import eapli.aicontrol.weatherdatamanagement.application.BulkWeatherImportResult;
 import eapli.aicontrol.weatherdatamanagement.domain.WeatherData;
 import java.util.List;
 import java.util.Optional;
+import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -77,6 +79,34 @@ class RemoteTcpSessionHandlerTest {
                 assertTrue(readLine(in).startsWith(RemoteTcpProtocol.SUCCESS));
 
                 send(out, RemoteTcpProtocol.CMD_LIST_FLEET);
+                assertTrue(readLine(in).contains(RemoteTcpProtocol.CODE_FLEET_LIST));
+
+                send(out, RemoteTcpProtocol.CMD_BYE);
+                readLine(in);
+            }
+        }
+    }
+
+    @Test
+    void listFleetByModelAfterAtccLogin() throws Exception {
+        final RemoteTcpGateway gateway = mock(RemoteTcpGateway.class);
+        when(gateway.listFleetByModel(eq("737-800"))).thenReturn(List.of(
+                new FleetAircraft("CS-AIS01", "AISafe", "737-800", "Boeing", 189,
+                        LocalDate.of(2015, 3, 10), OperationalStatus.ACTIVE, "PT",
+                        "CFM56-7B", "CFM International", 150, 20, 10)));
+
+        try (ServerSocket serverSocket = new ServerSocket(0)) {
+            runHandler(serverSocket, gateway, atccCredentials());
+
+            try (Socket socket = new Socket("localhost", serverSocket.getLocalPort());
+                 BufferedWriter out = writer(socket);
+                 BufferedReader in = reader(socket)) {
+
+                readLine(in);
+                send(out, RemoteTcpProtocol.CMD_LOGIN + ";atcc.aisafe@aisafe.com;Password1");
+                assertTrue(readLine(in).startsWith(RemoteTcpProtocol.SUCCESS));
+
+                send(out, RemoteTcpProtocol.CMD_LIST_FLEET + ";model;737-800");
                 assertTrue(readLine(in).contains(RemoteTcpProtocol.CODE_FLEET_LIST));
 
                 send(out, RemoteTcpProtocol.CMD_BYE);
@@ -376,6 +406,110 @@ class RemoteTcpSessionHandlerTest {
     }
 
     @Test
+    void registerWeatherAfterWeatherLogin() throws Exception {
+        final RemoteTcpGateway gateway = mock(RemoteTcpGateway.class);
+        when(gateway.registerWeather(eq("PT_NORTH"), any(), eq(270.0), eq(8.5)))
+                .thenReturn(new WeatherData(
+                        LocalDateTime.of(2026, 5, 17, 14, 0), 270.0, 8.5, "PT_NORTH", "weather@aisafe.local"));
+
+        try (ServerSocket serverSocket = new ServerSocket(0)) {
+            runHandler(serverSocket, gateway, weatherCredentials());
+
+            try (Socket socket = new Socket("localhost", serverSocket.getLocalPort());
+                 BufferedWriter out = writer(socket);
+                 BufferedReader in = reader(socket)) {
+
+                readLine(in);
+                send(out, RemoteTcpProtocol.CMD_LOGIN + ";weather@aisafe.local;Password1");
+                assertTrue(readLine(in).startsWith(RemoteTcpProtocol.SUCCESS));
+
+                send(out, RemoteTcpProtocol.CMD_REGISTER + ";PT_NORTH;2026-05-17T14:00;270;8.5");
+                assertTrue(readLine(in).contains(RemoteTcpProtocol.CODE_WEATHER_REGISTERED));
+
+                send(out, RemoteTcpProtocol.CMD_BYE);
+                readLine(in);
+            }
+        }
+    }
+
+    @Test
+    void consultWeatherAfterWeatherLogin() throws Exception {
+        final RemoteTcpGateway gateway = mock(RemoteTcpGateway.class);
+        when(gateway.consultWeather(eq("PT_NORTH"), eq(LocalDate.of(2026, 6, 15))))
+                .thenReturn(List.of(new WeatherData(
+                        LocalDateTime.of(2026, 6, 15, 9, 0), 270.0, 8.5, "PT_NORTH", "weather@aisafe.local")));
+
+        try (ServerSocket serverSocket = new ServerSocket(0)) {
+            runHandler(serverSocket, gateway, weatherCredentials());
+
+            try (Socket socket = new Socket("localhost", serverSocket.getLocalPort());
+                 BufferedWriter out = writer(socket);
+                 BufferedReader in = reader(socket)) {
+
+                readLine(in);
+                send(out, RemoteTcpProtocol.CMD_LOGIN + ";weather@aisafe.local;Password1");
+                assertTrue(readLine(in).startsWith(RemoteTcpProtocol.SUCCESS));
+
+                send(out, RemoteTcpProtocol.CMD_CONSULT + ";PT_NORTH;2026-06-15");
+                assertTrue(readLine(in).contains(RemoteTcpProtocol.CODE_WEATHER_CONSULT));
+
+                send(out, RemoteTcpProtocol.CMD_BYE);
+                readLine(in);
+            }
+        }
+    }
+
+    @Test
+    void bulkImportAfterWeatherLogin() throws Exception {
+        final RemoteTcpGateway gateway = mock(RemoteTcpGateway.class);
+        when(gateway.bulkImportWeather(eq("happy-weather"), any(Path.class)))
+                .thenReturn(BulkWeatherImportResult.success(3));
+
+        try (ServerSocket serverSocket = new ServerSocket(0)) {
+            runHandler(serverSocket, gateway, weatherCredentials());
+
+            try (Socket socket = new Socket("localhost", serverSocket.getLocalPort());
+                 BufferedWriter out = writer(socket);
+                 BufferedReader in = reader(socket)) {
+
+                readLine(in);
+                send(out, RemoteTcpProtocol.CMD_LOGIN + ";weather@aisafe.local;Password1");
+                assertTrue(readLine(in).startsWith(RemoteTcpProtocol.SUCCESS));
+
+                send(out, RemoteTcpProtocol.CMD_BULK_BEGIN + ";happy-weather");
+                send(out, "area_code,observation_at,wind_direction_deg,wind_speed_mps");
+                send(out, "PT_NORTH,2026-06-15T09:00,270,8.5");
+                send(out, RemoteTcpProtocol.CMD_BULK_END);
+                assertTrue(readLine(in).contains("BULK_IMPORTED"));
+
+                send(out, RemoteTcpProtocol.CMD_BYE);
+                readLine(in);
+            }
+        }
+    }
+
+    @Test
+    void rejectsWeatherCommandWithoutLogin() throws Exception {
+        final RemoteTcpGateway gateway = mock(RemoteTcpGateway.class);
+
+        try (ServerSocket serverSocket = new ServerSocket(0)) {
+            runHandler(serverSocket, gateway, weatherCredentials());
+
+            try (Socket socket = new Socket("localhost", serverSocket.getLocalPort());
+                 BufferedWriter out = writer(socket);
+                 BufferedReader in = reader(socket)) {
+
+                readLine(in);
+                send(out, RemoteTcpProtocol.CMD_CONSULT + ";PT_NORTH;2026-06-15");
+                assertTrue(readLine(in).contains("Authentication required"));
+
+                send(out, RemoteTcpProtocol.CMD_BYE);
+                readLine(in);
+            }
+        }
+    }
+
+    @Test
     void consultWeatherAfterPilotLogin() throws Exception {
         final RemoteTcpGateway gateway = mock(RemoteTcpGateway.class);
         when(gateway.consultWeather(eq("PT_NORTH"), eq(LocalDate.of(2026, 6, 15))))
@@ -442,6 +576,11 @@ class RemoteTcpSessionHandlerTest {
                 readLine(in);
             }
         }
+    }
+
+    private static CredentialHandler weatherCredentials() {
+        return roleCredentials("weather@aisafe.local",
+                eapli.aicontrol.usermanagement.domain.AiControlRoles.WEATHER_PERSON);
     }
 
     private static CredentialHandler atccCredentials() {

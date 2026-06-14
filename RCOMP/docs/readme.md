@@ -43,7 +43,7 @@ java -cp "target/aicontrol.app.backoffice.console-1.4.0-SNAPSHOT.jar:target/depe
   eapli.aicontrol.app.backoffice.console.RemoteAccessMain
 ```
 
-Expect log lines for TCP **9000** (unified remote) and **10100** (dedicated weather). Leave this terminal running.
+Expect log lines for TCP **9000** (unified remote). Leave this terminal running.
 
 `RemoteAccessMain` is headless - do **not** use the interactive backoffice login app for RCOMP.
 
@@ -64,8 +64,9 @@ On a DEI VM from your laptop, replace `127.0.0.1` with the VM hostname or tunnel
 | 2 | Read server line | `SUCCESS: SESSION;weather@aisafe.local` |
 | 3 | Option **2** Register | Area e.g. `PT_NORTH`, time `2026-06-15T09:00`, direction `270`, speed `8.5` |
 | 4 | Read response | `SUCCESS: WEATHER_REGISTERED;…` |
-| 5 | Option **5** Logout | `SUCCESS: LOGOUT` |
-| 6 | Option **0** Exit | Client closes |
+| 5 | Option **3** Consult | Area `PT_NORTH`, day `2026-06-15` |
+| 6 | Option **5** Logout | `SUCCESS: LOGOUT` |
+| 7 | Option **0** Exit | Client closes |
 
 Alternate account (general bootstrap): `weather@aicontrol.local` / `Password1`.
 
@@ -75,10 +76,10 @@ Wrong password → `AUTH_FAILED`. Register without login → authentication erro
 
 ```bash
 cd eapli.base
-mvn -B -pl aicontrol.app.backoffice.console -am test -Dtest=WeatherTcpSessionHandlerTest
+mvn -B -pl aicontrol.app.backoffice.console -am test -Dtest=RemoteTcpSessionHandlerTest
 ```
 
-`RemoteTcpSessionHandlerTest` covers ATCC and pilot TCP flows - see [us_086/readme.md](us_086/readme.md).
+`RemoteTcpSessionHandlerTest` covers weather person, ATCC, and pilot TCP flows.
 
 ### 7. Troubleshooting
 

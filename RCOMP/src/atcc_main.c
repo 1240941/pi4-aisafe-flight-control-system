@@ -103,10 +103,42 @@ static void do_deactivate_pilot(RemoteTcpSession *session) {
 }
 
 static void do_list_fleet(RemoteTcpSession *session) {
+    char option[INPUT_BUF];
+    char value[INPUT_BUF];
+    char command[LINE_BUF];
+
     if (!require_login()) {
         return;
     }
-    print_response(session, "LIST_FLEET");
+
+    printf("  1 Entire fleet\n");
+    printf("  2 By model\n");
+    printf("  3 By maker\n");
+    printf("  4 By capacity\n");
+    printf("  5 By age (years)\n");
+    ui_read_line("Fleet list option: ", option, sizeof(option));
+
+    if (strcmp(option, "1") == 0) {
+        print_response(session, "LIST_FLEET");
+    } else if (strcmp(option, "2") == 0) {
+        ui_read_line("Model name: ", value, sizeof(value));
+        snprintf(command, sizeof(command), "LIST_FLEET;model;%s", value);
+        print_response(session, command);
+    } else if (strcmp(option, "3") == 0) {
+        ui_read_line("Manufacturer name: ", value, sizeof(value));
+        snprintf(command, sizeof(command), "LIST_FLEET;maker;%s", value);
+        print_response(session, command);
+    } else if (strcmp(option, "4") == 0) {
+        ui_read_line("Passenger capacity (exact): ", value, sizeof(value));
+        snprintf(command, sizeof(command), "LIST_FLEET;capacity;%s", value);
+        print_response(session, command);
+    } else if (strcmp(option, "5") == 0) {
+        ui_read_line("Aircraft age (whole years): ", value, sizeof(value));
+        snprintf(command, sizeof(command), "LIST_FLEET;age;%s", value);
+        print_response(session, command);
+    } else {
+        printf("Invalid option.\n");
+    }
 }
 
 static void do_add_aircraft(RemoteTcpSession *session) {

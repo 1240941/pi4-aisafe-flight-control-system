@@ -34,13 +34,13 @@
 
 | File                                            | Role                              |
 |-------------------------------------------------|-----------------------------------|
-| `RemoteAccessMain.java`                         | Headless entry (TCP 9000 + 10100) |
+| `RemoteAccessMain.java`                         | Headless entry (TCP 9000)         |
 | `remotetcp/RemoteAccessTcpServer.java`          | Accept loop                       |
 | `remotetcp/RemoteTcpSessionHandler.java`        | Auth + pilot command dispatch     |
 | `remotetcp/RemoteTcpUseCases.java`              | Flight-plan / weather controllers |
 | `infrastructure/network/RemoteTcpProtocol.java` | Wire format                       |
 
-Port **10100** (`WeatherTcpServer`) uses a different protocol for SCOMP/US110 - not this client.
+All remote clients (weather, ATCC, pilot, SCOMP/US110) share port **9000** and `RemoteTcpProtocol`.
 
 ## 4. Test process
 

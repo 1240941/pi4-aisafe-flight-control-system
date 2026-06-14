@@ -180,7 +180,7 @@ public class RemoteTcpSessionHandler implements Runnable {
                 case RemoteTcpProtocol.CMD_DECOMMISSION_AIRCRAFT -> withContext(RemoteTcpProtocol.US_ATCC, clientAddress,
                         clientPort, () -> handleDecommissionAircraft(out, parts, roles));
                 case RemoteTcpProtocol.CMD_LIST_FLEET -> withContext(RemoteTcpProtocol.US_ATCC, clientAddress,
-                        clientPort, () -> handleListFleet(out, roles));
+                        clientPort, () -> handleListFleet(out, parts, roles));
                 case RemoteTcpProtocol.CMD_CREATE_ROUTE -> withContext(RemoteTcpProtocol.US_ATCC, clientAddress,
                         clientPort, () -> handleCreateRoute(out, parts, roles));
                 case RemoteTcpProtocol.CMD_ADD_PILOT -> withContext(RemoteTcpProtocol.US_ATCC, clientAddress,
@@ -365,9 +365,43 @@ public class RemoteTcpSessionHandler implements Runnable {
         writeLine(out, RemoteTcpProtocol.success(RemoteTcpProtocol.CODE_AIRCRAFT_DECOMMISSIONED, registration));
     }
 
-    private void handleListFleet(final BufferedWriter out, final Set<Role> roles) throws IOException {
+    private void handleListFleet(final BufferedWriter out, final String[] parts, final Set<Role> roles)
+            throws IOException {
         ensureSessionRole(roles, AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR);
-        final List<FleetAircraft> fleet = useCases.listFleet();
+        final List<FleetAircraft> fleet;
+        if (parts.length < 2) {
+            fleet = useCases.listFleet();
+        } else {
+            final String filter = parts[1].trim().toLowerCase();
+            fleet = switch (filter) {
+                case "model" -> {
+                    if (parts.length < 3 || parts[2].trim().isEmpty()) {
+                        throw new IllegalArgumentException("LIST_FLEET;model requires modelName");
+                    }
+                    yield useCases.listFleetByModel(parts[2].trim());
+                }
+                case "maker" -> {
+                    if (parts.length < 3 || parts[2].trim().isEmpty()) {
+                        throw new IllegalArgumentException("LIST_FLEET;maker requires manufacturerName");
+                    }
+                    yield useCases.listFleetByMaker(parts[2].trim());
+                }
+                case "capacity" -> {
+                    if (parts.length < 3 || parts[2].trim().isEmpty()) {
+                        throw new IllegalArgumentException("LIST_FLEET;capacity requires passengerCount");
+                    }
+                    yield useCases.listFleetByCapacity(Integer.parseInt(parts[2].trim()));
+                }
+                case "age" -> {
+                    if (parts.length < 3 || parts[2].trim().isEmpty()) {
+                        throw new IllegalArgumentException("LIST_FLEET;age requires ageYears");
+                    }
+                    yield useCases.listFleetByAgeYears(Integer.parseInt(parts[2].trim()));
+                }
+                default -> throw new IllegalArgumentException(
+                        "LIST_FLEET filter must be model, maker, capacity, or age");
+            };
+        }
         final List<String> rows = new ArrayList<>();
         for (final FleetAircraft aircraft : fleet) {
             rows.add(aircraft.registration() + ";" + aircraft.modelName() + ";" + aircraft.manufacturerName() + ";"

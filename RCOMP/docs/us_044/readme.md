@@ -6,7 +6,7 @@
 
 US044 exposes weather operations to a **TCP network client** (C). The Java server enforces authentication (US030) and delegates to US041, US042, and US043.
 
-**Status:** **Done** - `weather_client` + `RemoteAccessMain` on port **9000**.
+**Status:** **Done** - `weather_client` + `RemoteAccessMain` on port **9000** (register, consult, bulk import).
 
 ## 2. Requirements (summary)
 
@@ -33,13 +33,13 @@ US044 exposes weather operations to a **TCP network client** (C). The Java serve
 
 | File                                            | Role                              |
 |-------------------------------------------------|-----------------------------------|
-| `RemoteAccessMain.java`                         | Headless entry (TCP 9000 + 10100) |
+| `RemoteAccessMain.java`                         | Headless entry (TCP 9000)         |
 | `remotetcp/RemoteAccessTcpServer.java`          | Accept loop                       |
 | `remotetcp/RemoteTcpSessionHandler.java`        | Auth + command dispatch           |
 | `remotetcp/RemoteTcpUseCases.java`              | US041/042/043 controllers         |
 | `infrastructure/network/RemoteTcpProtocol.java` | Wire format                       |
 
-Port **10100** (`WeatherTcpServer`) uses a different `|` protocol for SCOMP/US110 - not this client.
+SCOMP/US110 uses the same port **9000** and `RemoteTcpProtocol` (`;` separators, `SUCCESS:` responses).
 
 ## 4. Test process
 
@@ -77,20 +77,22 @@ Alternate: `weather@aicontrol.local` / `Password1`.
 
 1. Menu **1** Login → `SUCCESS: SESSION;weather@aisafe.local`
 2. Menu **2** Register → area `PT_NORTH`, time `2026-06-15T09:00`, wind `270` / `8.5` → `SUCCESS: WEATHER_REGISTERED;…`
-3. Menu **5** Logout → `SUCCESS: LOGOUT`
-4. Menu **0** Exit
+3. Menu **3** Consult → area `PT_NORTH`, day `2026-06-15` → `SUCCESS: WEATHER_CONSULT;…`
+4. Menu **4** Bulk import → source id `happy-weather`, CSV path to `docs/US/us_042/fixtures/happy-weather.csv` → `SUCCESS: BULK_IMPORTED;…`
+5. Menu **5** Logout → `SUCCESS: LOGOUT`
+6. Menu **0** Exit
 
 ### Protocol (port 9000)
 
 Greeting: `SUCCESS: READY;AIControl Remote TCP v1`
 
-| Command    | Example                                      |
-|------------|----------------------------------------------|
-| Login      | `LOGIN;weather@aisafe.local;Weather123`      |
-| Register   | `REGISTER;PT_NORTH;2026-06-15T09:00;270;8.5` |
-| Consult    | `CONSULT;PT_NORTH;2026-06-15T09:00`          |
-| Bulk begin | `BULK_BEGIN` then CSV lines, then `BULK_END` |
-| Logout     | `LOGOUT`                                     |
+| Command    | Example                                                    |
+|------------|------------------------------------------------------------|
+| Login      | `LOGIN;weather@aisafe.local;Weather123`                    |
+| Register   | `REGISTER;PT_NORTH;2026-06-15T09:00;270;8.5`               |
+| Consult    | `CONSULT;PT_NORTH;2026-06-15` (date only, `yyyy-MM-dd`)    |
+| Bulk begin | `BULK_BEGIN;happy-weather` then CSV lines, then `BULK_END` |
+| Logout     | `LOGOUT`                                                   |
 
 Responses: `SUCCESS: CODE;details`, `AUTH_FAILED`, or `FAILURE: …`.
 
@@ -98,7 +100,7 @@ Responses: `SUCCESS: CODE;details`, `AUTH_FAILED`, or `FAILURE: …`.
 
 ```bash
 cd eapli.base
-mvn -B -pl aicontrol.app.backoffice.console -am test -Dtest=WeatherTcpSessionHandlerTest
+mvn -B -pl aicontrol.app.backoffice.console -am test -Dtest=RemoteTcpSessionHandlerTest
 ```
 
 ## 5. Related

@@ -127,6 +127,26 @@ public class RemoteTcpUseCases implements RemoteTcpGateway {
     }
 
     @Override
+    public List<FleetAircraft> listFleetByModel(final String modelName) {
+        return listFleetController.listFleetByModel(modelName);
+    }
+
+    @Override
+    public List<FleetAircraft> listFleetByMaker(final String manufacturerName) {
+        return listFleetController.listFleetByMaker(manufacturerName);
+    }
+
+    @Override
+    public List<FleetAircraft> listFleetByCapacity(final int capacity) {
+        return listFleetController.listFleetByCapacity(capacity);
+    }
+
+    @Override
+    public List<FleetAircraft> listFleetByAgeYears(final int ageYears) {
+        return listFleetController.listFleetByAgeYears(ageYears);
+    }
+
+    @Override
     public FlightRoute createRoute(
             final String routeName,
             final String departureIata,

@@ -99,19 +99,16 @@ static int weather_exchange(SimWeatherSession *session, const char *command, cha
 }
 
 static int weather_response_ok(const char *response) {
-    return response != NULL && strncmp(response, "OK", 2) == 0;
+    return response != NULL && strncmp(response, "SUCCESS:", 8) == 0;
 }
 
-static const char *weather_payload(const char *response) {
-    const char *sep;
+static const char *weather_consult_payload(const char *response) {
+    const char *count;
     if (response == NULL) {
         return NULL;
     }
-    sep = strchr(response, '|');
-    if (sep == NULL) {
-        return NULL;
-    }
-    return sep + 1;
+    count = strstr(response, "count=");
+    return count;
 }
 
 static int weather_parse_consult_row(const char *payload, int step_index, SimEnvironmentData *out) {
@@ -201,7 +198,7 @@ int sim_weather_session_open(SimWeatherSession *session, const char *host, const
         sim_weather_session_close(session);
         return -1;
     }
-    if (strncmp(greeting, "OK|", 3) != 0) {
+    if (strncmp(greeting, "SUCCESS:", 8) != 0) {
         fprintf(stderr, "weather: unexpected greeting: %s\n", greeting);
         sim_weather_session_close(session);
         return -1;
@@ -212,7 +209,7 @@ int sim_weather_session_open(SimWeatherSession *session, const char *host, const
         return -1;
     }
 
-    snprintf(command, sizeof(command), "LOGIN|%s|%s", email, password);
+    snprintf(command, sizeof(command), "LOGIN;%s;%s", email, password);
     if (weather_exchange(session, command, response, sizeof(response)) != 0) {
         sim_weather_session_close(session);
         return -1;
@@ -252,7 +249,7 @@ int sim_weather_fetch_wind(SimWeatherSession *session, const char *area_code, co
     }
 
     memset(out, 0, sizeof(*out));
-    snprintf(command, sizeof(command), "CONSULT|%s|%s", area_code, day_yyyy_mm_dd);
+    snprintf(command, sizeof(command), "CONSULT;%s;%s", area_code, day_yyyy_mm_dd);
     if (weather_exchange(session, command, response, sizeof(response)) != 0) {
         return -1;
     }
@@ -261,7 +258,7 @@ int sim_weather_fetch_wind(SimWeatherSession *session, const char *area_code, co
         return -1;
     }
 
-    payload = weather_payload(response);
+    payload = weather_consult_payload(response);
     if (payload == NULL || weather_parse_consult_row(payload, step_index, out) != 0) {
         return -1;
     }

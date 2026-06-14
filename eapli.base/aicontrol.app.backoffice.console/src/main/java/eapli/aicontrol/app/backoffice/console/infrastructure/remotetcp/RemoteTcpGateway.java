@@ -43,6 +43,14 @@ public interface RemoteTcpGateway {
 
     List<FleetAircraft> listFleet();
 
+    List<FleetAircraft> listFleetByModel(String modelName);
+
+    List<FleetAircraft> listFleetByMaker(String manufacturerName);
+
+    List<FleetAircraft> listFleetByCapacity(int capacity);
+
+    List<FleetAircraft> listFleetByAgeYears(int ageYears);
+
     FlightRoute createRoute(
             String routeName,
             String departureIata,
