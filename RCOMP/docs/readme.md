@@ -8,7 +8,7 @@ Remote-access C clients and Java TCP/UDP integration. Implementation code lives 
 | US078 | ATCC TCP client           | **Done**   | [us_078/readme.md](us_078/readme.md)       |
 | US086 | Pilot TCP client          | **Done**   | [us_086/readme.md](us_086/readme.md)       |
 | US090 | Remote access audit (UDP) | **Done**   | [us_090/readme.md](us_090/readme.md)       |
-| US091 | Logging server (HTTP)     | TODO       | [us_091/readme.md](us_091/readme.md)       |
+| US091 | Logging server (HTTP)     | **Done**   | [us_091/readme.md](us_091/readme.md)       |
 
 | Doc type              | Location                                                                                       |
 |-----------------------|------------------------------------------------------------------------------------------------|
@@ -78,7 +78,7 @@ cd eapli.base
 mvn -B -pl aicontrol.app.backoffice.console -am test -Dtest=WeatherTcpSessionHandlerTest
 ```
 
-`RemoteTcpSessionHandlerTest` covers ATCC and pilot TCP flows — see [us_086/readme.md](us_086/readme.md).
+`RemoteTcpSessionHandlerTest` covers ATCC and pilot TCP flows - see [us_086/readme.md](us_086/readme.md).
 
 ### 7. Troubleshooting
 
@@ -89,13 +89,14 @@ mvn -B -pl aicontrol.app.backoffice.console -am test -Dtest=WeatherTcpSessionHan
 | `Permission denied` on `./weather_client` | `chmod +x weather_client`                                                            |
 | Old JAR without `RemoteAccessMain`        | Rebuild on the machine after syncing sources                                         |
 
-US078, US086: see each `us_XXX/readme.md` when available. **US091** (HTTP UI) is still TODO — see [us_091/readme.md](us_091/readme.md).
+US078, US086: see each `us_XXX/readme.md`. **US091** HTTP UI: [us_091/readme.md](us_091/readme.md) (`http://localhost:8080` while `logging_server` runs).
 
-### 8. US090 — logging server (UDP)
+### 8. US090 / US091 - logging server (UDP + HTTP)
 
-Full tutorial: [us_090/readme.md](us_090/readme.md). Summary:
+Full tutorials: [us_090/readme.md](us_090/readme.md), [us_091/readme.md](us_091/readme.md). Summary:
 
 1. Build: `cd RCOMP && make` (includes `logging_server`).
-2. Start logging server on the dedicated node: `./logging_server 5000`.
-3. Ensure `remote.udp.logging.enabled=true` and `remote.udp.logging.host` points to that node (`application.properties`).
-4. Start `RemoteAccessMain` and any remote client (US044/US078/US086); session events appear on the logging server stdout and in `remote_access.log`.
+2. On the **logging node** (DEI VM): `./logging_server 5000` — **must stay running** (UDP **5000** + HTTP **8080**).
+3. Set `remote.udp.logging.enabled=true` and `remote.udp.logging.host` to that node in `application.properties`.
+4. Start `RemoteAccessMain` and remote clients (US044/US078/US086); events go to stdout, `remote_access.log`, and the HTTP UI.
+5. **DEI from laptop:** SSH tunnel then browser, e.g. `ssh -p <port> -L 8080:127.0.0.1:8080 root@vsgate-ssh.dei.isep.ipp.pt` → `http://localhost:8080/events` (full steps in [us_091/readme.md](us_091/readme.md)).

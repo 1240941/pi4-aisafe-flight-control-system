@@ -1,5 +1,5 @@
 # RCOMP Sprint 3 — C TCP/UDP clients (Berkeley sockets).
-# US044 weather_client + US078 atcc_client + US086 pilot_client + US090 logging_server implemented; US091 TODO.
+# US044 weather_client + US078 atcc_client + US086 pilot_client + US090/US091 logging_server.
 
 CC = gcc
 CFLAGS = -Wall -Wextra -std=c11 -O2 -D_POSIX_C_SOURCE=200809L -Iinclude

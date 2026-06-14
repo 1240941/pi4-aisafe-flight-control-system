@@ -26,7 +26,7 @@ Point `remote.udp.logging.host` in `application.properties` to the logging node 
 
 | File                   | Role                                       |
 |------------------------|--------------------------------------------|
-| `src/logging_server.c` | UDP receiver; stdout + `remote_access.log` |
+| `src/logging_server.c` | UDP receiver; stdout + `remote_access.log`; US091 HTTP UI (same binary) |
 | `Makefile`             | `logging_server` build target              |
 
 **Java UDP senders** (`eapli.base/`):
@@ -138,4 +138,4 @@ mvn -B -pl aicontrol.core -am test \
 - [RCOMP index](../readme.md)
 - [US044 - Weather Person TCP client](../us_044/readme.md)
 - [US086 - Pilot TCP client](../us_086/readme.md)
-- [US091 - Logging server HTTP UI](../us_091/readme.md) (not implemented)
+- [US091 - Logging server HTTP UI](../us_091/readme.md)

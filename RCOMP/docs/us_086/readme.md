@@ -22,23 +22,23 @@
 
 **C client** (`RCOMP/`):
 
-| File | Role |
-|------|------|
+| File               | Role                        |
+|--------------------|-----------------------------|
 | `src/pilot_main.c` | `pilot_client` entry + menu |
-| `src/remote_tcp.c` | Socket session |
-| `src/protocol.c` | Response parsing |
-| `src/client_ui.c` | Terminal UI helpers |
-| `include/*.h` | Headers |
+| `src/remote_tcp.c` | Socket session              |
+| `src/protocol.c`   | Response parsing            |
+| `src/client_ui.c`  | Terminal UI helpers         |
+| `include/*.h`      | Headers                     |
 
 **Java server**:
 
-| File | Role |
-|------|------|
-| `RemoteAccessMain.java` | Headless entry (TCP 9000 + 10100) |
-| `remotetcp/RemoteAccessTcpServer.java` | Accept loop |
-| `remotetcp/RemoteTcpSessionHandler.java` | Auth + pilot command dispatch |
-| `remotetcp/RemoteTcpUseCases.java` | Flight-plan / weather controllers |
-| `infrastructure/network/RemoteTcpProtocol.java` | Wire format |
+| File                                            | Role                              |
+|-------------------------------------------------|-----------------------------------|
+| `RemoteAccessMain.java`                         | Headless entry (TCP 9000 + 10100) |
+| `remotetcp/RemoteAccessTcpServer.java`          | Accept loop                       |
+| `remotetcp/RemoteTcpSessionHandler.java`        | Auth + pilot command dispatch     |
+| `remotetcp/RemoteTcpUseCases.java`              | Flight-plan / weather controllers |
+| `infrastructure/network/RemoteTcpProtocol.java` | Wire format                       |
 
 Port **10100** (`WeatherTcpServer`) uses a different protocol for SCOMP/US110 - not this client.
 
@@ -69,8 +69,8 @@ cd RCOMP
 
 ### Test user
 
-| Email | Password | Role |
-|-------|----------|------|
+| Email                      | Password    | Role  |
+|----------------------------|-------------|-------|
 | `pilot.testeus@aisafe.com` | `Password1` | PILOT |
 
 Alternate: `pilot.demo@aisafe.com` / `Password1`.
@@ -93,17 +93,17 @@ Wrong password → `AUTH_FAILED`. Commands without login → `FAILURE: Authentic
 
 Greeting: `SUCCESS: READY;AIControl Remote TCP v1`
 
-| Command | Example |
-|---------|---------|
-| Login | `LOGIN;pilot.testeus@aisafe.com;Password1` |
-| Add weather | `ADD_WEATHER;UX1144;1` |
-| Import begin | `IMPORT_FLIGHT_PLAN` then DSL lines, then `IMPORT_FLIGHT_PLAN_END` |
-| Validate | `VALIDATE;UX1144` |
-| Register | `REGISTER_FLIGHT_PLAN;AI101;TP999;CS-AIS01;2026-07-01T10:00;3000;pilot.testeus@aisafe.com` |
-| List registered | `LIST_REGISTERED` |
-| List imported | `LIST_IMPORTED` |
-| Consult weather | `CONSULT_WEATHER;PT_NORTH;2026-06-15` |
-| Logout | `LOGOUT` |
+| Command         | Example                                                                                    |
+|-----------------|--------------------------------------------------------------------------------------------|
+| Login           | `LOGIN;pilot.testeus@aisafe.com;Password1`                                                 |
+| Add weather     | `ADD_WEATHER;UX1144;1`                                                                     |
+| Import begin    | `IMPORT_FLIGHT_PLAN` then DSL lines, then `IMPORT_FLIGHT_PLAN_END`                         |
+| Validate        | `VALIDATE;UX1144`                                                                          |
+| Register        | `REGISTER_FLIGHT_PLAN;AI101;TP999;CS-AIS01;2026-07-01T10:00;3000;pilot.testeus@aisafe.com` |
+| List registered | `LIST_REGISTERED`                                                                          |
+| List imported   | `LIST_IMPORTED`                                                                            |
+| Consult weather | `CONSULT_WEATHER;PT_NORTH;2026-06-15`                                                      |
+| Logout          | `LOGOUT`                                                                                   |
 
 Responses: `SUCCESS: CODE;details`, `AUTH_FAILED`, or `FAILURE: …`.
 
