@@ -1,7 +1,11 @@
 package eapli.aicontrol.app.backoffice.console.infrastructure.remotetcp;
 
+import eapli.aicontrol.flightplanmanagement.domain.FlightPlan;
+import eapli.aicontrol.flightplanvalidation.domain.FlightPlanValidationReport;
+import eapli.aicontrol.flightplanvalidation.domain.ValidationIssue;
 import eapli.aicontrol.flightroutemanagement.application.RemoteAccessNetworkContext;
 import eapli.aicontrol.flightroutemanagement.application.RemoteAccessNetworkContextHolder;
+import eapli.aicontrol.flightroutemanagement.application.RemoteAccessServiceCodes;
 import eapli.aicontrol.flightroutemanagement.application.RemoteAccessUdpNotifier;
 import eapli.aicontrol.flightroutemanagement.domain.FlightRoute;
 import eapli.aicontrol.pilotmanagement.domain.Pilot;
@@ -95,7 +99,7 @@ public class RemoteTcpSessionHandler implements Runnable {
                         roles = loginRoles(loggedInEmail, loggedInPassword);
                         authenticated = !roles.isEmpty();
                         if (authenticated) {
-                            sessionUsCode = primaryUsCode(roles);
+                            sessionUsCode = RemoteAccessServiceCodes.forRoles(roles);
                             LOGGER.info("Remote TCP login accepted for {}", loggedInEmail);
                             writeLine(out, RemoteTcpProtocol.success(RemoteTcpProtocol.CODE_SESSION, loggedInEmail));
                             RemoteAccessUdpNotifier.notifySessionEvent(
@@ -103,8 +107,8 @@ public class RemoteTcpSessionHandler implements Runnable {
                         } else {
                             writeLine(out, RemoteTcpProtocol.AUTH_FAILED);
                             RemoteAccessUdpNotifier.notifySessionEvent(
-                                    loggedInEmail, clientAddress, clientPort, RemoteTcpProtocol.US_WEATHER,
-                                    "LOGIN_FAILED");
+                                    loggedInEmail, clientAddress, clientPort,
+                                    RemoteAccessServiceCodes.inferFromEmail(loggedInEmail), "LOGIN_FAILED");
                         }
                     }
                     case RemoteTcpProtocol.CMD_LOGOUT, RemoteTcpProtocol.CMD_BYE -> {
@@ -138,19 +142,6 @@ public class RemoteTcpSessionHandler implements Runnable {
             RemoteAccessNetworkContextHolder.clear();
             clearSessionSafely();
         }
-    }
-
-    private static String primaryUsCode(final Set<Role> roles) {
-        if (roles.contains(AiControlRoles.WEATHER_PERSON)) {
-            return RemoteTcpProtocol.US_WEATHER;
-        }
-        if (roles.contains(AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR)) {
-            return RemoteTcpProtocol.US_ATCC;
-        }
-        if (roles.contains(AiControlRoles.PILOT)) {
-            return RemoteTcpProtocol.US_PILOT;
-        }
-        return RemoteTcpProtocol.US_WEATHER;
     }
 
     private Set<Role> loginRoles(final String email, final String password) {
@@ -187,6 +178,16 @@ public class RemoteTcpSessionHandler implements Runnable {
                         clientPort, () -> handleAddWeather(out, parts, roles));
                 case RemoteTcpProtocol.CMD_IMPORT_FLIGHT_PLAN -> withContext(RemoteTcpProtocol.US_PILOT, clientAddress,
                         clientPort, () -> handleImportFlightPlan(out, in, roles));
+                case RemoteTcpProtocol.CMD_VALIDATE_FLIGHT_PLAN -> withContext(RemoteTcpProtocol.US_PILOT, clientAddress,
+                        clientPort, () -> handleValidateFlightPlan(out, parts, roles));
+                case RemoteTcpProtocol.CMD_REGISTER_FLIGHT_PLAN -> withContext(RemoteTcpProtocol.US_PILOT, clientAddress,
+                        clientPort, () -> handleRegisterFlightPlan(out, parts, roles));
+                case RemoteTcpProtocol.CMD_LIST_REGISTERED -> withContext(RemoteTcpProtocol.US_PILOT, clientAddress,
+                        clientPort, () -> handleListRegistered(out, roles));
+                case RemoteTcpProtocol.CMD_LIST_IMPORTED -> withContext(RemoteTcpProtocol.US_PILOT, clientAddress,
+                        clientPort, () -> handleListImported(out, roles));
+                case RemoteTcpProtocol.CMD_CONSULT_WEATHER -> withContext(RemoteTcpProtocol.US_PILOT, clientAddress,
+                        clientPort, () -> handleConsultWeather(out, parts, roles));
                 default -> writeLine(out, RemoteTcpProtocol.failure("Unknown command: " + command));
             }
         } catch (final IllegalArgumentException | IllegalStateException ex) {
@@ -359,6 +360,101 @@ public class RemoteTcpSessionHandler implements Runnable {
         } finally {
             Files.deleteIfExists(temp);
         }
+    }
+
+    private void handleValidateFlightPlan(final BufferedWriter out, final String[] parts, final Set<Role> roles)
+            throws IOException {
+        ensureSessionRole(roles, AiControlRoles.PILOT);
+        if (parts.length < 2) {
+            writeLine(out, RemoteTcpProtocol.failure("VALIDATE requires flightDesignator"));
+            return;
+        }
+        final String designator = parts[1].trim();
+        final FlightPlanValidationReport report = useCases.validateFlightPlan(designator);
+        if (!report.ok()) {
+            final StringBuilder issues = new StringBuilder("Validation failed");
+            if (!report.issues().isEmpty()) {
+                issues.append(": ");
+                for (int i = 0; i < report.issues().size(); i++) {
+                    if (i > 0) {
+                        issues.append(" | ");
+                    }
+                    final ValidationIssue issue = report.issues().get(i);
+                    issues.append(issue.code()).append(" — ").append(issue.message());
+                }
+            }
+            writeLine(out, RemoteTcpProtocol.failure(issues.toString()));
+            return;
+        }
+        final String details = report.updatedPlan()
+                .map(plan -> designator + ";" + plan.status() + ";" + plan.testStatus()
+                        + report.weatherSnapshotId().map(id -> ";" + id).orElse(""))
+                .orElse(designator);
+        LOGGER.info("Remote TCP validate designator={} ok", designator);
+        writeLine(out, RemoteTcpProtocol.success(RemoteTcpProtocol.CODE_FLIGHT_VALIDATED, details));
+    }
+
+    private void handleRegisterFlightPlan(final BufferedWriter out, final String[] parts, final Set<Role> roles)
+            throws IOException {
+        ensureSessionRole(roles, AiControlRoles.PILOT);
+        if (parts.length < 7) {
+            writeLine(out, RemoteTcpProtocol.failure(
+                    "REGISTER_FLIGHT_PLAN requires route;designator;aircraft;departure;fuel;pilotEmail"));
+            return;
+        }
+        final String route = parts[1].trim();
+        final String designator = parts[2].trim();
+        final String aircraft = parts[3].trim();
+        final LocalDateTime departure = LocalDateTime.parse(parts[4].trim());
+        final double fuel = Double.parseDouble(parts[5].trim());
+        final String pilotEmail = parts[6].trim();
+        final FlightPlan plan = useCases.registerFlightPlan(
+                route, designator, aircraft, departure, fuel, pilotEmail);
+        LOGGER.info("Remote TCP register designator={} route={}", designator, route);
+        writeLine(out, RemoteTcpProtocol.success(RemoteTcpProtocol.CODE_FLIGHT_REGISTERED,
+                plan.flightDesignator() + ";" + plan.routeName() + ";" + plan.status() + ";" + plan.testStatus()));
+    }
+
+    private void handleListRegistered(final BufferedWriter out, final Set<Role> roles) throws IOException {
+        ensureSessionRole(roles, AiControlRoles.PILOT);
+        final List<String> rows = new ArrayList<>();
+        for (final FlightPlan plan : useCases.listRegisteredFlightPlans()) {
+            rows.add(plan.flightDesignator() + ";" + plan.routeName() + ";" + plan.aircraftRegistration()
+                    + ";" + plan.departureDateTime() + ";" + plan.fuelLoad() + ";" + plan.pilotEmail()
+                    + ";" + plan.status() + ";" + plan.testStatus());
+        }
+        LOGGER.info("Remote TCP list registered count={}", rows.size());
+        writeLine(out, RemoteTcpProtocol.success(RemoteTcpProtocol.CODE_FLIGHT_PLANS_REGISTERED,
+                "count=" + rows.size() + (rows.isEmpty() ? "" : ";" + String.join(";", rows))));
+    }
+
+    private void handleListImported(final BufferedWriter out, final Set<Role> roles) throws IOException {
+        ensureSessionRole(roles, AiControlRoles.PILOT);
+        final List<String> rows = new ArrayList<>();
+        for (final var plan : useCases.listImportedFlightPlans()) {
+            rows.add(plan.flightId() + ";" + plan.kind() + ";" + plan.legCount()
+                    + ";" + plan.firstDepartureAirport() + ";" + plan.lastArrivalAirport());
+        }
+        LOGGER.info("Remote TCP list imported count={}", rows.size());
+        writeLine(out, RemoteTcpProtocol.success(RemoteTcpProtocol.CODE_FLIGHT_PLANS_IMPORTED,
+                "count=" + rows.size() + (rows.isEmpty() ? "" : ";" + String.join(";", rows))));
+    }
+
+    private void handleConsultWeather(final BufferedWriter out, final String[] parts, final Set<Role> roles)
+            throws IOException {
+        ensureSessionRole(roles, AiControlRoles.PILOT);
+        if (parts.length < 3) {
+            writeLine(out, RemoteTcpProtocol.failure("CONSULT_WEATHER requires area;yyyy-MM-dd"));
+            return;
+        }
+        final LocalDate day = LocalDate.parse(parts[2].trim());
+        final List<String> rows = new ArrayList<>();
+        for (final WeatherData w : useCases.consultWeather(parts[1].trim(), day)) {
+            rows.add(w.areaCode() + ";" + w.date() + ";" + w.windDirection() + ";" + w.windSpeed());
+        }
+        LOGGER.info("Remote TCP pilot consult area={} day={} rows={}", parts[1].trim(), day, rows.size());
+        writeLine(out, RemoteTcpProtocol.success(RemoteTcpProtocol.CODE_WEATHER_CONSULT,
+                "count=" + rows.size() + (rows.isEmpty() ? "" : ";" + String.join(";", rows))));
     }
 
     private static void clearSessionSafely() {

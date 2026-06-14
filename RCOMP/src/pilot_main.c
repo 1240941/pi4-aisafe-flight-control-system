@@ -127,6 +127,93 @@ static void do_import_flight_plan(RemoteTcpSession *session) {
     printf("%s\n", response);
 }
 
+static void do_validate_flight_plan(RemoteTcpSession *session) {
+    char designator[INPUT_BUF];
+    char command[LINE_BUF];
+    char response[LINE_BUF];
+
+    if (!g_logged_in) {
+        ui_print_auth_required();
+        return;
+    }
+
+    ui_read_line("Flight designator: ", designator, sizeof(designator));
+    snprintf(command, sizeof(command), "VALIDATE;%s", designator);
+    if (remote_tcp_exchange(session, command, response, sizeof(response)) != 0) {
+        printf("Connection error.\n");
+        return;
+    }
+    printf("%s\n", response);
+}
+
+static void do_register_flight_plan(RemoteTcpSession *session) {
+    char route[INPUT_BUF];
+    char designator[INPUT_BUF];
+    char aircraft[INPUT_BUF];
+    char departure[INPUT_BUF];
+    char fuel[INPUT_BUF];
+    char pilot[INPUT_BUF];
+    char command[LINE_BUF];
+    char response[LINE_BUF];
+
+    if (!g_logged_in) {
+        ui_print_auth_required();
+        return;
+    }
+
+    ui_read_line("Route name: ", route, sizeof(route));
+    ui_read_line("Flight designator: ", designator, sizeof(designator));
+    ui_read_line("Aircraft registration: ", aircraft, sizeof(aircraft));
+    ui_read_line("Departure (yyyy-MM-ddTHH:mm): ", departure, sizeof(departure));
+    ui_read_line("Fuel load (kg): ", fuel, sizeof(fuel));
+    ui_read_line("Assigned pilot email: ", pilot, sizeof(pilot));
+
+    snprintf(command, sizeof(command), "REGISTER_FLIGHT_PLAN;%s;%s;%s;%s;%s;%s",
+             route, designator, aircraft, departure, fuel, pilot);
+    if (remote_tcp_exchange(session, command, response, sizeof(response)) != 0) {
+        printf("Connection error.\n");
+        return;
+    }
+    printf("%s\n", response);
+}
+
+static void do_list_command(RemoteTcpSession *session, const char *command) {
+    char response[LINE_BUF];
+
+    if (!g_logged_in) {
+        ui_print_auth_required();
+        return;
+    }
+
+    if (remote_tcp_exchange(session, command, response, sizeof(response)) != 0) {
+        printf("Connection error.\n");
+        return;
+    }
+    printf("%s\n", response);
+}
+
+static void do_consult_weather(RemoteTcpSession *session) {
+    char area[INPUT_BUF];
+    char day[INPUT_BUF];
+    char command[LINE_BUF];
+    char response[LINE_BUF];
+
+    if (!g_logged_in) {
+        ui_print_auth_required();
+        return;
+    }
+
+    ui_read_line("Area code: ", area, sizeof(area));
+    ui_read_line("Day (yyyy-MM-dd): ", day, sizeof(day));
+
+    snprintf(command, sizeof(command), "CONSULT_WEATHER;%s;%s", area, day);
+    if (remote_tcp_exchange(session, command, response, sizeof(response)) != 0) {
+        printf("Connection error.\n");
+        return;
+    }
+    printf("%s\n", response);
+}
+
 static void do_logout(RemoteTcpSession *session) {
     char response[LINE_BUF];
     if (remote_tcp_exchange(session, "LOGOUT", response, sizeof(response)) == 0) {
@@ -150,7 +237,12 @@ int main(int argc, char **argv) {
         printf("1 Login\n");
         printf("2 Add weather to my flight plan\n");
         printf("3 Import flight plan (.flight)\n");
-        printf("5 Logout\n");
+        printf("4 Validate flight plan\n");
+        printf("5 Register flight plan\n");
+        printf("6 List registered flight plans\n");
+        printf("7 List imported flight plans\n");
+        printf("8 Consult weather data\n");
+        printf("9 Logout\n");
         printf("0 Exit\n");
         ui_read_line("Option: ", option, sizeof(option));
 
@@ -160,7 +252,17 @@ int main(int argc, char **argv) {
             do_add_weather(&session);
         } else if (strcmp(option, "3") == 0) {
             do_import_flight_plan(&session);
+        } else if (strcmp(option, "4") == 0) {
+            do_validate_flight_plan(&session);
         } else if (strcmp(option, "5") == 0) {
+            do_register_flight_plan(&session);
+        } else if (strcmp(option, "6") == 0) {
+            do_list_command(&session, "LIST_REGISTERED");
+        } else if (strcmp(option, "7") == 0) {
+            do_list_command(&session, "LIST_IMPORTED");
+        } else if (strcmp(option, "8") == 0) {
+            do_consult_weather(&session);
+        } else if (strcmp(option, "9") == 0) {
             do_logout(&session);
         } else if (strcmp(option, "0") == 0) {
             break;

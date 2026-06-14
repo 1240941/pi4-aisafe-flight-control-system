@@ -22,6 +22,11 @@ public final class RemoteTcpProtocol {
     public static final String CMD_ADD_WEATHER = "ADD_WEATHER";
     public static final String CMD_IMPORT_FLIGHT_PLAN = "IMPORT_FLIGHT_PLAN";
     public static final String CMD_IMPORT_FLIGHT_PLAN_END = "IMPORT_FLIGHT_PLAN_END";
+    public static final String CMD_VALIDATE_FLIGHT_PLAN = "VALIDATE";
+    public static final String CMD_REGISTER_FLIGHT_PLAN = "REGISTER_FLIGHT_PLAN";
+    public static final String CMD_LIST_REGISTERED = "LIST_REGISTERED";
+    public static final String CMD_LIST_IMPORTED = "LIST_IMPORTED";
+    public static final String CMD_CONSULT_WEATHER = "CONSULT_WEATHER";
 
     public static final String SUCCESS = "SUCCESS";
     public static final String FAILURE = "FAILURE";
@@ -35,6 +40,10 @@ public final class RemoteTcpProtocol {
     public static final String CODE_PILOT_ROSTER = "PILOT_ROSTER";
     public static final String CODE_WEATHER_ADDED = "WEATHER_ADDED";
     public static final String CODE_FLIGHT_IMPORTED = "FLIGHT_IMPORTED";
+    public static final String CODE_FLIGHT_REGISTERED = "FLIGHT_REGISTERED";
+    public static final String CODE_FLIGHT_VALIDATED = "FLIGHT_VALIDATED";
+    public static final String CODE_FLIGHT_PLANS_REGISTERED = "FLIGHT_PLANS_REGISTERED";
+    public static final String CODE_FLIGHT_PLANS_IMPORTED = "FLIGHT_PLANS_IMPORTED";
 
     public static final String US_WEATHER = "US44";
     public static final String US_ATCC = "US78";

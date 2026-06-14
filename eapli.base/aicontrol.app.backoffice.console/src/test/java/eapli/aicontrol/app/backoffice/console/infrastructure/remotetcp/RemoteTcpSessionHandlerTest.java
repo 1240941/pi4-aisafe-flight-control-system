@@ -16,6 +16,9 @@ import eapli.aicontrol.usermanagement.domain.UserEmail;
 import eapli.aicontrol.usermanagement.domain.UserStatus;
 import eapli.aicontrol.infrastructure.authz.CredentialHandler;
 import eapli.aicontrol.infrastructure.network.RemoteTcpProtocol;
+import eapli.aicontrol.flightplanmanagement.domain.ImportedFlightPlan;
+import eapli.aicontrol.flightplanvalidation.domain.FlightPlanValidationReport;
+import eapli.aicontrol.flightplanvalidation.domain.ValidationIssue;
 import pt.isep.sem4pi.coreflightdsl.FlightPlanImportResult;
 import pt.isep.sem4pi.coreflightdsl.domain.DimensionalValue;
 import pt.isep.sem4pi.coreflightdsl.domain.FlightKind;
@@ -34,8 +37,10 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import eapli.aicontrol.weatherdatamanagement.domain.WeatherData;
 import java.util.List;
 import java.util.Optional;
 
@@ -175,6 +180,141 @@ class RemoteTcpSessionHandlerTest {
                 send(out, "}");
                 send(out, RemoteTcpProtocol.CMD_IMPORT_FLIGHT_PLAN_END);
                 assertTrue(readLine(in).contains(RemoteTcpProtocol.CODE_FLIGHT_IMPORTED));
+
+                send(out, RemoteTcpProtocol.CMD_BYE);
+                readLine(in);
+            }
+        }
+    }
+
+    @Test
+    void validateFlightPlanAfterPilotLogin() throws Exception {
+        final RemoteTcpGateway gateway = mock(RemoteTcpGateway.class);
+        final FlightPlan validated = new FlightPlan(
+                FLIGHT_ID, "AI101", "CS-AIS01", LocalDateTime.of(2026, 6, 15, 14, 0), 4200,
+                "pilot.testeus@aisafe.com", PlanStatus.VALIDATED, PlanTestStatus.TESTED);
+        when(gateway.validateFlightPlan(FLIGHT_ID)).thenReturn(new FlightPlanValidationReport(
+                true, FLIGHT_ID, Instant.now(), Optional.of("snap-1"), List.of(), Optional.of(validated)));
+
+        try (ServerSocket serverSocket = new ServerSocket(0)) {
+            runHandler(serverSocket, gateway, pilotCredentials());
+
+            try (Socket socket = new Socket("localhost", serverSocket.getLocalPort());
+                 BufferedWriter out = writer(socket);
+                 BufferedReader in = reader(socket)) {
+
+                readLine(in);
+                send(out, RemoteTcpProtocol.CMD_LOGIN + ";pilot.testeus@aisafe.com;Password1");
+                assertTrue(readLine(in).startsWith(RemoteTcpProtocol.SUCCESS));
+
+                send(out, RemoteTcpProtocol.CMD_VALIDATE_FLIGHT_PLAN + ";" + FLIGHT_ID);
+                assertTrue(readLine(in).contains(RemoteTcpProtocol.CODE_FLIGHT_VALIDATED));
+
+                send(out, RemoteTcpProtocol.CMD_BYE);
+                readLine(in);
+            }
+        }
+    }
+
+    @Test
+    void registerFlightPlanAfterPilotLogin() throws Exception {
+        final RemoteTcpGateway gateway = mock(RemoteTcpGateway.class);
+        when(gateway.registerFlightPlan(
+                eq("AI101"), eq("TP999"), eq("CS-AIS01"),
+                eq(LocalDateTime.of(2026, 7, 1, 10, 0)), eq(3000.0), eq("pilot.testeus@aisafe.com")))
+                .thenReturn(new FlightPlan(
+                        "TP999", "AI101", "CS-AIS01", LocalDateTime.of(2026, 7, 1, 10, 0), 3000,
+                        "pilot.testeus@aisafe.com", PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED));
+
+        try (ServerSocket serverSocket = new ServerSocket(0)) {
+            runHandler(serverSocket, gateway, pilotCredentials());
+
+            try (Socket socket = new Socket("localhost", serverSocket.getLocalPort());
+                 BufferedWriter out = writer(socket);
+                 BufferedReader in = reader(socket)) {
+
+                readLine(in);
+                send(out, RemoteTcpProtocol.CMD_LOGIN + ";pilot.testeus@aisafe.com;Password1");
+                assertTrue(readLine(in).startsWith(RemoteTcpProtocol.SUCCESS));
+
+                send(out, RemoteTcpProtocol.CMD_REGISTER_FLIGHT_PLAN
+                        + ";AI101;TP999;CS-AIS01;2026-07-01T10:00;3000;pilot.testeus@aisafe.com");
+                assertTrue(readLine(in).contains(RemoteTcpProtocol.CODE_FLIGHT_REGISTERED));
+
+                send(out, RemoteTcpProtocol.CMD_BYE);
+                readLine(in);
+            }
+        }
+    }
+
+    @Test
+    void listRegisteredAfterPilotLogin() throws Exception {
+        final RemoteTcpGateway gateway = mock(RemoteTcpGateway.class);
+        when(gateway.listRegisteredFlightPlans()).thenReturn(List.of(
+                new FlightPlan(FLIGHT_ID, "AI101", "CS-AIS01", LocalDateTime.now(), 4200,
+                        "pilot.testeus@aisafe.com", PlanStatus.DRAFT, PlanTestStatus.NOT_TESTED)));
+
+        try (ServerSocket serverSocket = new ServerSocket(0)) {
+            runHandler(serverSocket, gateway, pilotCredentials());
+
+            try (Socket socket = new Socket("localhost", serverSocket.getLocalPort());
+                 BufferedWriter out = writer(socket);
+                 BufferedReader in = reader(socket)) {
+
+                readLine(in);
+                send(out, RemoteTcpProtocol.CMD_LOGIN + ";pilot.testeus@aisafe.com;Password1");
+                assertTrue(readLine(in).startsWith(RemoteTcpProtocol.SUCCESS));
+
+                send(out, RemoteTcpProtocol.CMD_LIST_REGISTERED);
+                assertTrue(readLine(in).contains(RemoteTcpProtocol.CODE_FLIGHT_PLANS_REGISTERED));
+
+                send(out, RemoteTcpProtocol.CMD_BYE);
+                readLine(in);
+            }
+        }
+    }
+
+    @Test
+    void consultWeatherAfterPilotLogin() throws Exception {
+        final RemoteTcpGateway gateway = mock(RemoteTcpGateway.class);
+        when(gateway.consultWeather(eq("PT_NORTH"), eq(LocalDate.of(2026, 6, 15))))
+                .thenReturn(List.of(new WeatherData(
+                        LocalDateTime.of(2026, 6, 15, 9, 0), 270.0, 8.5, "PT_NORTH", "weather@aisafe.local")));
+
+        try (ServerSocket serverSocket = new ServerSocket(0)) {
+            runHandler(serverSocket, gateway, pilotCredentials());
+
+            try (Socket socket = new Socket("localhost", serverSocket.getLocalPort());
+                 BufferedWriter out = writer(socket);
+                 BufferedReader in = reader(socket)) {
+
+                readLine(in);
+                send(out, RemoteTcpProtocol.CMD_LOGIN + ";pilot.testeus@aisafe.com;Password1");
+                assertTrue(readLine(in).startsWith(RemoteTcpProtocol.SUCCESS));
+
+                send(out, RemoteTcpProtocol.CMD_CONSULT_WEATHER + ";PT_NORTH;2026-06-15");
+                assertTrue(readLine(in).contains(RemoteTcpProtocol.CODE_WEATHER_CONSULT));
+
+                send(out, RemoteTcpProtocol.CMD_BYE);
+                readLine(in);
+            }
+        }
+    }
+
+    @Test
+    void rejectsPilotCommandWithoutLogin() throws Exception {
+        final RemoteTcpGateway gateway = mock(RemoteTcpGateway.class);
+
+        try (ServerSocket serverSocket = new ServerSocket(0)) {
+            runHandler(serverSocket, gateway, pilotCredentials());
+
+            try (Socket socket = new Socket("localhost", serverSocket.getLocalPort());
+                 BufferedWriter out = writer(socket);
+                 BufferedReader in = reader(socket)) {
+
+                readLine(in);
+                send(out, RemoteTcpProtocol.CMD_VALIDATE_FLIGHT_PLAN + ";" + FLIGHT_ID);
+                assertTrue(readLine(in).contains("Authentication required"));
 
                 send(out, RemoteTcpProtocol.CMD_BYE);
                 readLine(in);

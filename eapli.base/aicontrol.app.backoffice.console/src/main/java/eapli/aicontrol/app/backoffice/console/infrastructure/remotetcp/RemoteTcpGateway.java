@@ -1,6 +1,8 @@
 package eapli.aicontrol.app.backoffice.console.infrastructure.remotetcp;
 
 import eapli.aicontrol.flightplanmanagement.domain.FlightPlan;
+import eapli.aicontrol.flightplanmanagement.domain.ImportedFlightPlan;
+import eapli.aicontrol.flightplanvalidation.domain.FlightPlanValidationReport;
 import eapli.aicontrol.flightroutemanagement.domain.FlightRoute;
 import eapli.aicontrol.pilotmanagement.domain.Pilot;
 import eapli.aicontrol.weatherdatamanagement.application.BulkWeatherImportResult;
@@ -28,4 +30,18 @@ public interface RemoteTcpGateway {
     List<Pilot> listPilotRoster();
 
     FlightPlanImportResult importFlightPlan(Path path) throws IOException;
+
+    FlightPlanValidationReport validateFlightPlan(String flightDesignator);
+
+    FlightPlan registerFlightPlan(
+            String routeName,
+            String flightDesignator,
+            String aircraftRegistration,
+            LocalDateTime departureDateTime,
+            double fuelLoad,
+            String assignedPilotEmail);
+
+    List<FlightPlan> listRegisteredFlightPlans();
+
+    List<ImportedFlightPlan> listImportedFlightPlans();
 }

@@ -78,7 +78,7 @@ cd eapli.base
 mvn -B -pl aicontrol.app.backoffice.console -am test -Dtest=WeatherTcpSessionHandlerTest
 ```
 
-`RemoteTcpSessionHandlerTest` ATCC/Pilot cases are `@Disabled` until US078/US086 are implemented.
+`RemoteTcpSessionHandlerTest` covers ATCC and pilot TCP flows — see [us_086/readme.md](us_086/readme.md).
 
 ### 7. Troubleshooting
 

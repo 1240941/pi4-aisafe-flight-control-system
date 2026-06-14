@@ -2,7 +2,12 @@ package eapli.aicontrol.app.backoffice.console.infrastructure.remotetcp;
 
 import eapli.aicontrol.flightplanmanagement.application.AddWeatherDataToFlightPlanController;
 import eapli.aicontrol.flightplanmanagement.application.ImportFlightPlanController;
+import eapli.aicontrol.flightplanmanagement.application.ListRegisteredFlightPlansController;
+import eapli.aicontrol.flightplanmanagement.application.RegisterFlightPlanController;
 import eapli.aicontrol.flightplanmanagement.domain.FlightPlan;
+import eapli.aicontrol.flightplanmanagement.domain.ImportedFlightPlan;
+import eapli.aicontrol.flightplanvalidation.application.ValidateFlightPlanController;
+import eapli.aicontrol.flightplanvalidation.domain.FlightPlanValidationReport;
 import eapli.aicontrol.flightroutemanagement.application.DeactivateFlightRouteController;
 import eapli.aicontrol.flightroutemanagement.domain.FlightRoute;
 import eapli.aicontrol.pilotmanagement.application.ListPilotRosterController;
@@ -33,6 +38,9 @@ public class RemoteTcpUseCases implements RemoteTcpGateway {
     private final BulkImportWeatherDataController bulkImportWeather = new BulkImportWeatherDataController();
     private final AddWeatherDataToFlightPlanController addWeatherToFlightPlan = new AddWeatherDataToFlightPlanController();
     private final ImportFlightPlanController importFlightPlanController = new ImportFlightPlanController();
+    private final ValidateFlightPlanController validateFlightPlanController = new ValidateFlightPlanController();
+    private final RegisterFlightPlanController registerFlightPlanController = new RegisterFlightPlanController();
+    private final ListRegisteredFlightPlansController listFlightPlansController = new ListRegisteredFlightPlansController();
     private final DeactivateFlightRouteController deactivateRouteController = new DeactivateFlightRouteController();
     private final ListPilotRosterController listPilotRosterController = new ListPilotRosterController(
             AuthzRegistry.authorizationService(),
@@ -73,5 +81,32 @@ public class RemoteTcpUseCases implements RemoteTcpGateway {
     @Override
     public FlightPlanImportResult importFlightPlan(final Path path) throws IOException {
         return importFlightPlanController.importFromPath(path);
+    }
+
+    @Override
+    public FlightPlanValidationReport validateFlightPlan(final String flightDesignator) {
+        return validateFlightPlanController.validateFlightPlan(flightDesignator);
+    }
+
+    @Override
+    public FlightPlan registerFlightPlan(
+            final String routeName,
+            final String flightDesignator,
+            final String aircraftRegistration,
+            final LocalDateTime departureDateTime,
+            final double fuelLoad,
+            final String assignedPilotEmail) {
+        return registerFlightPlanController.registerFlightPlan(
+                routeName, flightDesignator, aircraftRegistration, departureDateTime, fuelLoad, assignedPilotEmail);
+    }
+
+    @Override
+    public List<FlightPlan> listRegisteredFlightPlans() {
+        return listFlightPlansController.listRegistered();
+    }
+
+    @Override
+    public List<ImportedFlightPlan> listImportedFlightPlans() {
+        return listFlightPlansController.listImported();
     }
 }
