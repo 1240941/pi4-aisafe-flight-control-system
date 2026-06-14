@@ -9,7 +9,7 @@ make clean && make
 ./simulator tests/plans/fleet_sep_01.json tests/plans/fleet_sep_02.json
 ```
 
-Documentação por US: [us_100](us_100/readme.md) · [us_101](us_101/readme.md) · [us_102](us_102/readme.md) · [us_103](us_103/readme.md) · [us_106](us_106/readme.md) · [us_107](us_107/readme.md) · [us_108](us_108/readme.md) · [us_109](us_109/readme.md) · [us_110](us_110/readme.md)
+Documentação por US: [us_105](us_105/readme.md) · [us_106](us_106/readme.md) · [us_107](us_107/readme.md) · [us_108](us_108/readme.md) · [us_109](us_109/readme.md) · [us_110](us_110/readme.md) · [us_100](us_100/readme.md) · [us_101](us_101/readme.md) · [us_102](us_102/readme.md) · [us_103](us_103/readme.md)
 
 ---
 
@@ -39,7 +39,7 @@ Documentação por US: [us_100](us_100/readme.md) · [us_101](us_101/readme.md) 
 
 ```text
   [Disco]                         [Rede - opcional US110]
-  *.json ──read──> sim_main.c      Weather TCP :10100 (Java backoffice)
+  *.json ──read──> sim_main.c      Remote TCP :9000 (Java backoffice)
        |                                ^
        v                                | LOGIN + CONSULT
   run_simulation()                      |
@@ -83,7 +83,7 @@ Documentação por US: [us_100](us_100/readme.md) · [us_101](us_101/readme.md) 
 | **SIGUSR1**           | pai → filhos                | aviso de violação (US102)                              |
 | **SIGTERM/SIGKILL**   | pai → filhos                | limiar de segurança ou shutdown                        |
 | **SIGINT**            | utilizador → pai            | paragem pedida (`sim_signal.c`)                        |
-| **TCP**               | environment → servidor      | meteorologia US044 (porta 10100)                       |
+| **TCP**               | environment → servidor      | meteorologia US044 (porta 9000)                        |
 | **Ficheiro**          | programa → disco            | `simulation_report.txt` (US109)                        |
 
 ---
@@ -133,6 +133,7 @@ Documentação por US: [us_100](us_100/readme.md) · [us_101](us_101/readme.md) 
 
 | US    | Estado | Notas                                                                                                  |
 |-------|--------|--------------------------------------------------------------------------------------------------------|
+| US105 | **OK** | SHM + semáforos + fork; ver [us_105/readme.md](us_105/readme.md)                                       |
 | US100 | **OK** | Multi-processo, sinais, JSON, `waitpid`                                                                |
 | US101 | **OK** | Monitorização de separação em tempo (discreto)                                                         |
 | US102 | **OK** | SIGUSR1, limiar, paragem; sem deduplicação de eventos                                                  |

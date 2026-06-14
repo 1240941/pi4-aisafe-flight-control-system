@@ -216,7 +216,7 @@ mvn -B -pl aicontrol.core,aicontrol.persistence.impl,aicontrol.app.backoffice.co
 
 ## 5. Implementation
 
-**Status:** implemented for console + CSV; persistence via in-memory (dev) or JPA/DTO (deploy).
+**Status:** implemented for console + CSV and remote TCP via `weather_client` menu 4; persistence via in-memory (dev) or JPA/DTO (deploy).
 
 ### Application (`aicontrol.core`)
 

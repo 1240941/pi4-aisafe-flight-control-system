@@ -24,7 +24,7 @@ US078 does **not** use a dedicated TCP server on a separate port. It reuses the 
 | Auth | `CredentialHandler` + `WEATHER_PERSON` | `CredentialHandler` + `AIR_TRANSPORT_COMPANY_COLLABORATOR` |
 | UDP audit (**US090**) | `RemoteAccessUdpNotifier` | same; service code **`US78`** on ATCC session |
 
-Port **10100** (`WeatherTcpServer`) is a **different** protocol for SCOMP/US110 — not used by RCOMP `atcc_client`.
+SCOMP/US110 uses the same port **9000** and `RemoteTcpProtocol` as RCOMP clients.
 
 ---
 
@@ -39,7 +39,7 @@ Port **10100** (`WeatherTcpServer`) is a **different** protocol for SCOMP/US110 
 | **AC1** | Only ATCC role; auth with email, name, phone; active security clearance | **Done** — login + clearance in services |
 | **AC2** | TCP-based client; interaction limited to TCP | **Done** — `atcc_client` |
 | **AC3** | No direct database access from client | **Done** — TCP lines only |
-| **AC4** | US070–US077 available remotely | **Done** — see §3.2 |
+| **AC4** | US070–US077 available remotely | **Done** — base US070–077 over TCP; US072a–d filters backoffice-only |
 | **AC5** | UDP logging (**US090**); service code US078 | **Done** — `US78` on ATCC session events |
 | **AC6** | Domain invariants; InMemory / JPA consistency | Done on server (existing services) |
 | **AC7** | Meaningful errors; company-scoped data | **Done** — `FAILURE: …` via TCP |
@@ -82,7 +82,7 @@ Port **10100** (`WeatherTcpServer`) is a **different** protocol for SCOMP/US110 
 | List pilot roster (**US076**) | `LIST_PILOT_ROSTER` | `ListPilotRosterController` | **Done** |
 | Add aircraft (**US070**) | `ADD_AIRCRAFT;registration;model;maker;yyyy-MM-dd;status;country;engineModel;engineMaker;economy;business;first` | `AddAircraftToFleetController` | **Done** |
 | Decommission aircraft (**US071**) | `DECOMMISSION_AIRCRAFT;registration` | `DecommissionFleetAircraftController` | **Done** |
-| List fleet (**US072**) | `LIST_FLEET` | `ListFleetController` | **Done** |
+| List fleet (**US072**, **US072a–d**) | `LIST_FLEET` or `LIST_FLEET;model\|maker\|capacity\|age;value` | `ListFleetController` | **Done** |
 | Create route (**US073**) | `CREATE_ROUTE;routeName;depIata;depIcao;arrIata;arrIcao` | `CreateFlightRouteController` | **Done** |
 | Add pilot (**US075**) | `ADD_PILOT;email;name;phone;securityExpiry;skillsDate;position;modelsCsv` | `AddPilotController` | **Done** |
 | Deactivate pilot (**US077**) | `DEACTIVATE_PILOT;email` | `DeactivatePilotController` | **Done** |
@@ -267,7 +267,6 @@ cd RCOMP
 | Email | Password | Notes |
 |-------|----------|-------|
 | `atcc.aisafe@aisafe.com` | `Password1` | Bootstrap ATCC — company **AISafe** |
-| `collaborator@aisafe.local` | `Password1` | Planned in `RemoteAccessUserBootstrapper` (TODO) |
 
 ### Happy path (target demo)
 

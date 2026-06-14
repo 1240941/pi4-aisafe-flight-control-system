@@ -9,7 +9,7 @@ Implementation lives in **`SCOMP/`** (`sim_environment.c`, `sim_weather_service.
 ## 2. Requirements (summary)
 
 - Parent spawns an **environment thread** at simulation start (US106).
-- Thread loads wind from the weather service (`CONSULT|area|yyyy-MM-dd`).
+- Thread loads wind from the weather service (`CONSULT;area;yyyy-MM-dd`).
 - Environment data is written to `SimSharedRegion.environment` at **each time step**.
 - If the service is unavailable, use a **default wind profile**.
 
@@ -59,7 +59,7 @@ make
 ./simulator flight_plan.json
 ```
 
-With backoffice weather TCP on port 10100:
+With backoffice remote TCP on port 9000:
 
 ```bash
 export WEATHER_TCP_EMAIL=wx@aisafe.com

@@ -11,7 +11,7 @@ The requirement is split into:
 - US072c: list fleet by capacity (number of passengers);
 - US072d: list fleet by age.
 
-This document records analysis only. No implementation decisions are finalized here.
+**Status:** **Done** — `ListFleetController` / `ListFleetService` with filters; `manufactureDate` on `FleetAircraft` for age; backoffice `ListFleetUI`; remote TCP `LIST_FLEET` with optional `;model|maker|capacity|age;value` (US078 / US072a–d).
 
 ### 1.1 List of issues
 
@@ -28,11 +28,12 @@ Design:
 
 Implement:
 
-- pending.
+- `ListFleetController`, `ListFleetService`, `ListFleetUI`; tests in `ListFleetControllerTest`.
+- Remote: `LIST_FLEET` and `LIST_FLEET;model|maker|capacity|age;value` in `RemoteTcpSessionHandler` (US078 / US072a–d).
 
 Test:
 
-- pending.
+- Unit tests for all five list variants and ATCC authorization.
 
 ## 2. Requirements
 
@@ -65,7 +66,7 @@ Main analysis conclusions:
 - `model` maps to `AircraftModel.modelName`.
 - `maker` maps to `AircraftModel.manufacturerName`.
 - `capacity` maps to `AircraftModel.maxPassengerSeats`.
-- `age` requires explicit date source on aircraft instance (e.g., manufacture date or entry-into-service date); current codebase does not expose an aircraft-instance aggregate with a date field in core modules.
+- `age` uses `FleetAircraft.manufactureDate` and `Period.between(manufactureDate, today).getYears()`.
 - criteria use cases should remain query/filter oriented and avoid changing aircraft state.
 - operational constraints from other stories still apply (e.g., decommissioned/retired aircraft may be excluded depending on final US072 wording).
 
@@ -111,13 +112,25 @@ Direct SVG links:
 
 ## 5. Implementation
 
-Not started.
+**Status:** **Done**.
+
+| Layer | Components |
+|-------|------------|
+| Application | `ListFleetController`, `ListFleetService` |
+| Domain | `FleetAircraft` (`manufactureDate`, `ageYears()`) |
+| Console | `ListFleetUI` — menu options for all / model / maker / capacity / age |
+| Remote (US078) | `LIST_FLEET` → `listFleet()` only |
+| Tests | `ListFleetControllerTest` |
 
 ## 6. Integration/Demonstration
 
-Not started.
+**Backoffice:** ATCC login → Fleet → list with optional filter.
+
+**TCP (US078):** `atcc_client` menu **5** List fleet → `LIST_FLEET` → `SUCCESS: FLEET_LIST;…`
+
+Filtered lists (US072a–d) are available in the backoffice menu only; TCP exposes the base US072 list.
 
 ## 7. Observations
 
-- This analysis intentionally avoids locking implementation details while requirement text for the US072 family is still missing in project docs.
-- The identified gap for age filtering (missing aircraft-instance date attribute in current core model) is the main modeling risk for implementation phase.
+- US072a–d filters use exact-match semantics (model name, maker name, `maxPassengerSeats`, age in whole years).
+- Remote TCP does not yet expose filter parameters; only unfiltered `LIST_FLEET` over US078.

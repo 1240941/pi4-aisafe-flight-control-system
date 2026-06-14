@@ -34,7 +34,8 @@ Design:
 
 Implement:
 
-- done (backoffice console MVP; simulator disabled by default in `application.properties`).
+- done — `ValidateFlightPlanController` / `ValidateFlightPlanService`; backoffice UI and remote TCP (`VALIDATE` via US086).
+- `simulator.enabled=true` in default `application.properties`; path points to `SCOMP/Sprint2/simulator`.
 
 Test:
 
@@ -107,7 +108,7 @@ Issue scopes include: `DSL_LEXICAL`, `DSL_SYNTACTIC`, `DSL_SEMANTIC`, `SAFETY_FU
 
 - **AC5 on US082 path**: `AddWeatherDataToFlightPlanService` voids tests when weather is added; US085 blocks re-validation when `VALIDATED` plan `weatherDataIds` do not match the current snapshot.
 - **JSON writer MVP**: `FlightPlanSimulatorJsonWriter` uses a fixed classpath template (aligned with `SCOMP/Sprint2/flight_plan.json`); only designator, time, fuel, dep/arr IATA come from the registered plan.
-- **AC1 remote/TCP client**: implemented as backoffice console with server-side orchestration; no separate TCP client in this MVP.
+- **AC1 remote/TCP client**: `pilot_client` menu **4** Validate (`VALIDATE;designator`) and backoffice console.
 
 ## 4. Design
 
@@ -198,4 +199,4 @@ On **Windows**, the Java app can stay in PowerShell/IDE — `ProcessFlightSimula
 
 - Registered plans (US080) and imported DSL summaries (US121) are linked by **flight designator**.
 - C integration is **file-based** (JSON in, `simulation_report.txt` out); Java does not embed physics logic.
-- Diagrams and this readme reflect the **implemented** backoffice MVP; AC5 stale invalidation and full DSL→JSON mapping remain future work.
+- Diagrams reflect the implemented MVP. Remaining work: full DSL→JSON mapping for simulator input; complete AC5 staleness on all validation paths.

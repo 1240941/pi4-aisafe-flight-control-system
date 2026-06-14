@@ -1,12 +1,12 @@
 # US086 — Pilot remote access (Air Transport Company App)
 
-> Backoffice context: **US082** (add weather), **US121** (import `.flight`), **US085** (validate — backoffice only for now) in [`docs/US/`](../).
+> Backoffice context: **US082** (add weather), **US080** (register), **US085** (validate), **US121** (import `.flight`), **US043** (consult weather) in [`docs/US/`](../).
 
 ## 1. Context
 
 **US086** enables a **Pilot** to use the **Air Transport Company App** as a **TCP network client** against the server embedded in AIControl. The client must **not** access the database directly; all persistence goes through existing application services on the server (same constraint as **US044** for Weather Person).
 
-**Status:** **Partially done** — unified remote TCP on port **9000** (`RemoteAccessMain` + `pilot_client`). Pilot commands **implemented:** `ADD_WEATHER`, `IMPORT_FLIGHT_PLAN`. **Planned:** `VALIDATE`, `REGISTER`, `LIST_*`, `CONSULT_WEATHER` over TCP.
+**Status:** **Done** — unified remote TCP on port **9000** (`RemoteAccessMain` + `pilot_client`). All pilot-facing commands are implemented on server and C client: `ADD_WEATHER`, `IMPORT_FLIGHT_PLAN`, `VALIDATE`, `REGISTER_FLIGHT_PLAN`, `LIST_REGISTERED`, `LIST_IMPORTED`, `CONSULT_WEATHER`.
 
 ### 1.1 Reference — US044 (same socket, role routing)
 
@@ -22,9 +22,9 @@ US086 does **not** use a dedicated `PilotTcpServer` on a separate port. It reuse
 | Shared C lib | `remote_tcp.c`, `protocol.c` | same |
 | Startup | `RemoteAccessMain` | same (`remote.tcp.enabled=true`) |
 | Auth | `CredentialHandler` + `WEATHER_PERSON` | `CredentialHandler` + `PILOT` |
-| Audit (US074) | SLF4J only | `RemoteAccessAuditLog` — **TODO** in gateway |
+| Audit (US074/US090) | `RemoteAccessUdpNotifier` (session) + `UdpRemoteAccessAuditLog` (operations on controllers) | Done |
 
-Port **10100** (`WeatherTcpServer`) is a **different** protocol for SCOMP/US110 — not used by RCOMP `pilot_client`.
+SCOMP/US110 uses the same port **9000** and `RemoteTcpProtocol` as RCOMP clients.
 
 ---
 
@@ -38,7 +38,7 @@ Port **10100** (`WeatherTcpServer`) is a **different** protocol for SCOMP/US110 
 |----|-----------|--------|
 | **AC1** | TCP-based network client required | Done — `pilot_client` |
 | **AC2** | No direct database access from client | Done — TCP lines only |
-| **AC3** | All Pilot user stories remotely available | **Partial** — see §3.2 |
+| **AC3** | All Pilot user stories remotely available | **Done** — see §3.2 |
 | **AC4** | Authentication and authorization enforced | Done — `LOGIN` + `PILOT` role per command |
 
 ### Dependencies
@@ -50,10 +50,10 @@ Port **10100** (`WeatherTcpServer`) is a **different** protocol for SCOMP/US110 
 | **US044** | Unified remote TCP pattern (port 9000) |
 | **US082** | Add weather to own flight plan → `ADD_WEATHER` |
 | **US121** | Import flight plan from DSL → `IMPORT_FLIGHT_PLAN` |
-| **US085** | Validate flight plan — backoffice + demo; TCP **TODO** |
-| **US080** | Register flight plan — TCP **TODO** |
-| **US043** | Consult weather — TCP **TODO** |
-| **US074** | `RemoteAccessAuditLog` — **TODO** in `RemoteTcpUseCases` |
+| **US085** | Validate flight plan → `VALIDATE` | **Done** (TCP + backoffice; physics via US085 service) |
+| **US080** | Register flight plan → `REGISTER_FLIGHT_PLAN` | **Done** |
+| **US043** | Consult weather → `CONSULT_WEATHER` | **Done** |
+| **US074 / US090** | Remote audit on session and selected operations | **Done** — UDP to `logging_server` |
 
 ---
 
@@ -77,10 +77,11 @@ Port **10100** (`WeatherTcpServer`) is a **different** protocol for SCOMP/US110 
 |-------|-------------|-----------------|---------------|
 | Import flight plan (**US121**) | `IMPORT_FLIGHT_PLAN` … lines … `IMPORT_FLIGHT_PLAN_END` | `ImportFlightPlanController` | **Done** |
 | Add weather to my plan (**US082**) | `ADD_WEATHER;designator;weatherDataId` | `AddWeatherDataToFlightPlanController` | **Done** |
-| Validate flight plan (**US085**) | `VALIDATE` (planned) | `ValidateFlightPlanController` | TODO |
-| Register flight plan (**US080**) | `REGISTER` (planned) | `RegisterFlightPlanController` | TODO |
-| List flight plans | `LIST_REGISTERED`, `LIST_IMPORTED` (planned) | `ListRegisteredFlightPlansController` | TODO |
-| Consult weather (**US043**) | `CONSULT_WEATHER` (planned) | `ConsultWeatherDataController` | TODO |
+| Validate flight plan (**US085**) | `VALIDATE;designator` | `ValidateFlightPlanController` | **Done** |
+| Register flight plan (**US080**) | `REGISTER_FLIGHT_PLAN;route;designator;aircraft;departure;fuel;pilotEmail` | `RegisterFlightPlanController` | **Done** |
+| List registered plans | `LIST_REGISTERED` | `ListRegisteredFlightPlansController` | **Done** |
+| List imported plans | `LIST_IMPORTED` | `ListRegisteredFlightPlansController` | **Done** |
+| Consult weather (**US043**) | `CONSULT_WEATHER;area;yyyy-MM-dd` | `ConsultWeatherDataController` | **Done** |
 
 Session:
 
@@ -95,7 +96,7 @@ Session:
 |--------|-----------------|---------------|
 | Role | `WEATHER_PERSON` | `PILOT` |
 | Port | **9000** (unified) | **9000** (same server) |
-| Commands | `REGISTER`, `CONSULT`, `BULK_*` | `ADD_WEATHER`, `IMPORT_FLIGHT_PLAN` (+ planned) |
+| Commands | `REGISTER`, `CONSULT`, `BULK_*` | `ADD_WEATHER`, `IMPORT_FLIGHT_PLAN`, `VALIDATE`, `REGISTER_FLIGHT_PLAN`, `LIST_*`, `CONSULT_WEATHER` |
 | C client | `weather_client` | `pilot_client` |
 
 ### 3.4 Architectural constraints (AC2)
@@ -180,7 +181,7 @@ Extend the **US044 unified adapter** (`infrastructure.remotetcp`):
 3. **`RemoteTcpGateway`** — implemented by **`RemoteTcpUseCases`** (existing weather + pilot controllers).
 4. **`RemoteTcpProtocol`** — wire constants and `success()` / `failure()` helpers.
 5. **`RemoteAccessMain`** — headless bootstrap + start TCP (no backoffice menu).
-6. **RCOMP `pilot_main.c`** — menu: login, add weather, import `.flight`, logout.
+6. **RCOMP `pilot_main.c`** — menu: login, add weather, import, validate, register, list plans, consult weather, logout.
 
 ### 4.2 Layering
 
@@ -194,7 +195,10 @@ RCOMP pilot_client (pilot_main.c + remote_tcp.c)
         → RemoteTcpGateway (RemoteTcpUseCases)
             → AddWeatherDataToFlightPlanController   (US082)
             → ImportFlightPlanController             (US121)
-            → (planned) ValidateFlightPlanController, …
+            → ValidateFlightPlanController           (US085)
+            → RegisterFlightPlanController           (US080)
+            → ListRegisteredFlightPlansController
+            → ConsultWeatherDataController           (US043)
 ```
 
 ### 4.3 Main interaction
@@ -238,7 +242,7 @@ remote.tcp.port=9000
 
 | File | Role |
 |------|------|
-| `RemoteTcpSessionHandlerTest.java` | Mock gateway: login, `ADD_WEATHER`, `IMPORT_FLIGHT_PLAN` |
+| `RemoteTcpSessionHandlerTest.java` | Mock gateway: login, all pilot commands |
 
 ---
 
@@ -280,7 +284,11 @@ cd RCOMP
 | 1 | Menu **1** Login | `SUCCESS: SESSION;pilot.testeus@aisafe.com` |
 | 2 | Menu **2** Add weather | Designator `UX1144`, weather id `2` (PT_NORTH on 2026-06-15) |
 | 3 | Menu **3** Import `.flight` | Path to `us085-demo.flight` (or copy with new valid id if duplicate) |
-| 4 | Menu **5** Logout | `SUCCESS: LOGOUT` |
+| 4 | Menu **4** Validate | Designator `UX1144` |
+| 5 | Menu **5** Register | Route, designator, aircraft, departure, fuel, pilot (optional demo) |
+| 6 | Menus **6–7** List plans | Registered / imported |
+| 7 | Menu **8** Consult weather | Area `PT_NORTH`, day `2026-06-15` |
+| 8 | Menu **9** Logout | `SUCCESS: LOGOUT` |
 
 Demo flight resource:
 
@@ -320,6 +328,5 @@ java -jar libs/plantuml.jar -tsvg -o ../svg docs/US/us_086/design/puml/US086-CD.
 ## 7. Related user stories
 
 - **US044** — Weather Person TCP (same port 9000, shared handler)
-- **US082, US121** — Implemented pilot commands
-- **US085, US080, US043** — Planned TCP exposure
-- **US074 / US090** — Remote audit (TODO in gateway)
+- **US082, US121, US080, US085, US043** — Implemented pilot commands
+- **US074 / US090** — Remote audit via UDP (`logging_server`)

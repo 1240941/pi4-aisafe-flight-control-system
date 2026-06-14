@@ -38,13 +38,13 @@ See [`../README.md`](../README.md).
 
 ## 5. Implementation status
 
-| Item | Status |
-|------|--------|
-| `parent_safety_thread` | Implemented |
-| `parent_report_thread` | Implemented |
-| `violation` / `violation_done` handshake | Implemented |
-| `sim_report_append_live_violation` | Implemented |
-| Linked in `Makefile` (`sim_parent_threads.o`, `sim_report.o`) | Yes |
+| Item                                                          | Status      |
+|---------------------------------------------------------------|-------------|
+| `parent_safety_thread`                                        | Implemented |
+| `parent_report_thread`                                        | Implemented |
+| `violation` / `violation_done` handshake                      | Implemented |
+| `sim_report_append_live_violation`                            | Implemented |
+| Linked in `Makefile` (`sim_parent_threads.o`, `sim_report.o`) | Yes         |
 
 ## 6. Tests / demonstration
 
