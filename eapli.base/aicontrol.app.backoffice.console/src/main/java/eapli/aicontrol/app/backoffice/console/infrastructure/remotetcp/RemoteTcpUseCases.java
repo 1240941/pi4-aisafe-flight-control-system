@@ -8,11 +8,24 @@ import eapli.aicontrol.flightplanmanagement.domain.FlightPlan;
 import eapli.aicontrol.flightplanmanagement.domain.ImportedFlightPlan;
 import eapli.aicontrol.flightplanvalidation.application.ValidateFlightPlanController;
 import eapli.aicontrol.flightplanvalidation.domain.FlightPlanValidationReport;
+import eapli.aicontrol.fleetmanagement.application.AddAircraftToFleetController;
+import eapli.aicontrol.fleetmanagement.application.DecommissionFleetAircraftController;
+import eapli.aicontrol.fleetmanagement.application.ListFleetController;
+import eapli.aicontrol.fleetmanagement.domain.FleetAircraft;
+import eapli.aicontrol.fleetmanagement.domain.OperationalStatus;
+import eapli.aicontrol.flightroutemanagement.application.CreateFlightRouteController;
 import eapli.aicontrol.flightroutemanagement.application.DeactivateFlightRouteController;
 import eapli.aicontrol.flightroutemanagement.domain.FlightRoute;
+import eapli.aicontrol.pilotmanagement.application.AddPilotController;
+import eapli.aicontrol.pilotmanagement.application.DeactivatePilotController;
 import eapli.aicontrol.pilotmanagement.application.ListPilotRosterController;
 import eapli.aicontrol.pilotmanagement.application.PilotRepositoryProvider;
+import eapli.aicontrol.pilotmanagement.domain.CertifiedAircraftModelNames;
 import eapli.aicontrol.pilotmanagement.domain.Pilot;
+import eapli.aicontrol.usermanagement.domain.PhoneNumber;
+import eapli.aicontrol.usermanagement.domain.SecurityClearance;
+import eapli.aicontrol.usermanagement.domain.SkillsAssessment;
+import eapli.aicontrol.usermanagement.domain.UserEmail;
 import eapli.aicontrol.usermanagement.repositories.DomainUserRepositoryProvider;
 import eapli.framework.infrastructure.authz.application.AuthzRegistry;
 import eapli.aicontrol.weatherdatamanagement.application.BulkImportWeatherDataController;
@@ -26,6 +39,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -42,6 +56,13 @@ public class RemoteTcpUseCases implements RemoteTcpGateway {
     private final RegisterFlightPlanController registerFlightPlanController = new RegisterFlightPlanController();
     private final ListRegisteredFlightPlansController listFlightPlansController = new ListRegisteredFlightPlansController();
     private final DeactivateFlightRouteController deactivateRouteController = new DeactivateFlightRouteController();
+    private final CreateFlightRouteController createRouteController = new CreateFlightRouteController();
+    private final AddAircraftToFleetController addAircraftController = new AddAircraftToFleetController();
+    private final DecommissionFleetAircraftController decommissionAircraftController =
+            new DecommissionFleetAircraftController();
+    private final ListFleetController listFleetController = new ListFleetController();
+    private final AddPilotController addPilotController = new AddPilotController();
+    private final DeactivatePilotController deactivatePilotController = new DeactivatePilotController();
     private final ListPilotRosterController listPilotRosterController = new ListPilotRosterController(
             AuthzRegistry.authorizationService(),
             PilotRepositoryProvider.get(),
@@ -66,6 +87,85 @@ public class RemoteTcpUseCases implements RemoteTcpGateway {
     @Override
     public FlightRoute deactivateRoute(final String routeName, final LocalDate effectiveFrom) {
         return deactivateRouteController.deactivateRoute(routeName, effectiveFrom);
+    }
+
+    @Override
+    public FleetAircraft addAircraft(
+            final String registration,
+            final String modelName,
+            final String manufacturerName,
+            final LocalDate manufactureDate,
+            final String operationalStatus,
+            final String countryIsoCode,
+            final String engineModelName,
+            final String engineManufacturerName,
+            final int economySeats,
+            final int businessSeats,
+            final int firstSeats) {
+        return addAircraftController.addAircraft(
+                registration,
+                modelName,
+                manufacturerName,
+                manufactureDate,
+                OperationalStatus.valueOf(operationalStatus.trim().toUpperCase()),
+                countryIsoCode,
+                engineModelName,
+                engineManufacturerName,
+                economySeats,
+                businessSeats,
+                firstSeats);
+    }
+
+    @Override
+    public void decommissionAircraft(final String registration) {
+        decommissionAircraftController.decommissionAircraft(registration);
+    }
+
+    @Override
+    public List<FleetAircraft> listFleet() {
+        return listFleetController.listFleet();
+    }
+
+    @Override
+    public FlightRoute createRoute(
+            final String routeName,
+            final String departureIata,
+            final String departureIcao,
+            final String arrivalIata,
+            final String arrivalIcao) {
+        return createRouteController.createFlightRoute(
+                routeName, departureIata, departureIcao, arrivalIata, arrivalIcao);
+    }
+
+    @Override
+    public Pilot addPilot(
+            final String email,
+            final String name,
+            final String phone,
+            final LocalDate securityClearanceExpiry,
+            final LocalDate skillsAssessmentDate,
+            final String position,
+            final String certifiedModelsCsv) {
+        final List<String> models = new ArrayList<>();
+        for (final String part : certifiedModelsCsv.split(",")) {
+            final String trimmed = part.trim();
+            if (!trimmed.isEmpty()) {
+                models.add(trimmed);
+            }
+        }
+        return addPilotController.addPilot(
+                new UserEmail(email),
+                name,
+                new PhoneNumber(phone),
+                new SecurityClearance(securityClearanceExpiry),
+                new SkillsAssessment(skillsAssessmentDate),
+                position,
+                new CertifiedAircraftModelNames(models));
+    }
+
+    @Override
+    public Pilot deactivatePilot(final String pilotEmail) {
+        return deactivatePilotController.deactivatePilot(pilotEmail);
     }
 
     @Override

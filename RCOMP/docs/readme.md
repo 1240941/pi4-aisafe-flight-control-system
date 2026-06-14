@@ -32,7 +32,7 @@ mvn -B -pl aicontrol.app.backoffice.console -am package dependency:copy-dependen
 ```bash
 cd RCOMP
 make clean && make
-chmod +x weather_client
+chmod +x weather_client atcc_client pilot_client logging_server
 ```
 
 ### 3. Start the server (terminal 1)
@@ -96,7 +96,7 @@ US078, US086: see each `us_XXX/readme.md`. **US091** HTTP UI: [us_091/readme.md]
 Full tutorials: [us_090/readme.md](us_090/readme.md), [us_091/readme.md](us_091/readme.md). Summary:
 
 1. Build: `cd RCOMP && make` (includes `logging_server`).
-2. On the **logging node** (DEI VM): `./logging_server 5000` — **must stay running** (UDP **5000** + HTTP **8080**).
+2. On the **logging node** (DEI VM): `./logging_server 5000` - **must stay running** (UDP **5000** + HTTP **8080**).
 3. Set `remote.udp.logging.enabled=true` and `remote.udp.logging.host` to that node in `application.properties`.
 4. Start `RemoteAccessMain` and remote clients (US044/US078/US086); events go to stdout, `remote_access.log`, and the HTTP UI.
 5. **DEI from laptop:** SSH tunnel then browser, e.g. `ssh -p <port> -L 8080:127.0.0.1:8080 root@vsgate-ssh.dei.isep.ipp.pt` → `http://localhost:8080/events` (full steps in [us_091/readme.md](us_091/readme.md)).

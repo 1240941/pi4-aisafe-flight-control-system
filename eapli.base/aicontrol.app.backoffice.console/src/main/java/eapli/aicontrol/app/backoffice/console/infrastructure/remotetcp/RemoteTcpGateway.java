@@ -3,6 +3,7 @@ package eapli.aicontrol.app.backoffice.console.infrastructure.remotetcp;
 import eapli.aicontrol.flightplanmanagement.domain.FlightPlan;
 import eapli.aicontrol.flightplanmanagement.domain.ImportedFlightPlan;
 import eapli.aicontrol.flightplanvalidation.domain.FlightPlanValidationReport;
+import eapli.aicontrol.fleetmanagement.domain.FleetAircraft;
 import eapli.aicontrol.flightroutemanagement.domain.FlightRoute;
 import eapli.aicontrol.pilotmanagement.domain.Pilot;
 import eapli.aicontrol.weatherdatamanagement.application.BulkWeatherImportResult;
@@ -24,6 +25,41 @@ public interface RemoteTcpGateway {
     BulkWeatherImportResult bulkImportWeather(String dataSourceId, Path csvFile);
 
     FlightRoute deactivateRoute(String routeName, LocalDate effectiveFrom);
+
+    FleetAircraft addAircraft(
+            String registration,
+            String modelName,
+            String manufacturerName,
+            LocalDate manufactureDate,
+            String operationalStatus,
+            String countryIsoCode,
+            String engineModelName,
+            String engineManufacturerName,
+            int economySeats,
+            int businessSeats,
+            int firstSeats);
+
+    void decommissionAircraft(String registration);
+
+    List<FleetAircraft> listFleet();
+
+    FlightRoute createRoute(
+            String routeName,
+            String departureIata,
+            String departureIcao,
+            String arrivalIata,
+            String arrivalIcao);
+
+    Pilot addPilot(
+            String email,
+            String name,
+            String phone,
+            LocalDate securityClearanceExpiry,
+            LocalDate skillsAssessmentDate,
+            String position,
+            String certifiedModelsCsv);
+
+    Pilot deactivatePilot(String pilotEmail);
 
     FlightPlan addWeatherToFlightPlan(String flightDesignator, long weatherDataId);
 

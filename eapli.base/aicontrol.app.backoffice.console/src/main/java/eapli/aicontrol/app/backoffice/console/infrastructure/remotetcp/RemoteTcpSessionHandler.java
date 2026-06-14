@@ -7,6 +7,7 @@ import eapli.aicontrol.flightroutemanagement.application.RemoteAccessNetworkCont
 import eapli.aicontrol.flightroutemanagement.application.RemoteAccessNetworkContextHolder;
 import eapli.aicontrol.flightroutemanagement.application.RemoteAccessServiceCodes;
 import eapli.aicontrol.flightroutemanagement.application.RemoteAccessUdpNotifier;
+import eapli.aicontrol.fleetmanagement.domain.FleetAircraft;
 import eapli.aicontrol.flightroutemanagement.domain.FlightRoute;
 import eapli.aicontrol.pilotmanagement.domain.Pilot;
 import eapli.aicontrol.infrastructure.authz.AuthenticationCredentialHandler;
@@ -174,6 +175,18 @@ public class RemoteTcpSessionHandler implements Runnable {
                         clientPort, () -> handleDeactivateRoute(out, parts, roles));
                 case RemoteTcpProtocol.CMD_LIST_PILOT_ROSTER -> withContext(RemoteTcpProtocol.US_ATCC, clientAddress,
                         clientPort, () -> handleListPilotRoster(out, roles));
+                case RemoteTcpProtocol.CMD_ADD_AIRCRAFT -> withContext(RemoteTcpProtocol.US_ATCC, clientAddress,
+                        clientPort, () -> handleAddAircraft(out, parts, roles));
+                case RemoteTcpProtocol.CMD_DECOMMISSION_AIRCRAFT -> withContext(RemoteTcpProtocol.US_ATCC, clientAddress,
+                        clientPort, () -> handleDecommissionAircraft(out, parts, roles));
+                case RemoteTcpProtocol.CMD_LIST_FLEET -> withContext(RemoteTcpProtocol.US_ATCC, clientAddress,
+                        clientPort, () -> handleListFleet(out, roles));
+                case RemoteTcpProtocol.CMD_CREATE_ROUTE -> withContext(RemoteTcpProtocol.US_ATCC, clientAddress,
+                        clientPort, () -> handleCreateRoute(out, parts, roles));
+                case RemoteTcpProtocol.CMD_ADD_PILOT -> withContext(RemoteTcpProtocol.US_ATCC, clientAddress,
+                        clientPort, () -> handleAddPilot(out, parts, roles));
+                case RemoteTcpProtocol.CMD_DEACTIVATE_PILOT -> withContext(RemoteTcpProtocol.US_ATCC, clientAddress,
+                        clientPort, () -> handleDeactivatePilot(out, parts, roles));
                 case RemoteTcpProtocol.CMD_ADD_WEATHER -> withContext(RemoteTcpProtocol.US_PILOT, clientAddress,
                         clientPort, () -> handleAddWeather(out, parts, roles));
                 case RemoteTcpProtocol.CMD_IMPORT_FLIGHT_PLAN -> withContext(RemoteTcpProtocol.US_PILOT, clientAddress,
@@ -311,6 +324,111 @@ public class RemoteTcpSessionHandler implements Runnable {
         LOGGER.info("Remote TCP list pilot roster count={}", pilots.size());
         writeLine(out, RemoteTcpProtocol.success(RemoteTcpProtocol.CODE_PILOT_ROSTER,
                 "count=" + pilots.size() + ";" + String.join(";", rows)));
+    }
+
+    private void handleAddAircraft(final BufferedWriter out, final String[] parts, final Set<Role> roles)
+            throws IOException {
+        ensureSessionRole(roles, AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR);
+        if (parts.length < 12) {
+            writeLine(out, RemoteTcpProtocol.failure(
+                    "ADD_AIRCRAFT requires registration;model;maker;yyyy-MM-dd;status;country;engineModel;"
+                            + "engineMaker;economy;business;first"));
+            return;
+        }
+        final FleetAircraft saved = useCases.addAircraft(
+                parts[1].trim(),
+                parts[2].trim(),
+                parts[3].trim(),
+                LocalDate.parse(parts[4].trim()),
+                parts[5].trim(),
+                parts[6].trim(),
+                parts[7].trim(),
+                parts[8].trim(),
+                Integer.parseInt(parts[9].trim()),
+                Integer.parseInt(parts[10].trim()),
+                Integer.parseInt(parts[11].trim()));
+        LOGGER.info("Remote TCP add aircraft registration={}", saved.registration());
+        writeLine(out, RemoteTcpProtocol.success(RemoteTcpProtocol.CODE_AIRCRAFT_ADDED,
+                saved.registration() + ";" + saved.operationalStatus()));
+    }
+
+    private void handleDecommissionAircraft(final BufferedWriter out, final String[] parts, final Set<Role> roles)
+            throws IOException {
+        ensureSessionRole(roles, AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR);
+        if (parts.length < 2) {
+            writeLine(out, RemoteTcpProtocol.failure("DECOMMISSION_AIRCRAFT requires registration"));
+            return;
+        }
+        final String registration = parts[1].trim();
+        useCases.decommissionAircraft(registration);
+        LOGGER.info("Remote TCP decommission aircraft registration={}", registration);
+        writeLine(out, RemoteTcpProtocol.success(RemoteTcpProtocol.CODE_AIRCRAFT_DECOMMISSIONED, registration));
+    }
+
+    private void handleListFleet(final BufferedWriter out, final Set<Role> roles) throws IOException {
+        ensureSessionRole(roles, AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR);
+        final List<FleetAircraft> fleet = useCases.listFleet();
+        final List<String> rows = new ArrayList<>();
+        for (final FleetAircraft aircraft : fleet) {
+            rows.add(aircraft.registration() + ";" + aircraft.modelName() + ";" + aircraft.manufacturerName() + ";"
+                    + aircraft.operationalStatus() + ";" + aircraft.totalPassengerSeatsConfigured());
+        }
+        LOGGER.info("Remote TCP list fleet count={}", fleet.size());
+        writeLine(out, RemoteTcpProtocol.success(RemoteTcpProtocol.CODE_FLEET_LIST,
+                "count=" + fleet.size() + ";" + String.join(";", rows)));
+    }
+
+    private void handleCreateRoute(final BufferedWriter out, final String[] parts, final Set<Role> roles)
+            throws IOException {
+        ensureSessionRole(roles, AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR);
+        if (parts.length < 6) {
+            writeLine(out, RemoteTcpProtocol.failure(
+                    "CREATE_ROUTE requires routeName;depIata;depIcao;arrIata;arrIcao"));
+            return;
+        }
+        final FlightRoute route = useCases.createRoute(
+                parts[1].trim(),
+                parts[2].trim(),
+                parts[3].trim(),
+                parts[4].trim(),
+                parts[5].trim());
+        LOGGER.info("Remote TCP create route={}", route.routeName());
+        writeLine(out, RemoteTcpProtocol.success(RemoteTcpProtocol.CODE_ROUTE_CREATED,
+                route.routeName() + ";" + route.status()));
+    }
+
+    private void handleAddPilot(final BufferedWriter out, final String[] parts, final Set<Role> roles)
+            throws IOException {
+        ensureSessionRole(roles, AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR);
+        if (parts.length < 8) {
+            writeLine(out, RemoteTcpProtocol.failure(
+                    "ADD_PILOT requires email;name;phone;securityExpiry;skillsDate;position;modelsCsv"));
+            return;
+        }
+        final Pilot pilot = useCases.addPilot(
+                parts[1].trim(),
+                parts[2].trim(),
+                parts[3].trim(),
+                LocalDate.parse(parts[4].trim()),
+                LocalDate.parse(parts[5].trim()),
+                parts[6].trim(),
+                parts[7].trim());
+        LOGGER.info("Remote TCP add pilot email={}", pilot.email().address());
+        writeLine(out, RemoteTcpProtocol.success(RemoteTcpProtocol.CODE_PILOT_ADDED,
+                pilot.email().address() + ";" + pilot.pilotStatus()));
+    }
+
+    private void handleDeactivatePilot(final BufferedWriter out, final String[] parts, final Set<Role> roles)
+            throws IOException {
+        ensureSessionRole(roles, AiControlRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR);
+        if (parts.length < 2) {
+            writeLine(out, RemoteTcpProtocol.failure("DEACTIVATE_PILOT requires pilotEmail"));
+            return;
+        }
+        final Pilot pilot = useCases.deactivatePilot(parts[1].trim());
+        LOGGER.info("Remote TCP deactivate pilot email={}", pilot.email().address());
+        writeLine(out, RemoteTcpProtocol.success(RemoteTcpProtocol.CODE_PILOT_DEACTIVATED,
+                pilot.email().address() + ";" + pilot.pilotStatus()));
     }
 
     private void handleAddWeather(final BufferedWriter out, final String[] parts, final Set<Role> roles)

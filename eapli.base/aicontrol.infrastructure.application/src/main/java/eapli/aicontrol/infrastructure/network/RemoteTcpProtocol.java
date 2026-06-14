@@ -19,6 +19,12 @@ public final class RemoteTcpProtocol {
 
     public static final String CMD_DEACTIVATE_ROUTE = "DEACTIVATE_ROUTE";
     public static final String CMD_LIST_PILOT_ROSTER = "LIST_PILOT_ROSTER";
+    public static final String CMD_ADD_AIRCRAFT = "ADD_AIRCRAFT";
+    public static final String CMD_DECOMMISSION_AIRCRAFT = "DECOMMISSION_AIRCRAFT";
+    public static final String CMD_LIST_FLEET = "LIST_FLEET";
+    public static final String CMD_CREATE_ROUTE = "CREATE_ROUTE";
+    public static final String CMD_ADD_PILOT = "ADD_PILOT";
+    public static final String CMD_DEACTIVATE_PILOT = "DEACTIVATE_PILOT";
     public static final String CMD_ADD_WEATHER = "ADD_WEATHER";
     public static final String CMD_IMPORT_FLIGHT_PLAN = "IMPORT_FLIGHT_PLAN";
     public static final String CMD_IMPORT_FLIGHT_PLAN_END = "IMPORT_FLIGHT_PLAN_END";
@@ -38,6 +44,12 @@ public final class RemoteTcpProtocol {
     public static final String CODE_WEATHER_CONSULT = "WEATHER_CONSULT";
     public static final String CODE_ROUTE_DEACTIVATED = "ROUTE_DEACTIVATED";
     public static final String CODE_PILOT_ROSTER = "PILOT_ROSTER";
+    public static final String CODE_AIRCRAFT_ADDED = "AIRCRAFT_ADDED";
+    public static final String CODE_AIRCRAFT_DECOMMISSIONED = "AIRCRAFT_DECOMMISSIONED";
+    public static final String CODE_FLEET_LIST = "FLEET_LIST";
+    public static final String CODE_ROUTE_CREATED = "ROUTE_CREATED";
+    public static final String CODE_PILOT_ADDED = "PILOT_ADDED";
+    public static final String CODE_PILOT_DEACTIVATED = "PILOT_DEACTIVATED";
     public static final String CODE_WEATHER_ADDED = "WEATHER_ADDED";
     public static final String CODE_FLIGHT_IMPORTED = "FLIGHT_IMPORTED";
     public static final String CODE_FLIGHT_REGISTERED = "FLIGHT_REGISTERED";

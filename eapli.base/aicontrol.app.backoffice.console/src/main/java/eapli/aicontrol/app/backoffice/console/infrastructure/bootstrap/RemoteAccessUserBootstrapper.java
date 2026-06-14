@@ -8,7 +8,8 @@ import java.time.LocalDate;
 import java.util.Map;
 
 /**
- * Seeds backoffice users for remote TCP clients (US044 weather, US086 pilot; US078 TODO).
+ * Seeds backoffice users for remote TCP clients (US044 weather, US086 pilot).
+ * ATCC test user {@code atcc.aisafe@aisafe.com} is seeded by {@link CustomerCollaboratorBootstrapper}.
  */
 public class RemoteAccessUserBootstrapper {
 
@@ -24,7 +25,6 @@ public class RemoteAccessUserBootstrapper {
                         "position", "Captain",
                         "certifiedAircraftModelIds", java.util.List.of("737-800"),
                         "pilotStatus", "ACTIVE"));
-        // TODO US078: collaborator@aisafe.local (ATCC)
     }
 
     private void safeRegister(final String email, final String name, final String password,

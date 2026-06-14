@@ -6,6 +6,8 @@ import eapli.aicontrol.flightplanmanagement.domain.PlanStatus;
 import eapli.aicontrol.flightplanmanagement.domain.PlanTestStatus;
 import eapli.aicontrol.flightroutemanagement.domain.FlightRoute;
 import eapli.aicontrol.flightroutemanagement.domain.RouteStatus;
+import eapli.aicontrol.fleetmanagement.domain.FleetAircraft;
+import eapli.aicontrol.fleetmanagement.domain.OperationalStatus;
 import eapli.aicontrol.pilotmanagement.domain.CertifiedAircraftModelNames;
 import eapli.aicontrol.pilotmanagement.domain.Pilot;
 import eapli.aicontrol.pilotmanagement.domain.PilotStatus;
@@ -54,6 +56,105 @@ import static org.mockito.Mockito.when;
 class RemoteTcpSessionHandlerTest {
 
     private static final String FLIGHT_ID = Us085DemoBootstrapper.DEMO_DESIGNATOR;
+
+    @Test
+    void listFleetAfterAtccLogin() throws Exception {
+        final RemoteTcpGateway gateway = mock(RemoteTcpGateway.class);
+        when(gateway.listFleet()).thenReturn(List.of(
+                new FleetAircraft("CS-AIS01", "AISafe", "737-800", "Boeing", 189,
+                        LocalDate.of(2015, 3, 10), OperationalStatus.ACTIVE, "PT",
+                        "CFM56-7B", "CFM International", 150, 20, 10)));
+
+        try (ServerSocket serverSocket = new ServerSocket(0)) {
+            runHandler(serverSocket, gateway, atccCredentials());
+
+            try (Socket socket = new Socket("localhost", serverSocket.getLocalPort());
+                 BufferedWriter out = writer(socket);
+                 BufferedReader in = reader(socket)) {
+
+                readLine(in);
+                send(out, RemoteTcpProtocol.CMD_LOGIN + ";atcc.aisafe@aisafe.com;Password1");
+                assertTrue(readLine(in).startsWith(RemoteTcpProtocol.SUCCESS));
+
+                send(out, RemoteTcpProtocol.CMD_LIST_FLEET);
+                assertTrue(readLine(in).contains(RemoteTcpProtocol.CODE_FLEET_LIST));
+
+                send(out, RemoteTcpProtocol.CMD_BYE);
+                readLine(in);
+            }
+        }
+    }
+
+    @Test
+    void createRouteAfterAtccLogin() throws Exception {
+        final RemoteTcpGateway gateway = mock(RemoteTcpGateway.class);
+        when(gateway.createRoute(eq("AI202"), eq("OPO"), eq("LPPR"), eq("LIS"), eq("LPPT")))
+                .thenReturn(new FlightRoute("AI202", "AISafe", "OPO", "LPPR", "LIS", "LPPT",
+                        RouteStatus.ACTIVE, null));
+
+        try (ServerSocket serverSocket = new ServerSocket(0)) {
+            runHandler(serverSocket, gateway, atccCredentials());
+
+            try (Socket socket = new Socket("localhost", serverSocket.getLocalPort());
+                 BufferedWriter out = writer(socket);
+                 BufferedReader in = reader(socket)) {
+
+                readLine(in);
+                send(out, RemoteTcpProtocol.CMD_LOGIN + ";atcc.aisafe@aisafe.com;Password1");
+                assertTrue(readLine(in).startsWith(RemoteTcpProtocol.SUCCESS));
+
+                send(out, RemoteTcpProtocol.CMD_CREATE_ROUTE + ";AI202;OPO;LPPR;LIS;LPPT");
+                assertTrue(readLine(in).contains(RemoteTcpProtocol.CODE_ROUTE_CREATED));
+
+                send(out, RemoteTcpProtocol.CMD_BYE);
+                readLine(in);
+            }
+        }
+    }
+
+    @Test
+    void addPilotAfterAtccLogin() throws Exception {
+        final RemoteTcpGateway gateway = mock(RemoteTcpGateway.class);
+        when(gateway.addPilot(
+                eq("new.pilot@aisafe.com"),
+                eq("New Pilot"),
+                eq("+351911111111"),
+                eq(LocalDate.of(2027, 1, 1)),
+                eq(LocalDate.of(2026, 6, 1)),
+                eq("First Officer"),
+                eq("737-800")))
+                .thenReturn(new Pilot(
+                        new UserEmail("new.pilot@aisafe.com"),
+                        "New Pilot",
+                        new PhoneNumber("+351911111111"),
+                        new SecurityClearance(LocalDate.of(2027, 1, 1)),
+                        new SkillsAssessment(LocalDate.of(2026, 6, 1)),
+                        UserStatus.ACTIVE,
+                        "AISafe",
+                        "First Officer",
+                        new CertifiedAircraftModelNames(List.of("737-800")),
+                        PilotStatus.ACTIVE));
+
+        try (ServerSocket serverSocket = new ServerSocket(0)) {
+            runHandler(serverSocket, gateway, atccCredentials());
+
+            try (Socket socket = new Socket("localhost", serverSocket.getLocalPort());
+                 BufferedWriter out = writer(socket);
+                 BufferedReader in = reader(socket)) {
+
+                readLine(in);
+                send(out, RemoteTcpProtocol.CMD_LOGIN + ";atcc.aisafe@aisafe.com;Password1");
+                assertTrue(readLine(in).startsWith(RemoteTcpProtocol.SUCCESS));
+
+                send(out, RemoteTcpProtocol.CMD_ADD_PILOT
+                        + ";new.pilot@aisafe.com;New Pilot;+351911111111;2027-01-01;2026-06-01;First Officer;737-800");
+                assertTrue(readLine(in).contains(RemoteTcpProtocol.CODE_PILOT_ADDED));
+
+                send(out, RemoteTcpProtocol.CMD_BYE);
+                readLine(in);
+            }
+        }
+    }
 
     @Test
     void deactivateRouteAfterAtccLogin() throws Exception {
@@ -314,6 +415,27 @@ class RemoteTcpSessionHandlerTest {
 
                 readLine(in);
                 send(out, RemoteTcpProtocol.CMD_VALIDATE_FLIGHT_PLAN + ";" + FLIGHT_ID);
+                assertTrue(readLine(in).contains("Authentication required"));
+
+                send(out, RemoteTcpProtocol.CMD_BYE);
+                readLine(in);
+            }
+        }
+    }
+
+    @Test
+    void rejectsAtccCommandWithoutLogin() throws Exception {
+        final RemoteTcpGateway gateway = mock(RemoteTcpGateway.class);
+
+        try (ServerSocket serverSocket = new ServerSocket(0)) {
+            runHandler(serverSocket, gateway, atccCredentials());
+
+            try (Socket socket = new Socket("localhost", serverSocket.getLocalPort());
+                 BufferedWriter out = writer(socket);
+                 BufferedReader in = reader(socket)) {
+
+                readLine(in);
+                send(out, RemoteTcpProtocol.CMD_LIST_PILOT_ROSTER);
                 assertTrue(readLine(in).contains("Authentication required"));
 
                 send(out, RemoteTcpProtocol.CMD_BYE);
