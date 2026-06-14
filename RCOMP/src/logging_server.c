@@ -139,6 +139,7 @@ static int parse_wire_line(const char *line, char *username, size_t user_cap, ch
                            int *client_port, char *service, size_t svc_cap, char *event, size_t event_cap) {
     const char *p = line;
     char port_buf[16];
+    char timestamp[64];
 
     username[0] = '\0';
     ip[0] = '\0';
@@ -146,7 +147,7 @@ static int parse_wire_line(const char *line, char *username, size_t user_cap, ch
     event[0] = '\0';
     *client_port = 0;
 
-    if (!copy_field(&p, port_buf, sizeof(port_buf))) {
+    if (!copy_field(&p, timestamp, sizeof(timestamp))) {
         return 0; /* timestamp */
     }
     if (!copy_field(&p, username, user_cap)) {
