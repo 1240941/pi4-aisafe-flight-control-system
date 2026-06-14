@@ -63,6 +63,8 @@ public class RemoteTcpSessionHandler implements Runnable {
                 ? socket.getInetAddress().getHostAddress()
                 : "unknown";
         final int clientPort = socket.getPort();
+        boolean authenticated = false;
+        boolean sessionEndedGracefully = false;
 
         try (socket;
              BufferedReader in = new BufferedReader(
@@ -71,7 +73,6 @@ public class RemoteTcpSessionHandler implements Runnable {
                      new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8))) {
 
             writeLine(out, RemoteTcpProtocol.GREETING);
-            boolean authenticated = false;
             Set<Role> roles = Set.of();
             String line;
 
@@ -114,6 +115,7 @@ public class RemoteTcpSessionHandler implements Runnable {
                             authenticated = false;
                             roles = Set.of();
                         }
+                        sessionEndedGracefully = true;
                         writeLine(out, RemoteTcpProtocol.success(RemoteTcpProtocol.CODE_LOGOUT, null));
                         return;
                     }
@@ -129,6 +131,10 @@ public class RemoteTcpSessionHandler implements Runnable {
         } catch (final IOException ex) {
             LOGGER.debug("Remote TCP session closed: {}", ex.getMessage());
         } finally {
+            if (authenticated && !sessionEndedGracefully) {
+                RemoteAccessUdpNotifier.notifySessionEvent(
+                        loggedInEmail, clientAddress, clientPort, sessionUsCode, "DISCONNECT");
+            }
             RemoteAccessNetworkContextHolder.clear();
             clearSessionSafely();
         }

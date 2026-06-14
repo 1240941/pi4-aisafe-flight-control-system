@@ -2,13 +2,13 @@
 
 Remote-access C clients and Java TCP/UDP integration. Implementation code lives in `RCOMP/src/` and `eapli.base/.../remotetcp/`.
 
-| US    | Title                     | Status   | Doc                                  |
-|-------|---------------------------|----------|--------------------------------------|
-| US044 | Weather Person TCP client | **Done** | [us_044/readme.md](us_044/readme.md) |
-| US078 | ATCC TCP client           | TODO     | [us_078/readme.md](us_078/readme.md) |
-| US086 | Pilot TCP client          | TODO     | [us_086/readme.md](us_086/readme.md) |
-| US090 | Remote access audit (UDP) | TODO     | [us_090/readme.md](us_090/readme.md) |
-| US091 | Logging server (HTTP)     | TODO     | [us_091/readme.md](us_091/readme.md) |
+| US    | Title                     | Status     | Doc                                        |
+|-------|---------------------------|------------|--------------------------------------------|
+| US044 | Weather Person TCP client | **Done**   | [us_044/readme.md](us_044/readme.md)       |
+| US078 | ATCC TCP client           | **Done**   | [us_078/readme.md](us_078/readme.md)       |
+| US086 | Pilot TCP client          | **Done**   | [us_086/readme.md](us_086/readme.md)       |
+| US090 | Remote access audit (UDP) | **Done**   | [us_090/readme.md](us_090/readme.md)       |
+| US091 | Logging server (HTTP)     | TODO       | [us_091/readme.md](us_091/readme.md)       |
 
 | Doc type              | Location                                                                                       |
 |-----------------------|------------------------------------------------------------------------------------------------|
@@ -89,4 +89,13 @@ mvn -B -pl aicontrol.app.backoffice.console -am test -Dtest=WeatherTcpSessionHan
 | `Permission denied` on `./weather_client` | `chmod +x weather_client`                                                            |
 | Old JAR without `RemoteAccessMain`        | Rebuild on the machine after syncing sources                                         |
 
-US078, US086, US090, US091: clients/server stubs print **TODO** - see each `us_XXX/readme.md`.
+US078, US086: see each `us_XXX/readme.md` when available. **US091** (HTTP UI) is still TODO — see [us_091/readme.md](us_091/readme.md).
+
+### 8. US090 — logging server (UDP)
+
+Full tutorial: [us_090/readme.md](us_090/readme.md). Summary:
+
+1. Build: `cd RCOMP && make` (includes `logging_server`).
+2. Start logging server on the dedicated node: `./logging_server 5000`.
+3. Ensure `remote.udp.logging.enabled=true` and `remote.udp.logging.host` points to that node (`application.properties`).
+4. Start `RemoteAccessMain` and any remote client (US044/US078/US086); session events appear on the logging server stdout and in `remote_access.log`.
