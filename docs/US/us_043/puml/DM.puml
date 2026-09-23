@@ -1,0 +1,121 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+left to right direction
+title Domain Model - US043 Consult weather data
+
+package "Air Control Area Aggregate" <<Aggregate>> {
+    class AirControlArea <<Aggregate Root>> {
+    }
+
+    class AreaCode <<Value Object>> {
+        + code: String
+    }
+
+    class RectangularExtent <<Value Object>> {
+        + cornerOne: GeoCoordinates
+        + cornerTwo: GeoCoordinates
+    }
+
+    class GeoCoordinates <<Value Object>> {
+        + latitude: Double
+        + longitude: Double
+    }
+
+    AirControlArea *-- "1" AreaCode
+    AirControlArea *-- "1" RectangularExtent
+    RectangularExtent *-- "1" GeoCoordinates
+}
+
+package "WeatherData Aggregate" <<Aggregate>> {
+    class WeatherData <<Aggregate Root>> {
+    }
+
+    class AreaCode <<Value Object>> {
+        + code: String
+    }
+
+    class RectangularExtent <<Value Object>> {
+        + cornerOne: GeoCoordinates
+        + cornerTwo: GeoCoordinates
+    }
+
+    class GeoCoordinates <<Value Object>> {
+        + latitude: Double
+        + longitude: Double
+    }
+
+    class AltitudeLower <<Value Object>> {
+        + value: Double
+    }
+
+    class AltitudeHigher <<Value Object>> {
+        + value: Double
+    }
+
+    class WindDirectionDegrees <<Value Object>> {
+        + value: Double
+    }
+
+    class WindSpeedKnots <<Value Object>> {
+        + value: Double
+    }
+
+    class ObservationDate <<Value Object>> {
+        + date: String
+    }
+
+    class StartTime <<Value Object>> {
+        + hour: String
+    }
+
+    class EndTime <<Value Object>> {
+        + hour: String
+    }
+
+    class WeatherPersonEmail <<Value Object>> {
+        + email: String
+    }
+
+    WeatherData *-- "1" AreaCode
+    WeatherData *-- "1" RectangularExtent
+    WeatherData *-- "1" AltitudeLower
+    WeatherData *-- "1" AltitudeHigher
+    WeatherData *-- "1" WindDirectionDegrees
+    WeatherData *-- "1" WindSpeedKnots
+    WeatherData *-- "1" ObservationDate
+    WeatherData *-- "1" StartTime
+    WeatherData *-- "1" EndTime
+    WeatherData *-- "1" WeatherPersonEmail
+    RectangularExtent *-- "1" GeoCoordinates
+}
+
+package "User Identity Aggregate" <<Aggregate>> {
+    class User <<Aggregate Root>> {
+    }
+
+    class UserEmail <<Value Object>> {
+        + address: String
+    }
+
+    class WeatherPerson <<Entity>> {
+        + designation: String
+    }
+
+    class Pilot <<Entity>> {
+    }
+
+    class FlightControlOperator <<Entity>> {
+    }
+
+    User *-- "1" UserEmail
+    WeatherPerson --|> User
+    Pilot --|> User
+    FlightControlOperator --|> User
+}
+
+WeatherData "0..*" ..> "1" AirControlArea
+WeatherData "0..*" ..> "1" WeatherPerson
+
+@enduml

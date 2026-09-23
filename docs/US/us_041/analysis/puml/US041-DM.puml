@@ -1,0 +1,39 @@
+@startuml
+skinparam style strictuml
+hide empty members
+
+left to right direction
+title Register Weather Data \ndomain model (DDD aggregates)
+
+package "WeatherData Aggregate" <<Aggregate>> {
+    class WeatherData <<Aggregate Root>> {
+    }
+
+    class ObservationDate <<Value Object>> {
+        + date: String
+    }
+
+    class WindDirectionDegrees <<Value Object>> {
+        + value: Double
+    }
+
+    class WindSpeedMetersPerSecond <<Value Object>> {
+        + value: Double
+    }
+
+    class AreaCode <<Value Object>> {
+        + code : String
+    }
+
+    class WeatherPersonEmail <<Value Object>> {
+        + email: String
+    }
+
+    WeatherData *-- "1"  ObservationDate : has
+    WeatherData *-- "1"  WindDirectionDegrees : has
+    WeatherData *-- "1"  WindSpeedMetersPerSecond : has
+    WeatherData *-- "1..*" AreaCode : has
+    WeatherData *-- "1"  WeatherPersonEmail : has
+}
+
+@enduml

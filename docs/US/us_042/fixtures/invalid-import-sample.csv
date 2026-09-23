@@ -1,0 +1,5 @@
+area_code,observation_at,wind_direction_deg,wind_speed_mps
+999,2026-06-22T05:00:00,90,12.86
+121,not-a-datetime,105,9.26
+121,2026-06-22T05:00:00,400,5.0
+121,2026-06-22T05:00:00,90,-1.0

@@ -1,0 +1,55 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "Backoffice Operator" as BOP
+participant ":RegisterCustomerCollaboratorController" as Ctrl
+participant ":RegisterCustomerCollaboratorService" as Svc
+participant ":CustomerValidationService" as CustVal
+participant ":CustomerCollaboratorRepository" as Repo
+participant ":UserManagementService" as UserSvc
+participant "collaborator:CustomerCollaborator" as Collab
+
+BOP -> Ctrl : registerCustomerCollaborator(customerType, customerRef, email, name, phone, position)
+activate Ctrl
+
+    Ctrl -> Svc : registerCustomerCollaborator(customerType, customerRef, email, name, phone, position)
+    activate Svc
+
+        Svc -> CustVal : ensureCustomerExists(customerType, customerRef)
+        activate CustVal
+        CustVal --> Svc : ok
+        deactivate CustVal
+
+        Svc -> Repo : existsByEmailAndCustomer(email, customerType, customerRef)
+        activate Repo
+        Repo --> Svc : exists?
+        deactivate Repo
+
+        alt duplicate collaborator
+            Svc --> Ctrl : errorDuplicateCollaborator
+            Ctrl --> BOP : displayError("Collaborator already exists for customer")
+        else valid new collaborator
+            Svc -> UserSvc : registerUser(email, name, phone)
+            activate UserSvc
+            UserSvc --> Svc : createdSystemUser
+            deactivate UserSvc
+
+            Svc -> Collab** : new(email, phone, customerType, customerRef, position)
+            activate Collab
+            Collab -> Collab : validate()
+            Collab --> Svc : collaboratorInstance
+            deactivate Collab
+
+            Svc -> Repo : save(collaboratorInstance)
+            activate Repo
+            Repo --> Svc : savedCollaborator
+            deactivate Repo
+
+            Svc --> Ctrl : success(savedCollaborator)
+            Ctrl --> BOP : displaySuccess
+        end
+
+    deactivate Svc
+deactivate Ctrl
+@enduml

@@ -1,0 +1,66 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "Backoffice Operator" as Admin
+participant ":FlightController" as Ctrl
+participant ":FlightFactory" as Factory
+participant "flight:Flight" as Flt
+database "Repository" as Repo
+
+Admin -> Ctrl : scheduleFlight(flightDesignator, companyId, type, routeId, departureDateTime, scheduledArrival, aircraftId, passengerCount, cargoWeight, flightPlanIds, departureSlots)
+activate Ctrl
+
+    Ctrl -> Repo : existsByFlightDesignator(flightDesignator)
+    activate Repo
+    alt designator already exists
+        Repo --> Ctrl : true
+        deactivate Repo
+        Ctrl --> Admin : errorDuplicateFlightDesignator
+    else designator is new
+        Repo --> Ctrl : false
+        deactivate Repo
+
+        Ctrl -> Factory : build(flightDesignator, companyId, type, routeId, departureDateTime, scheduledArrival, aircraftId, passengerCount, cargoWeight, flightPlanIds, departureSlots)
+        activate Factory
+
+            Factory -> Flt** : new(flightDesignator, companyId, type, routeId, departureDateTime, scheduledArrival, aircraftId, passengerCount, cargoWeight, flightPlanIds, departureSlots)
+            activate Flt
+
+                note over Flt
+                    **INVARIANT:**
+                    **departureSlots**
+                    non-empty (1..*).
+                    Each slot:
+                    **dayOfWeek**,
+                    **departureTime**.
+                    **flightDesignator**
+                    globally unique
+                    in the system.
+                    **type** valid
+                    **FlightType**.
+                end note
+
+                Flt -> Flt : validate()
+                Flt --> Factory : instance
+            deactivate Flt
+
+            Factory --> Ctrl : flight
+        deactivate Factory
+
+        Ctrl -> Repo : save(flight)
+        activate Repo
+            note right of Repo
+                Unique constraint on
+                **flightDesignator** as
+                final safeguard.
+            end note
+            Repo --> Ctrl : success
+        deactivate Repo
+
+        Ctrl --> Admin : displaySuccessMessage
+    end
+
+deactivate Ctrl
+
+@enduml

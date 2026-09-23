@@ -1,0 +1,75 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "Air Transport Company\nCollaborator" as Atcc
+participant ":AddAircraftToFleetController" as Ctrl
+participant ":AddAircraftToFleetService" as Svc
+participant ":AircraftRepository" as AirRepo
+participant ":AircraftModelRepository" as ModelRepo
+participant "aircraft:Aircraft" as Ac
+
+Atcc -> Ctrl : addAircraft(companyName, modelName,\nengineModelName, registration,\ncountryIsoCode, seatsByClass,\nstatus)
+activate Ctrl
+
+    Ctrl -> Svc : addAircraft(...)
+    activate Svc
+
+        Svc -> AirRepo : existsByRegistration(registration)
+        activate AirRepo
+        AirRepo --> Svc : exists (boolean)
+        deactivate AirRepo
+
+        alt registration already used
+            Svc --> Ctrl : errorDuplicateRegistration
+            Ctrl --> Atcc : displayError("Registration already exists")
+
+        else registration is unique
+
+            Svc -> ModelRepo : findByModelName(modelName)
+            activate ModelRepo
+            ModelRepo --> Svc : model (or empty)
+            deactivate ModelRepo
+
+            alt model not found or engine not valid for model
+                Svc --> Ctrl : errorInvalidModelOrEngine
+                Ctrl --> Atcc : displayError("Invalid model or engine configuration")
+
+            else model and engine OK
+
+                alt total seats exceed model capacity
+                    Svc --> Ctrl : errorExceedsCapacity
+                    Ctrl --> Atcc : displayError("Seat total exceeds model capacity")
+
+                else capacity OK
+
+                    Svc -> Ac** : new(registration, cabin, country,\ncompany, model, engine, status)
+                    activate Ac
+
+                        note over Ac
+                            **INVARIANTS:**
+                            - registration globally unique (checked before build)
+                            - cabin seat sum <= model max capacity
+                            - operational status set
+                        end note
+
+                        Ac -> Ac : validate()
+                        Ac --> Svc : instance
+
+                    deactivate Ac
+
+                    Svc -> AirRepo : save(instance)
+                    activate AirRepo
+                    AirRepo --> Svc : saved
+                    deactivate AirRepo
+
+                    Svc --> Ctrl : success
+                    Ctrl --> Atcc : displaySuccess
+                end
+            end
+        end
+
+    deactivate Svc
+deactivate Ctrl
+
+@enduml

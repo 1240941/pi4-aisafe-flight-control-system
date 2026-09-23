@@ -1,0 +1,88 @@
+@startuml Class Diagram US057
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+
+package "eapli.aicontrol.aircraftmodelmanagement.application" {
+    class AddCertifiedEngineController {
+        - authz: AuthorizationService
+        - service: AddCertifiedEngineService
+        + addCertifiedEngine(aircraftModelName: String, engineModelName: String): void
+    }
+
+    class AddCertifiedEngineService {
+        - aircraftRepo: AircraftModelRepository
+        - engineRepo: EngineModelRepository
+        - compatibilityPolicy: EngineCompatibilityPolicy
+        + addCertifiedEngine(aircraftModelName: String, engineModelName: String): void
+    }
+}
+
+package "eapli.aicontrol.aircraftmodelmanagement.domain" {
+    class AircraftModel {
+        - id: AircraftModelId
+        - type: AircraftType
+        - certifiedEngineNames: Set<CertifiedEngineName>
+        + modelName(): String
+        + type(): AircraftType
+        + addCertifiedEngine(engineName: String): void
+    }
+
+    class AircraftModelId <<Value Object, @Embeddable>> {
+        + modelName(): String
+    }
+
+    class CertifiedEngineName <<Value Object, @Embeddable>> {
+        + value(): String
+    }
+
+    class EngineCompatibilityPolicy {
+        + isCompatible(aircraftType: AircraftType, engineType: EngineType): boolean
+    }
+
+    enum AircraftType
+}
+
+package "eapli.aicontrol.enginemodelmanagement.domain" {
+    class EngineModel {
+        + name(): String
+        + type(): EngineType
+    }
+
+    enum EngineType
+}
+
+package "eapli.aicontrol.aircraftmodelmanagement.repositories" {
+    interface AircraftModelRepository {
+        + ofIdentity(modelName: String): Optional<AircraftModel>
+        + save(aircraftModel: AircraftModel): AircraftModel
+    }
+}
+
+package "eapli.aicontrol.enginemodelmanagement.repositories" {
+    interface EngineModelRepository {
+        + findAll(): Iterable<EngineModel>
+    }
+}
+
+package "eapli.aicontrol.app.backoffice.console.presentation.aircraftmodel" {
+    class AddCertifiedEngineUI {
+        - controller: AddCertifiedEngineController
+        + show(): boolean
+    }
+}
+
+AddCertifiedEngineUI --> AddCertifiedEngineController : uses
+AddCertifiedEngineController --> AddCertifiedEngineService : delegates
+AddCertifiedEngineController ..> AiControlRoles : role check
+
+AddCertifiedEngineService --> AircraftModelRepository : load/save
+AddCertifiedEngineService --> EngineModelRepository : findAll()
+AddCertifiedEngineService --> EngineCompatibilityPolicy : validate compatibility
+
+AddCertifiedEngineService --> AircraftModel : mutate certified engines
+AddCertifiedEngineService --> EngineModel : read engine type
+AircraftModel *-- AircraftModelId
+AircraftModel *-- CertifiedEngineName
+
+@enduml

@@ -1,0 +1,115 @@
+@startuml US077-SD
+skinparam shadowing false
+skinparam monochrome true
+
+title US077 - Deactivate pilot in company roster
+
+actor "Air Transport Company Collaborator" as ATCC
+participant ":DeactivatePilotUI" as UI
+participant ":DeactivatePilotController" as Ctrl
+participant ":DeactivatePilotService" as Svc
+participant ":AuthorizationService" as Authz
+participant ":PersistenceContext" as Ctx
+participant ":RepositoryFactory" as Factory
+participant ":DomainUserRepository" as UserRepo
+participant ":PilotRepository" as PilotRepo
+participant ":FlightPlanRepository" as PlanRepo
+participant "pilot:Pilot" as Pilot
+
+ATCC -> UI : deactivate pilot\n(pilot email)
+activate UI
+
+UI -> Ctrl : deactivatePilot(pilotEmail)
+activate Ctrl
+
+    Ctrl -> Authz : ensureAuthenticatedUserHasAnyOf(\nAIR_TRANSPORT_COMPANY_COLLABORATOR)
+    Authz --> Ctrl : ok
+
+    Ctrl -> Authz : session()
+    Authz --> Ctrl : session
+    Ctrl -> Ctrl : collaboratorEmail =\nsession.authenticatedUser().email()
+
+    Ctrl -> Svc : deactivatePilot(pilotEmail, collaboratorEmail)
+    activate Svc
+
+        Svc -> Ctx : repositories()
+        Ctx --> Svc : Factory (configured)
+
+        alt local dev/test
+          Factory --> Svc : InMemoryRepositoryFactory
+        else deployment
+          Factory --> Svc : JpaRepositoryFactory
+        end
+
+        Svc -> Factory : domainUsers() / pilots() / flightPlans()
+        Factory --> Svc : UserRepo, PilotRepo, PlanRepo
+
+        Svc -> UserRepo : airTransportCompanyNameForUserEmail(collaboratorEmail)
+        UserRepo --> Svc : Optional companyName
+
+        alt no company scope
+            Svc --> Ctrl : IllegalStateException
+        else company resolved
+            Svc -> PilotRepo : findByEmail(UserEmail)
+            PilotRepo --> Svc : Optional pilot
+
+            alt pilot not found
+                Svc --> Ctrl : IllegalArgumentException
+            else pilot found
+                alt pilot not in company\nor already INACTIVE
+                    Svc --> Ctrl : IllegalArgumentException
+                else pilot ACTIVE in company roster
+                    Svc -> PlanRepo : existsAssignedToPilotEmail(pilotEmail)
+                    PlanRepo --> Svc : hasAssignedPlans
+
+                    alt has assigned registered flight plans (US080)
+                        Svc --> Ctrl : IllegalArgumentException
+                    else no assigned plans
+                        Svc -> Pilot : deactivate()
+                        activate Pilot
+                            note over Pilot
+                                pilotStatus := INACTIVE
+                            end note
+                        Pilot --> Svc : ok
+                        deactivate Pilot
+
+                        Svc -> PilotRepo : update(pilot)
+                        PilotRepo --> Svc : updatedPilot
+                        Svc --> Ctrl : success(updatedPilot)
+                    end
+                end
+            end
+        end
+
+    deactivate Svc
+Ctrl --> UI : result
+deactivate Ctrl
+UI --> ATCC : success / error message
+deactivate UI
+
+== Deployment persistence path (pilot update) ==
+box "JpaPilotRepository + PilotMapper + PostgreSQL" #DDDDDD
+participant ":JpaPilotRepository" as JpaPilot
+participant ":PilotMapper" as PilotMap
+participant "PilotDTO" as PilotDto
+database "PostgreSQL" as Pg
+end box
+
+PilotRepo -> JpaPilot : findByEmail / update [when JPA mode]
+JpaPilot -> PilotMap : toDomain / toDto
+PilotMap --> JpaPilot : PilotDto
+JpaPilot -> Pg : read/write PilotDTO
+
+== Deployment persistence path (assignment check) ==
+box "JpaFlightPlanRepository + REGISTERED_FLIGHT_PLAN" #DDDDDD
+participant ":JpaFlightPlanRepository" as JpaPlan
+participant "RegisteredFlightPlanDTO" as PlanDto
+database "PostgreSQL" as Pg2
+end box
+
+PlanRepo -> JpaPlan : existsAssignedToPilotEmail [when JPA mode]
+JpaPlan -> Pg2 : COUNT WHERE pilot_email = :email\n(table REGISTERED_FLIGHT_PLAN)
+Pg2 --> JpaPlan : count
+JpaPlan --> PlanRepo : boolean
+
+@enduml

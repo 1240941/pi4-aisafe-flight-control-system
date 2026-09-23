@@ -1,0 +1,6 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+
+# Shell scripts and config (avoid bash\r on Linux deploy)
+*.sh text eol=lf
+*.properties text eol=lf

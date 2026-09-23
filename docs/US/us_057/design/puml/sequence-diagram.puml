@@ -1,0 +1,56 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "Backoffice Operator" as BO
+participant "AddCertifiedEngineUI" as UI
+participant "AddCertifiedEngineController" as Ctrl
+participant "AuthorizationService" as Authz
+participant "AddCertifiedEngineService" as Svc
+participant "AircraftModelRepository" as AircraftRepo
+participant "EngineModelRepository" as EngineRepo
+participant "EngineCompatibilityPolicy" as Policy
+
+BO -> UI : submit aircraftModelName, engineModelName
+activate UI
+
+UI -> Ctrl : addCertifiedEngine(aircraftModelName, engineModelName)
+activate Ctrl
+
+Ctrl -> Authz : ensureAuthenticatedUserHasAnyOf(BACKOFFICE_OPERATOR)
+Authz --> Ctrl : authorized
+
+Ctrl -> Svc : addCertifiedEngine(aircraftModelName, engineModelName)
+activate Svc
+
+Svc -> AircraftRepo : ofIdentity(aircraftModelName)
+AircraftRepo --> Svc : AircraftModel
+
+Svc -> EngineRepo : findAll()
+EngineRepo --> Svc : Iterable<EngineModel>
+Svc -> Svc : find engine by name
+
+Svc -> Policy : isCompatible(aircraft.type, engine.type)
+Policy --> Svc : boolean
+
+alt incompatible types
+    Svc --> Ctrl : IllegalArgumentException
+    Ctrl --> UI : show validation error
+else compatible
+    alt duplicate engine in certified list
+        Svc --> Ctrl : IllegalArgumentException
+        Ctrl --> UI : show duplicate error
+    else valid
+        Svc -> AircraftRepo : save(updatedAircraftModel)
+        AircraftRepo --> Svc : persisted
+        Svc --> Ctrl : success
+        Ctrl --> UI : success
+    end
+end
+
+deactivate Svc
+deactivate Ctrl
+UI --> BO : operation result
+deactivate UI
+
+@enduml

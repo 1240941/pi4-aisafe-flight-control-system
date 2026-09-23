@@ -1,0 +1,60 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "Backoffice Operator" as Admin
+participant ":RegisterAirControlAreaController" as Ctrl
+participant ":RegisterAirControlAreaService" as Svc
+participant ":AirControlAreaRepository" as Repo
+participant "area:AirControlArea" as Area
+
+Admin -> Ctrl : registerAirControlArea(areaCode,\ncorner1Lat, corner1Long,\ncorner2Lat, corner2Long,\nminFuelAtArrival)
+activate Ctrl
+
+Ctrl -> Svc : registerAirControlArea(...)
+activate Svc
+
+Svc -> Repo : existsByAreaCode(areaCode)
+activate Repo
+Repo --> Svc : boolean
+deactivate Repo
+
+alt area code exists
+    Svc --> Ctrl : throws IllegalArgumentException
+
+else area code is unique
+
+    Svc -> Area : create(areaCode,\nRectangularExtent,\nminFuelAtArrival)
+    activate Area
+
+        alt invalid coordinates (out of bounds)
+            Area --> Svc : throws IllegalArgumentException
+
+        else valid coordinates
+
+            note right of Area
+            Validates:
+            - coordinate bounds
+            - minFuelAtArrival >= 0
+            - min < max constraints
+            end note
+
+            Area --> Svc : AirControlArea instance
+        end
+
+    deactivate Area
+
+    Svc -> Repo : save(areaInstance)
+    activate Repo
+    Repo --> Svc : savedArea
+    deactivate Repo
+
+    Svc --> Ctrl : AirControlArea
+end
+
+Ctrl --> Admin : result returned
+
+deactivate Svc
+deactivate Ctrl
+
+@enduml

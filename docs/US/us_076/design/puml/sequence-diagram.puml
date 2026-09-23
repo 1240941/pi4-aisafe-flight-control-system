@@ -1,0 +1,66 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+title US076 - List Pilot Roster
+
+actor "Air Transport Company\nCollaborator" as Actor
+participant ":ListPilotRosterUI" as UI
+participant ":ListPilotRosterController" as Ctrl
+participant ":AuthorizationService" as Authz
+participant ":ListPilotRosterService" as Svc
+participant ":PersistenceContext" as Ctx
+participant ":RepositoryFactory" as Factory
+participant ":AirTransportCompanyCollaboratorRepository" as CollabRepo
+participant ":PilotRepository" as PilotRepo
+
+Actor -> UI : request pilot roster
+activate UI
+
+UI -> Ctrl : listRoster()
+activate Ctrl
+
+Ctrl -> Authz : ensureAuthenticatedUserHasAnyOf(ATCC)
+Authz --> Ctrl : ok
+
+Ctrl -> Svc : listRoster()
+activate Svc
+
+Svc -> Ctx : repositories()
+Ctx --> Svc : RepositoryFactory
+
+alt dev/test
+    Factory --> Svc : InMemoryRepositoryFactory
+else deploy
+    Factory --> Svc : JpaRepositoryFactory
+end
+
+Svc -> Factory : pilotRepository() / collaboratorRepository()
+Factory --> Svc : PilotRepo, CollabRepo
+
+Svc -> CollabRepo : findByEmail(authenticatedUser)
+CollabRepo --> Svc : collaborator
+
+alt no collaborator or no clearance
+    Svc --> Ctrl : authorization error
+    Ctrl --> UI : displayError("Unauthorized")
+else valid collaborator
+
+    Svc -> PilotRepo : findByCompanyName(collaborator.companyName)
+    PilotRepo --> Svc : pilots
+
+    alt empty list
+        Svc --> Ctrl : empty result
+        Ctrl --> UI : showMessage("No pilots found")
+    else pilots found
+        Svc --> Ctrl : pilot list
+        Ctrl --> UI : display table(pilots)
+    end
+
+end
+
+deactivate Svc
+deactivate Ctrl
+deactivate UI
+
+@enduml

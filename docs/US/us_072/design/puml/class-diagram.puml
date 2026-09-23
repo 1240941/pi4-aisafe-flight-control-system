@@ -1,0 +1,83 @@
+@startuml class-diagram
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+
+title US072 - List an air transport company's fleet (design sketch)
+
+package "eapli.aicontrol.fleet.application" {
+    class ListFleetController {
+        - authz: AuthorizationService
+        - service: ListFleetService
+        + listMyFleet(): Iterable<Aircraft>
+        + listMyFleetByModel(model: String): Iterable<Aircraft>
+        + listMyFleetByMaker(maker: String): Iterable<Aircraft>
+        + listMyFleetByCapacity(capacity: Integer): Iterable<Aircraft>
+        + listMyFleetByAge(ageYears: Integer): Iterable<Aircraft>
+    }
+
+    class ListFleetService {
+        - aircraftRepository: AircraftRepository
+        + listFleet(companyName: String): Iterable<Aircraft>
+        + listFleetByModel(companyName: String, model: String): Iterable<Aircraft>
+        + listFleetByMaker(companyName: String, maker: String): Iterable<Aircraft>
+        + listFleetByCapacity(companyName: String, capacity: Integer): Iterable<Aircraft>
+        + listFleetByAge(companyName: String, ageYears: Integer): Iterable<Aircraft>
+    }
+}
+
+package "eapli.aicontrol.fleet.domain" {
+    class Aircraft {
+        + registration(): String
+        + operationalStatus(): OperationalStatus
+        + manufactureDate(): Date
+        + modelName(): String
+        + maker(): String
+        + capacity(): Integer
+    }
+
+    enum OperationalStatus {
+        ACTIVE
+        MAINTENANCE
+        RETIRED
+    }
+}
+
+package "eapli.aicontrol.fleet.repositories" {
+    interface AircraftRepository {
+        + findByCompany(companyName: String): Iterable<Aircraft>
+        + findByCompanyAndModel(companyName: String, model: String): Iterable<Aircraft>
+        + findByCompanyAndMaker(companyName: String, maker: String): Iterable<Aircraft>
+        + findByCompanyAndCapacity(companyName: String, capacity: Integer): Iterable<Aircraft>
+        + findByCompanyAndAge(companyName: String, ageYears: Integer): Iterable<Aircraft>
+    }
+}
+
+package "eapli.framework.infrastructure.authz.application" {
+    interface AuthorizationService
+}
+
+package "eapli.aicontrol.infrastructure.application.authz" {
+    class AiControlRoles {
+        + AIR_TRANSPORT_COMPANY_COLLABORATOR: Role
+    }
+}
+
+ListFleetController --> AuthorizationService
+ListFleetController --> ListFleetService
+ListFleetController ..> AiControlRoles : role check
+
+ListFleetService --> AircraftRepository
+ListFleetService --> Aircraft : read only
+Aircraft --> OperationalStatus
+
+note bottom of ListFleetService
+US072 family mapping:
+- US072  : list all fleet aircraft for collaborator company
+- US072a : filter by model
+- US072b : filter by maker
+- US072c : filter by capacity (passengers)
+- US072d : filter by age
+end note
+
+@enduml

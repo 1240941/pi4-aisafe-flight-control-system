@@ -1,0 +1,52 @@
+@startuml
+' Avoid package <<stereotypes>> and strictuml: breaks SVG in PlantUML 1.2024.x
+hide empty members
+left to right direction
+title Domain Model - US030 Authentication and Authorization
+
+package "Authentication and User Identity (Framework)" {
+    class SystemUser {
+        + username: Username
+        + email: EmailAddress
+        + name: Name
+        + roles: RoleSet
+        + active: boolean
+    }
+
+    class "Username (VO, @Embeddable)" as Username
+    class "EmailAddress (VO, @Embeddable)" as EmailAddress
+    class "Name (VO, @Embeddable)" as Name
+    class "RoleSet (VO, @Embeddable)" as RoleSet
+
+    enum UserStatus {
+        ENABLED
+        DISABLED
+    }
+
+    SystemUser *-- "1" Username
+    SystemUser *-- "1" EmailAddress
+    SystemUser *-- "1" Name
+    SystemUser *-- "1" RoleSet
+    SystemUser ..> UserStatus : derived from active
+}
+
+package "Project roles (AiControl)" {
+    class AiControlRoles {
+        + ADMIN
+        + BACKOFFICE_OPERATOR
+        + WEATHER_PERSON
+        + FLIGHT_CONTROL_OPERATOR
+        + AIR_TRANSPORT_COMPANY_COLLABORATOR
+        + PILOT
+    }
+}
+
+note as N1
+  Login: email and password at UI;
+  application resolves to Username, then Authenticator.
+  Session used by AuthorizationService on protected use cases.
+end note
+
+AiControlRoles ..> SystemUser
+
+@enduml

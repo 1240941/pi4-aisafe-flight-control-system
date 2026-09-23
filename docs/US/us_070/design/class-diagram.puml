@@ -1,0 +1,82 @@
+@startuml Class Diagram US070
+title US070 - Add aircraft to air transport company fleet
+
+package "eapli.aicontrol.aircraftmanagement.domain" {
+
+    class Aircraft {
+        - registration: AircraftRegistration
+        - cabinConfiguration: CabinConfiguration
+        - countryOfRegistration: CountryIsoCode
+        - owningCompanyName: AirTransportCompanyName
+        - modelName: AircraftModelName
+        - engineModelName: EngineModelName
+        - status: OperationalStatus
+        + Aircraft(...)
+        + registration(): AircraftRegistration
+    }
+
+    enum OperationalStatus {
+        ACTIVE
+        MAINTENANCE
+        RETIRED
+    }
+
+    class CabinConfiguration
+    class AircraftRegistration
+    class CountryIsoCode
+    class AirTransportCompanyName
+    class AircraftModelName
+    class EngineModelName
+
+    Aircraft *-- "1" CabinConfiguration
+    Aircraft *-- "1" AircraftRegistration
+    Aircraft *-- "1" CountryIsoCode
+    Aircraft *-- "1" AirTransportCompanyName
+    Aircraft *-- "1" AircraftModelName
+    Aircraft *-- "1" EngineModelName
+}
+
+package "eapli.aicontrol.aircraftmanagement.application" {
+
+    class AddAircraftToFleetController {
+        - service: AddAircraftToFleetService
+        + AddAircraftToFleetController(...)
+        + addAircraft(...): Aircraft
+    }
+
+    class AddAircraftToFleetService {
+        - aircraftRepository: AircraftRepository
+        - aircraftModelRepository: AircraftModelRepository
+        + AddAircraftToFleetService(...)
+        + addAircraft(...): Aircraft
+    }
+
+}
+
+package "eapli.aicontrol.aircraftmanagement.repositories" {
+
+    interface AircraftRepository {
+        + existsByRegistration(registration: String): boolean
+        + save(aircraft: Aircraft): Aircraft
+    }
+
+    interface AircraftModelRepository {
+        + findByModelName(name: String): Optional<AircraftModel>
+    }
+
+}
+
+package "eapli.aicontrol.aircraftmodelmanagement.domain" <<Frame>> {
+
+    class AircraftModel {
+        + maxPassengerSeats(): int
+    }
+
+}
+
+AddAircraftToFleetController --> AddAircraftToFleetService : delegates to >
+AddAircraftToFleetService --> AircraftRepository : persists >
+AddAircraftToFleetService --> AircraftModelRepository : loads capacity / engine rules >
+AircraftModelRepository ..> AircraftModel
+
+@enduml

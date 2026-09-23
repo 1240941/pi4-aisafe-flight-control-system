@@ -1,0 +1,10 @@
+============================================================
+           FINAL SIMULATION REPORT (US109)
+============================================================
+
+FINAL VALIDATION RESULT: FAIL
+
+--- Summary ---
+Safety events - too-close-now: 1, predicted conflicts: 0
+
+FINAL VALIDATION RESULT: FAIL

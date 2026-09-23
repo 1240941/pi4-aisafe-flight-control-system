@@ -1,0 +1,54 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "Weather Person" as Actor
+participant ":WeatherDataController" as Ctrl
+participant ":WeatherDataFactory" as Factory
+participant "data:WeatherData" as Model
+database "Repository" as Repo
+
+Actor -> Ctrl : registerWeatherData(airControlAreaId, observationDate, dataSourceId, windDirectionDegrees, windSpeedMetersPerSecond)
+activate Ctrl
+
+    Ctrl -> Repo : existsByAreaDateAndSource(airControlAreaId, observationDate, dataSourceId)
+    activate Repo
+    alt data already exists
+        Repo --> Ctrl : true
+        deactivate Repo
+        Ctrl --> Actor : errorDuplicateWeatherData
+    else data is new
+        Repo --> Ctrl : false
+        deactivate Repo
+
+        Ctrl -> Factory : build(airControlAreaId, observationDate, dataSourceId, windDirectionDegrees, windSpeedMetersPerSecond)
+        activate Factory
+
+            Factory -> Model** : new(airControlAreaId, observationDate, dataSourceId, windDirectionDegrees, windSpeedMetersPerSecond)
+            activate Model
+
+                note over Model
+                    **INVARIANT:**
+                    Combination of **area**,
+                    **date**, and **source**
+                    must be unique.
+                    **windSpeed** and **direction**
+                    must be positive.
+                end note
+
+                Model -> Model : validate()
+                Model --> Factory : instance
+            deactivate Model
+
+            Factory --> Ctrl : weatherData
+        deactivate Factory
+
+        Ctrl -> Repo : save(weatherData)
+        activate Repo
+            Repo --> Ctrl : success
+        deactivate Repo
+
+        Ctrl --> Actor : displaySuccessMessage
+    end
+deactivate Ctrl
+@enduml

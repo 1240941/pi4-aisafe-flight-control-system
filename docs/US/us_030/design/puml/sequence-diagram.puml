@@ -1,0 +1,64 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "Backoffice User" as User
+participant "LoginUI" as LoginUI
+participant ":AuthenticationCredentialHandler" as CredHandler
+participant ":UserRepository\n(resolve email)" as Users
+participant ":Authenticator\n(AuthzRegistry)" as Authn
+participant ":ProtectedOperationController" as Ctrl
+participant ":AuthorizationService" as Authz
+participant ":ProtectedApplicationService" as Svc
+
+User -> LoginUI : submit(email, password)
+activate LoginUI
+
+LoginUI -> CredHandler : authenticated(email, password, onlyWithThisRole)
+activate CredHandler
+
+CredHandler -> Users : find username for email
+activate Users
+Users --> CredHandler : username or absent
+deactivate Users
+
+alt email does not match any user
+    CredHandler --> LoginUI : false
+    LoginUI --> User : Wrong email or password.
+else username resolved
+    CredHandler -> Authn : authenticate(username, password, onlyWithThisRole)
+    activate Authn
+    Authn --> CredHandler : session absent or present
+    deactivate Authn
+
+    alt authentication failed
+        CredHandler --> LoginUI : false
+        LoginUI --> User : Wrong email or password.
+    else authentication succeeded
+        CredHandler --> LoginUI : true
+    end
+end
+
+deactivate CredHandler
+deactivate LoginUI
+
+== if user authenticated ==
+
+User -> Ctrl : executeProtectedOperation()
+activate Ctrl
+
+    Ctrl -> Authz : ensureAuthenticatedUserHasAnyOf(required roles...)
+    activate Authz
+    Authz --> Ctrl : authorized
+    deactivate Authz
+
+    Ctrl -> Svc : execute()
+    activate Svc
+    Svc --> Ctrl : result
+    deactivate Svc
+
+Ctrl --> User : operation result
+deactivate Ctrl
+
+
+@enduml

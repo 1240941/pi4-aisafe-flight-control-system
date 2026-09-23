@@ -1,0 +1,125 @@
+@startuml Class Diagram US074
+title US074 - Deactivate flight route (InMemory dev/test, JPA deploy)
+skinparam linetype ortho
+hide empty members
+
+package "eapli.aicontrol.flightroutemanagement.application" {
+  class DeactivateFlightRouteController {
+    -service: DeactivateFlightRouteService
+    -authorizationService: AuthorizationService
+    -auditLog: RemoteAccessAuditLog
+    +deactivateRoute(routeName, effectiveFrom): FlightRoute
+  }
+
+  class DeactivateFlightRouteService {
+    -routeRepository: FlightRouteRepository
+    -flightRepository: FlightRepository
+    -domainUsers: DomainUserRepository
+    +deactivateRouteForMyCompany(...): FlightRoute
+  }
+
+  interface RemoteAccessAuditLog
+}
+
+package "eapli.aicontrol.flightroutemanagement.domain" {
+  class FlightRoute {
+    -routeName: RouteName
+    -companyName: AirTransportCompanyName
+    -status: RouteStatus
+    -deactivationEffectiveDate: LocalDate
+    +scheduleDeactivation(effectiveFrom: LocalDate)
+    +isAvailableForDepartureOn(date: LocalDate): boolean
+  }
+
+  enum RouteStatus {
+    ACTIVE
+    SUSPENDED
+    DEACTIVATION_SCHEDULED
+  }
+}
+
+package "eapli.aicontrol.*.repositories (contracts)" {
+  interface FlightRouteRepository {
+    +findByRouteName(name: String): Optional<FlightRoute>
+    +save(route: FlightRoute): FlightRoute
+  }
+  interface FlightRepository {
+    +existsPlannedFlightAfter(routeName: String, afterDate: LocalDate): boolean
+  }
+  interface DomainUserRepository {
+    +airTransportCompanyNameForUserEmail(email: String): Optional<String>
+    +hasValidSecurityClearanceForUserEmail(email: String): boolean
+  }
+}
+
+package "eapli.aicontrol.infrastructure.persistence" {
+  class PersistenceContext
+  interface RepositoryFactory
+}
+
+package "eapli.aicontrol.persistence.impl.inmemory" {
+  class InMemoryRepositoryFactory
+}
+
+package "eapli.aicontrol.persistence.impl.jpa" {
+  class JpaRepositoryFactory
+  class JpaFlightRouteRepository
+  class JpaFlightRepository
+  class "META-INF/persistence.xml" as PersistenceXml
+  class PostgreSQL <<database>>
+}
+
+package "eapli.aicontrol.persistence.impl.jpa.dto" {
+  class FlightRouteDTO
+  class FlightDTO
+}
+
+package "eapli.aicontrol.persistence.impl.jpa.mapper" {
+  class FlightRouteMapper
+  class FlightMapper
+}
+
+DeactivateFlightRouteController --> DeactivateFlightRouteService
+DeactivateFlightRouteService --> FlightRouteRepository : load/save route\n(AC5, AC7)
+DeactivateFlightRouteService --> FlightRepository : planned flights check\n(AC3)
+DeactivateFlightRouteService --> DomainUserRepository : company scope + clearance\n(AC1)
+DeactivateFlightRouteService ..> FlightRoute : scheduleDeactivation()\n(AC2, AC5)
+DeactivateFlightRouteController --> RemoteAccessAuditLog : logRemoteRequest()\n(AC6)
+
+PersistenceContext --> RepositoryFactory
+RepositoryFactory <|.. InMemoryRepositoryFactory
+RepositoryFactory <|.. JpaRepositoryFactory
+
+JpaRepositoryFactory --> JpaFlightRouteRepository
+JpaRepositoryFactory --> JpaFlightRepository
+JpaFlightRouteRepository --> FlightRouteMapper
+JpaFlightRepository --> FlightMapper
+FlightRouteMapper --> FlightRouteDTO
+FlightRouteMapper --> FlightRoute
+FlightMapper --> FlightDTO
+JpaRepositoryFactory ..> PersistenceXml
+PersistenceXml ..> PostgreSQL
+
+note right of FlightRoute
+Domain model has business rules only.
+No persistence annotations required
+for deployment mapping.
+end note
+
+note top of DeactivateFlightRouteController
+Entry point for ATCC requests (TCP app).
+Authorization and remote audit happen here.
+end note
+
+note bottom of RepositoryFactory
+Selection by configuration:
+- InMemoryRepositoryFactory -> local dev/tests
+- JpaRepositoryFactory -> deployment (PostgreSQL)
+end note
+
+note right of FlightRouteMapper
+Deployment persistence maps via DTO + Mapper.
+Domain classes stay persistence-agnostic.
+end note
+
+@enduml

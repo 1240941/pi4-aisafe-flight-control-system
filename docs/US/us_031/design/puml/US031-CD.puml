@@ -1,0 +1,154 @@
+@startuml
+hide empty members
+
+title Class Diagram (CD) - US031: Register Backoffice User
+
+package "eapli.aicontrol.usermanagement.presentation" {
+    class RegisterUserUI <<ui>> {
+        + doShow()
+    }
+}
+
+package "eapli.aicontrol.usermanagement.application" {
+    class RegisterUserController <<controller>> {
+        - service: RegisterUserService
+        - authz: AuthorizationService
+        + registerUser(...): User
+    }
+
+    class RegisterUserService <<service>> {
+        - backofficeUserRepository: BackofficeUserRepository
+        - domainUserRepository: DomainUserRepository
+        - userSvc: UserManagementService
+        + registerUser(...): User
+    }
+}
+
+package "eapli.aicontrol.usermanagement.domain" {
+    package "User Identity Aggregate" <<Aggregate>> {
+        class User <<Aggregate Root>> {
+            + name: String
+            + User(email, name, phone, security, skills, status)
+            + isSecurityClearanceValid(): boolean
+            + isSkillsAssessmentExpired(): boolean
+        }
+
+        class UserEmail <<Value Object>> {
+            - address: String
+        }
+
+        class PhoneNumber <<Value Object>> {
+            - number: String
+        }
+
+        class SecurityClearance <<Value Object>> {
+            - expiryDate: LocalDate
+        }
+
+        class SkillsAssessment <<Value Object>> {
+            - lastAssessmentDate: LocalDate
+        }
+
+        enum UserStatus <<enum>> {
+            ACTIVE
+            INACTIVE
+        }
+
+        class AdminUser <<Entity>> {
+            - adminScope: String
+        }
+
+        class BackofficeOperatorUser <<Entity>> {
+            - operationScope: String
+        }
+
+        class AirTransportCompanyCollaborator <<Entity>> {
+            - companyName: String
+            - position: String
+        }
+
+        class Pilot <<Entity>> {
+            - companyName: String
+            - position: String
+            - certifiedAircraftModelIds: List<String>
+            - pilotStatus: PilotStatus
+        }
+
+        class FlightControlOperator <<Entity>> {
+            - code: String
+            - position: String
+        }
+
+        class AirControlAreaCollaborator <<Entity>> {
+            - code: String
+            - position: String
+        }
+
+        class WeatherPerson <<Entity>> {
+            - designation: String
+        }
+
+        enum PilotStatus <<enum>> {
+            ACTIVE
+            INACTIVE
+        }
+    }
+
+    interface BackofficeUserRepository <<repository>> {
+        + existsByEmail(email: UserEmail): boolean
+        + existsByUsername(username: String): boolean
+    }
+
+    interface DomainUserRepository <<repository>> {
+        + save(user: User): User
+        + existsByEmail(email: UserEmail): boolean
+        + airTransportCompanyNameForUserEmail(email: String): Optional<String>
+    }
+}
+
+package "eapli.framework.infrastructure.authz.application" {
+    interface UserManagementService <<framework>> {
+        + registerNewUser(...): SystemUser
+        + deactivateUser(user: SystemUser): void
+    }
+}
+
+package "eapli.aicontrol.usermanagement.infrastructure" {
+    package "bootstrap" {
+        class UserBootstrapper <<bootstrapper>> {
+            - service: RegisterUserService
+            + execute(): boolean
+        }
+    }
+}
+
+' Layer relationships and orchestration
+UserBootstrapper --> RegisterUserService : utilizes >
+RegisterUserUI .> RegisterUserController
+
+RegisterUserController --> RegisterUserService : delegates to >
+RegisterUserService --> BackofficeUserRepository : framework identity >
+RegisterUserService --> DomainUserRepository : domain aggregate >
+RegisterUserService --> UserManagementService : SystemUser lifecycle >
+RegisterUserService ..> User : creates >
+
+' Aggregate Composition (DDD)
+User "1" *-- "1" UserEmail : identifies <
+User "1" *-- "1" PhoneNumber : has >
+User "1" *-- "1" SecurityClearance : has >
+User "1" *-- "1" SkillsAssessment : has >
+User "1" *-- "1" UserStatus : has >
+
+' Full Specialization Hierarchy
+User <|-- AdminUser
+User <|-- BackofficeOperatorUser
+User <|-- AirTransportCompanyCollaborator
+User <|-- Pilot
+User <|-- FlightControlOperator
+User <|-- AirControlAreaCollaborator
+User <|-- WeatherPerson
+
+Pilot "1" *-- "1" PilotStatus : has >
+
+
+@enduml

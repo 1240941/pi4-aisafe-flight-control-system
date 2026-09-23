@@ -1,0 +1,94 @@
+@startuml
+skinparam style strictuml
+hide empty members
+
+title Domain Model (DM) - US077: Deactivate Pilot in Company Roster
+
+package "User Identity Aggregate" <<Aggregate>> {
+    enum UserStatus {
+        ACTIVE
+        INACTIVE
+    }
+
+    class User <<Aggregate Root>> {
+        + name: String
+        + status: UserStatus
+    }
+
+    class UserEmail <<Value Object>> {
+        + address: String
+    }
+
+    class PhoneNumber <<Value Object>>{
+        + number: String
+    }
+
+    class SecurityClearance <<Value Object>> {
+        + expiryDate: String
+    }
+
+    class SkillsAssessment <<Value Object>> {
+        + lastAssessmentDate: String
+    }
+
+    class AirTransportCompanyName <<Value Object>>{
+         + companyName: String
+    }
+
+    class Pilot <<Entity>> {
+        + status: PilotStatus
+    }
+
+    class CertifiedAircraftModelNames <<Value Object>>{
+        + listOfNames: List<AircraftModelName>
+    }
+
+    class Position <<Value Object>>{
+        + name: String
+    }
+
+
+
+    User *-- "1" UserEmail : has
+    User *-- "1" PhoneNumber : has
+    User *-- "1" SecurityClearance : has
+    User *-- "1" SkillsAssessment : has
+
+    Pilot *-- "1" CertifiedAircraftModelNames : has
+    Pilot *-- "1" AirTransportCompanyName : has
+    Pilot *-- "1" Position : has
+}
+
+package "FlightPlan Aggregate" <<Aggregate>> {
+    enum PlanStatus {
+        DRAFT
+        VALIDATED
+    }
+    enum PlanTestStatus {
+        NOT_TESTED
+        TESTED
+        VOIDED_BY_WEATHER
+    }
+
+    class FlightPlan <<Aggregate Root>> {
+        + status: PlanStatus
+        + testStatus: PlanTestStatus
+    }
+
+    class PilotEmail <<Value Object>> {
+        + email: String
+    }
+
+    class FlightDesignator <<Value Object>>{
+        + designator: String
+    }
+
+    FlightPlan *-- "1..*" FlightDesignator : has
+    FlightPlan *-- "1" PilotEmail : has
+}
+
+FlightPlan "0..*" ..> "1" Pilot : references
+Pilot --|> User
+
+
+@enduml

@@ -1,0 +1,16 @@
+# Copy to database.local.properties (same folder) and set your DEI password.
+# database.local.properties is gitignored — do not commit credentials.
+#
+# Local dev (application.properties) uses InMemoryRepositoryFactory — no JPA for domain data.
+# For deploy, enable JPA on PostgreSQL with the settings below:
+#   - repositoryFactory → Jpa*Repository implementations
+#   - persistence.mode=remote → JPA uses persistence.xml / DEI gateway (not H2 override)
+
+persistence.repositoryFactory=eapli.aicontrol.persistence.impl.jpa.JpaRepositoryFactory
+persistence.mode=remote
+persistence.jdbc.password=YOUR_DEI_PASSWORD
+
+# Optional overrides (only if different from persistence.xml):
+# persistence.jdbc.url=jdbc:postgresql://vsgate-s1.dei.isep.ipp.pt:10478/postgres
+# persistence.jdbc.user=postgres
+# jakarta.persistence.schema-generation.database.action=update

@@ -1,0 +1,101 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+left to right direction
+
+title Domain Model - US075 Add a Pilot
+
+package "Authorization Context" {
+
+    class AiControlRoles {
+        + AIR_TRANSPORT_COMPANY_COLLABORATOR : Role
+    }
+}
+
+package "User Identity Aggregate" <<Aggregate>> {
+
+    enum PilotStatus {
+        ACTIVE
+        INACTIVE
+    }
+
+    class User <<Aggregate Root>> {
+        + name : String
+    }
+
+    class Pilot <<Entity>> {
+        + status : PilotStatus
+    }
+
+    class UserEmail <<Value Object>> {
+        + address : String
+    }
+
+    class PhoneNumber <<Value Object>> {
+        + number : String
+    }
+
+    class SecurityClearance <<Value Object>> {
+        + expiryDate : Date
+    }
+
+    class AirTransportCompanyName <<Value Object>> {
+        + companyName : String
+    }
+
+    class CertifiedAircraftModelNames <<Value Object>> {
+        + listOfNames : List<AircraftModelName>
+    }
+
+    class AircraftModelName <<Value Object>> {
+        + name : String
+    }
+
+    User *-- "1" UserEmail
+    User *-- "1" PhoneNumber
+    User *-- "1" SecurityClearance
+
+    Pilot *-- "1" AirTransportCompanyName
+    Pilot *-- "1..*" CertifiedAircraftModelNames
+
+    Pilot --|> User
+}
+
+package "AircraftModel Aggregate" <<Aggregate>> {
+
+    class AircraftModel <<Aggregate Root>> {
+    }
+
+    class AircraftModelName <<Value Object>> {
+        + name : String <<unique>>
+    }
+
+    AircraftModel *-- "1" AircraftModelName
+}
+
+package "AirTransportCompany Aggregate" <<Aggregate>> {
+
+    class AirTransportCompany <<Aggregate Root>> {
+    }
+
+    class AirTransportCompanyName <<Value Object>> {
+        + name : String <<unique>>
+    }
+
+    AirTransportCompany *-- "1" AirTransportCompanyName
+}
+
+Pilot ..> AirTransportCompany : belongs to
+Pilot ..> AircraftModel : certified for
+
+note as N1
+US075 analysis decisions:
+----
+- Pilot email must be globally unique.
+- Pilot belongs to exactly one company.
+- At least one aircraft model certification is required.
+- Collaborator company is derived from authenticated session.
+end note
+
+@enduml

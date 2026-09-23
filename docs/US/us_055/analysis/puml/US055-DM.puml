@@ -1,0 +1,97 @@
+@startuml
+skinparam style strictuml
+hide empty members
+
+left to right direction
+title  Create Aircraft Model \ndomain model (DDD aggregates)
+
+package "AircraftModel Aggregate" <<Aggregate>> {
+
+    class AircraftModel <<Aggregate Root>> {
+        + type: AircraftType
+    }
+
+    class ManufacturerName <<Value Object>> {
+        + name : String
+    }
+
+    class EngineModelName <<Value Object>> {
+         + name: String
+    }
+
+    class AircraftModelName <<Value Object>>{
+        + name: String <<unique>>
+    }
+
+    class MaxPassengerSeats <<Value Object>>{
+        + value: Integer
+    }
+
+    class MaxFuelCapacity <<Value Object>>{
+        + value: Double
+    }
+
+    enum AircraftType {
+        PASSENGER
+        CARGO
+        MIXED
+    }
+
+    class MaxRange <<Value Object>>{
+        + value: Double
+    }
+
+    class OperatingEmptyWeight <<Value Object>> {
+        + value: Double
+    }
+
+    class MaxTakeoffWeight <<Value Object>>{
+        + value: Double
+    }
+
+    class MaxLandingWeight{
+        + value: Double
+    }
+
+    class LiftCoefficient{
+        + value: Double
+    }
+
+    class DragCoefficient{
+        + value: Double
+    }
+
+    class WingArea{
+        + value: Double
+    }
+
+    class ServiceCeiling{
+        + value: Double
+    }
+
+    class CruiseSpeed{
+        + value: Double
+    }
+
+    class CertifiedEngineNames{
+        + listOfNames: List<EngineModelName>
+    }
+
+    AircraftModel *-- "1" ManufacturerName : has
+    AircraftModel *-- "1" AircraftModelName : has
+    AircraftModel *-- "1" MaxPassengerSeats : has
+    AircraftModel *-- "1" MaxFuelCapacity : has
+    AircraftModel *-- "1" MaxRange : has
+    AircraftModel *-- "1" OperatingEmptyWeight : has
+    AircraftModel *-- "1" MaxTakeoffWeight : has
+    AircraftModel *-- "1" MaxLandingWeight : has
+    AircraftModel *-- "1" LiftCoefficient : has
+    AircraftModel *-- "1" DragCoefficient : has
+    AircraftModel *-- "1" WingArea : has
+    AircraftModel *-- "1" ServiceCeiling : has
+    AircraftModel *-- "1" CruiseSpeed : has
+    AircraftModel *-- "1" CertifiedEngineNames : has
+    AircraftModel *-- "1" EngineModelName : has
+}
+
+@enduml

@@ -1,0 +1,46 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+title US072 - System sequence: list fleet by criterion (ATCC)
+
+actor "Air Transport Company\nCollaborator (ATCC)" as ATCC
+participant "ListFleetUI\n(placeholder)" as UI
+participant "ListFleetController" as Ctrl
+participant "AuthorizationService" as Authz
+participant "ListFleetService" as Svc
+participant "AircraftRepository" as Repo
+
+ATCC -> UI : request list fleet\n(+ optional criterion)
+activate UI
+UI -> Ctrl : listMyFleet*(criterion?)
+activate Ctrl
+
+Ctrl -> Authz : ensureAuthenticatedUserHasAnyOf(\nAIR_TRANSPORT_COMPANY_COLLABORATOR)
+Authz --> Ctrl : ok
+
+Ctrl -> Svc : listFleet*(companyContext, criterion?)
+activate Svc
+
+alt US072 (no criterion)
+    Svc -> Repo : findByCompany(company)
+else US072a (by model)
+    Svc -> Repo : findByCompanyAndModel(company, model)
+else US072b (by maker)
+    Svc -> Repo : findByCompanyAndMaker(company, maker)
+else US072c (by capacity)
+    Svc -> Repo : findByCompanyAndCapacity(company, capacity)
+else US072d (by age)
+    Svc -> Repo : findByCompanyAndAge(company, ageYears)
+end
+
+Repo --> Svc : Iterable<Aircraft>
+Svc --> Ctrl : Iterable<Aircraft>
+Ctrl --> UI : list result
+deactivate Svc
+deactivate Ctrl
+
+UI --> ATCC : aircraft list
+deactivate UI
+
+@enduml

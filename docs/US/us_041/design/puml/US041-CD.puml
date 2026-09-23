@@ -1,0 +1,91 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+
+title Class Diagram (CD) - US041: Register Weather Data
+
+package "eapli.aicontrol.app.backoffice.console.presentation.weatherdata" {
+    class RegisterWeatherDataUI <<ui>> {
+        + doShow()
+    }
+}
+
+package "eapli.aicontrol.app.backoffice.console.infrastructure.bootstrap" {
+    class WeatherDataBootstrapper <<bootstrap>> {
+        + execute(): boolean
+    }
+}
+
+package "eapli.aicontrol.weatherdatamanagement.application" {
+    class RegisterWeatherDataController <<controller>> {
+        - service: RegisterWeatherDataService
+        + RegisterWeatherDataController(weatherRepository, areaRepository)
+        + registerWeatherData(areaCode, date, windDirection, windSpeed): WeatherData
+    }
+
+    class RegisterWeatherDataService <<service>> {
+        - weatherRepository: WeatherDataRepository
+        - areaRepository: AirControlAreaRepository
+        + registerWeatherData(areaCode, date, windDirection, windSpeed, weatherPersonEmail): WeatherData
+    }
+}
+
+package "eapli.aicontrol.weatherdatamanagement.repositories" {
+    interface WeatherDataRepository <<repository>> {
+        + save(data: WeatherData): WeatherData
+        + findAll(): Iterable
+    }
+}
+
+package "eapli.aicontrol.weatherdatamanagement.domain" {
+    package "WeatherData Aggregate" <<Aggregate>> {
+        class WeatherData <<Aggregate Root>> {
+            + WeatherData(date, windDirection, windSpeed, areaCode, weatherPersonEmail)
+        }
+
+        class ObservationDate <<Value Object>> {
+            - date: LocalDateTime
+        }
+
+        class WindDirectionDegrees <<Value Object>> {
+            - value: Double
+        }
+
+        class WindSpeedMetersPerSecond <<Value Object>> {
+            - value: Double
+        }
+
+        class AreaCode <<Value Object>> {
+            - code: String
+        }
+
+        class WeatherPersonEmail <<Value Object>> {
+            - email: String
+        }
+    }
+}
+
+package "eapli.aicontrol.aircontrolareamanagement.repositories" {
+    interface AirControlAreaRepository <<repository>> {
+        + findByAreaCode(areaCode: String): Optional
+    }
+}
+
+RegisterWeatherDataUI .> RegisterWeatherDataController
+
+RegisterWeatherDataController --> RegisterWeatherDataService : delegates to >
+RegisterWeatherDataService --> WeatherDataRepository : persists in >
+RegisterWeatherDataService --> AirControlAreaRepository : validates area >
+RegisterWeatherDataService ..> WeatherData : creates >
+
+WeatherDataBootstrapper --> RegisterWeatherDataService : seeds via >
+WeatherDataBootstrapper ..> WeatherDataRepository : findAll() idempotency >
+
+WeatherData "1" *-- "1" ObservationDate : has >
+WeatherData "1" *-- "1" WindDirectionDegrees : has >
+WeatherData "1" *-- "1" WindSpeedMetersPerSecond : has >
+WeatherData "1" *-- "1" WeatherPersonEmail : has >
+WeatherData "1" *-- "1" AreaCode : for >
+
+@enduml

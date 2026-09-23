@@ -1,0 +1,59 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "Air Transport Company Collaborator" as Actor
+participant ":FlightRouteController" as Ctrl
+participant ":FlightRouteFactory" as Factory
+participant "route:FlightRoute" as Model
+database "Repository" as Repo
+
+Actor -> Ctrl : createFlightRoute(routeName, companyId, departureAirportId, arrivalAirportId)
+activate Ctrl
+
+    Ctrl -> Repo : existsByRouteName(routeName)
+    activate Repo
+    alt routeName already exists
+        Repo --> Ctrl : true
+        deactivate Repo
+        Ctrl --> Actor : errorDuplicateRouteName
+    else routeName is new
+        Repo --> Ctrl : false
+        deactivate Repo
+
+        Ctrl -> Factory : build(routeName, companyId, departureAirportId, arrivalAirportId)
+        activate Factory
+
+            Factory -> Model** : new(routeName, companyId, departureAirportId, arrivalAirportId)
+            activate Model
+
+                note over Model
+                    **INVARIANT:**
+                    **routeName** must be unique
+                    (format XXNNNN).
+                    **departureAirportId** !=
+                    **arrivalAirportId**.
+                    **status** is **ACTIVE**.
+                end note
+
+                Model -> Model : validate()
+                Model --> Factory : instance
+            deactivate Model
+
+            Factory --> Ctrl : flightRoute
+        deactivate Factory
+
+        Ctrl -> Repo : save(flightRoute)
+        activate Repo
+            note right of Repo
+                Unique constraint on
+                **routeName** as
+                final safeguard.
+            end note
+            Repo --> Ctrl : success
+        deactivate Repo
+
+        Ctrl --> Actor : displaySuccessMessage
+    end
+deactivate Ctrl
+@enduml

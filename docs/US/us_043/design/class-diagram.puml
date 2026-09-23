@@ -1,0 +1,105 @@
+@startuml Class Diagram US043
+title US043 - Consult weather data (InMemory dev/test, JPA deploy)
+skinparam linetype ortho
+hide empty members
+
+package "eapli.aicontrol.weatherdatamanagement.domain" {
+
+class WeatherData {
+  - areaCode: AreaCode
+  - observationDate: ObservationDate
+  - windDirectionDegrees: WindDirectionDegrees
+  - windSpeedMetersPerSecond: WindSpeedMetersPerSecond
+  - weatherPersonEmail: WeatherPersonEmail
+}
+
+}
+
+package "eapli.aicontrol.aircontrolareamanagement.domain" {
+class AirControlArea {
+  - areaCode: AreaCode
+}
+}
+
+package "eapli.aicontrol.weatherdatamanagement.application" {
+
+class ConsultWeatherDataController {
+  - service: ConsultWeatherDataService
+  + consultWeatherData(areaCode, day): Iterable<WeatherData>
+}
+
+class ConsultWeatherDataService {
+  - weatherRepository: WeatherDataRepository
+  - airControlAreaRepository: AirControlAreaRepository
+  + consultWeatherData(areaCode, day): Iterable<WeatherData>
+}
+
+class WeatherDataRepositoryProvider {
+  + {static} get(): WeatherDataRepository
+}
+
+}
+
+package "eapli.aicontrol.weatherdatamanagement.repositories" {
+interface WeatherDataRepository {
+  + findByAreaCodeAndDay(areaCode: String, day: LocalDate): Iterable<WeatherData>
+}
+}
+
+package "eapli.aicontrol.aircontrolareamanagement.repositories" {
+interface AirControlAreaRepository {
+  + findByAreaCode(areaCode: String): Optional<AirControlArea>
+}
+}
+
+package "eapli.framework.infrastructure.authz.application" {
+class AuthorizationService
+}
+
+package "eapli.aicontrol.infrastructure.persistence" {
+  class PersistenceContext
+  interface RepositoryFactory
+}
+
+package "eapli.aicontrol.persistence.impl.inmemory" {
+  class InMemoryRepositoryFactory
+  class InMemoryWeatherDataRepository
+}
+
+package "eapli.aicontrol.persistence.impl.jpa" {
+  class JpaRepositoryFactory
+  class JpaWeatherDataRepository
+  class "META-INF/persistence.xml" as PersistenceXml
+  class PostgreSQL <<database>>
+}
+
+package "eapli.aicontrol.persistence.impl.jpa.dto" {
+  class WeatherDataDTO
+}
+
+package "eapli.aicontrol.persistence.impl.jpa.mapper" {
+  class WeatherDataMapper
+}
+
+ConsultWeatherDataController --> ConsultWeatherDataService
+ConsultWeatherDataController --> AuthorizationService : WEATHER_PERSON,\nPILOT, FCO
+ConsultWeatherDataService --> WeatherDataRepository : read-only query
+ConsultWeatherDataService --> AirControlAreaRepository : area exists
+
+WeatherDataRepositoryProvider ..> PersistenceContext
+PersistenceContext --> RepositoryFactory
+RepositoryFactory <|.. InMemoryRepositoryFactory
+RepositoryFactory <|.. JpaRepositoryFactory
+
+InMemoryRepositoryFactory --> InMemoryWeatherDataRepository
+JpaRepositoryFactory --> JpaWeatherDataRepository
+InMemoryWeatherDataRepository ..|> WeatherDataRepository
+JpaWeatherDataRepository ..|> WeatherDataRepository
+
+JpaWeatherDataRepository --> WeatherDataMapper
+WeatherDataMapper --> WeatherDataDTO
+WeatherDataMapper --> WeatherData
+JpaRepositoryFactory ..> PersistenceXml
+PersistenceXml ..> PostgreSQL
+
+@enduml

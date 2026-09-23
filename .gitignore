@@ -1,0 +1,16 @@
+**/target/
+.idea/
+/eapliframework/
+
+# Local DB credentials (copy from database.local.properties.example)
+**/database.local.properties
+
+# ANTLR: IDE / wrong output dir may drop these next to hand-written Java. Real output is under target/generated-sources/.
+lprog-core-flight-dsl/src/main/java/*.tokens
+lprog-core-flight-dsl/src/main/java/*.interp
+lprog-core-flight-dsl/gen/
+
+# SCOMP C build artefacts (make in Sprint2/)
+SCOMP/**/*.o
+SCOMP/Sprint2/simulator
+SCOMP/Sprint2/simulation_report.txt

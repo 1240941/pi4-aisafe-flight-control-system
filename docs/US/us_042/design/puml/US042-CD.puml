@@ -1,0 +1,188 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+
+title US042 - Import bulk weather data (InMemory dev/test, JPA deploy)
+
+package "eapli.aicontrol.app.backoffice.console.presentation.weatherdata" {
+    class BulkImportWeatherDataUI <<ui>> {
+        + doShow()
+    }
+}
+
+package "eapli.aicontrol.weatherdatamanagement.application" {
+    class BulkImportWeatherDataController <<controller>> {
+        - authz: AuthorizationService
+        - service: BulkImportWeatherDataService
+        + importBulkWeatherData(dataSourceId, filePath): BulkWeatherImportResult
+    }
+
+    class BulkImportWeatherDataService <<service>> {
+        - weatherRepository: WeatherDataRepository
+        - areaRepository: AirControlAreaRepository
+        - parser: WeatherImportParser
+        + importBulk(dataSourceId, filePath, weatherPersonEmail): BulkWeatherImportResult
+    }
+
+    class WeatherDataRepositoryProvider {
+        + {static} get(): WeatherDataRepository
+    }
+
+    class BulkWeatherImportResult <<Read Model>> {
+        + ok: boolean
+        + importedCount: int
+    }
+
+    class ImportIssue <<Value Object>> {
+        + row: int
+        + column: int
+        + message: String
+    }
+}
+
+package "eapli.framework.infrastructure.authz.application" {
+    interface AuthorizationService <<framework>> {
+        + ensureAuthenticatedUserHasAnyOf(roles): void
+        + session(): Optional
+    }
+}
+
+package "eapli.aicontrol.weatherdatamanagement.imports" {
+    interface WeatherImportParser <<parser>> {
+        + parse(filePath: Path): WeatherParseOutcome
+    }
+
+    class CsvWeatherImportParser <<parser>> {
+        + parse(filePath: Path): WeatherParseOutcome
+    }
+
+    class WeatherParseOutcome <<Read Model>> {
+    }
+
+    class ParsedWeatherRow <<Read Model>> {
+        + areaCode: String
+        + observationDate: LocalDateTime
+        + windDirection: double
+        + windSpeed: double
+    }
+}
+
+package "eapli.aicontrol.weatherdatamanagement.repositories" {
+    interface WeatherDataRepository <<repository>> {
+        + save(data: WeatherData): WeatherData
+        + findAll(): Iterable
+    }
+}
+
+package "eapli.aicontrol.weatherdatamanagement.domain" {
+    package "WeatherData Aggregate" <<Aggregate>> {
+        class WeatherData <<Aggregate Root>> {
+        }
+
+        class ObservationDate <<Value Object>> {
+            - date: LocalDateTime
+        }
+
+        class WindDirectionDegrees <<Value Object>> {
+            - value: Double
+        }
+
+        class WindSpeedMetersPerSecond <<Value Object>> {
+            - value: Double
+        }
+
+        class AreaCode <<Value Object>> {
+            - code: String
+        }
+
+        class WeatherPersonEmail <<Value Object>> {
+            - email: String
+        }
+
+        class DataSourceId <<Value Object>> {
+            - value: String
+        }
+    }
+}
+
+package "eapli.aicontrol.aircontrolareamanagement.repositories" {
+    interface AirControlAreaRepository <<repository>> {
+        + findByAreaCode(areaCode: String): Optional
+    }
+}
+
+package "eapli.aicontrol.infrastructure.persistence" {
+    class PersistenceContext
+    interface RepositoryFactory
+}
+
+package "eapli.aicontrol.persistence.impl.inmemory" {
+    class InMemoryRepositoryFactory
+    class InMemoryWeatherDataRepository
+    class InMemoryAirControlAreaRepository
+}
+
+package "eapli.aicontrol.persistence.impl.jpa" {
+    class JpaRepositoryFactory
+    class JpaWeatherDataRepository
+    class JpaAirControlAreaRepository
+    class "META-INF/persistence.xml" as PersistenceXml
+    class PostgreSQL <<database>>
+}
+
+package "eapli.aicontrol.persistence.impl.jpa.dto" {
+    class WeatherDataDTO
+    class AirControlAreaDTO
+}
+
+package "eapli.aicontrol.persistence.impl.jpa.mapper" {
+    class WeatherDataMapper
+    class AirControlAreaMapper
+}
+
+BulkImportWeatherDataUI .> BulkImportWeatherDataController
+
+BulkImportWeatherDataController --> AuthorizationService : enforces WEATHER_PERSON >
+BulkImportWeatherDataController --> BulkImportWeatherDataService : delegates to >
+BulkImportWeatherDataService --> WeatherImportParser : parses file >
+BulkImportWeatherDataService --> WeatherDataRepository : persists in >
+BulkImportWeatherDataService --> AirControlAreaRepository : validates area >
+BulkImportWeatherDataService ..> WeatherData : creates >
+BulkImportWeatherDataService ..> BulkWeatherImportResult : returns >
+
+WeatherDataRepositoryProvider ..> PersistenceContext
+PersistenceContext --> RepositoryFactory
+RepositoryFactory <|.. InMemoryRepositoryFactory
+RepositoryFactory <|.. JpaRepositoryFactory
+
+InMemoryRepositoryFactory --> InMemoryWeatherDataRepository
+InMemoryRepositoryFactory --> InMemoryAirControlAreaRepository
+JpaRepositoryFactory --> JpaWeatherDataRepository
+JpaRepositoryFactory --> JpaAirControlAreaRepository
+InMemoryWeatherDataRepository ..|> WeatherDataRepository
+JpaWeatherDataRepository ..|> WeatherDataRepository
+InMemoryAirControlAreaRepository ..|> AirControlAreaRepository
+JpaAirControlAreaRepository ..|> AirControlAreaRepository
+
+JpaWeatherDataRepository --> WeatherDataMapper
+WeatherDataMapper --> WeatherDataDTO
+WeatherDataMapper --> WeatherData
+JpaAirControlAreaRepository --> AirControlAreaMapper
+JpaRepositoryFactory ..> PersistenceXml
+PersistenceXml ..> PostgreSQL
+
+CsvWeatherImportParser ..|> WeatherImportParser
+CsvWeatherImportParser ..> WeatherParseOutcome : produces >
+WeatherParseOutcome *-- "0..*" ParsedWeatherRow
+WeatherParseOutcome *-- "0..*" ImportIssue
+BulkWeatherImportResult *-- "0..*" ImportIssue
+
+WeatherData "1" *-- "1" ObservationDate : has >
+WeatherData "1" *-- "1" WindDirectionDegrees : has >
+WeatherData "1" *-- "1" WindSpeedMetersPerSecond : has >
+WeatherData "1" *-- "1" WeatherPersonEmail : has >
+WeatherData "1" *-- "1" AreaCode : for >
+WeatherData "1" *-- "0..1" DataSourceId : provenance >
+
+@enduml

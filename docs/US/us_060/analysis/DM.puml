@@ -1,0 +1,33 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+left to right direction
+
+title Domain Model - US060 Register Air Transport Company
+
+package "Air Transport Company Aggregate" <<Aggregate>> {
+
+    class AirTransportCompany <<Aggregate Root>> {
+    }
+
+    class AirTransportCompanyName <<Value Object>> {
+        + name: String <<unique>>
+    }
+
+    class CountryIsoCode <<Value Object>> {
+        + code: String
+    }
+
+    AirTransportCompany *-- "1" AirTransportCompanyName : companyName
+    AirTransportCompany *-- "1" CountryIsoCode : country
+}
+
+note bottom of AirTransportCompany
+  **US060.1 (acceptance):** the **company name** must be **unique** in the system.
+  **Domain model (US010):** the company root also has a **country** (as **CountryIsoCode**),
+  consistent with the **Country** aggregate; IATA/ICAO and other attributes stay in the
+  wider model unless a user story extends this registration flow.
+end note
+
+@enduml

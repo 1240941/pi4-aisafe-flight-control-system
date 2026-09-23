@@ -1,0 +1,71 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "ATCC" as Atcc
+participant ":DeactivateFlightRouteController" as Ctrl
+participant ":DeactivateFlightRouteService" as Svc
+participant ":PersistenceContext" as Ctx
+participant ":RepositoryFactory" as Factory
+participant ":FlightRouteRepository" as RouteRepo
+participant ":FlightRepository" as FlightRepo
+participant "route:FlightRoute" as Route
+
+Atcc -> Ctrl : deactivateRoute(routeName, effectiveFrom)
+activate Ctrl
+
+Ctrl -> Svc : deactivateRouteForMyCompany(...)
+activate Svc
+
+Svc -> Ctx : repositories()
+Ctx --> Svc : Factory (configured)
+
+alt local dev/test
+  Factory --> Svc : InMemoryRepositoryFactory
+else deployment
+  Factory --> Svc : JpaRepositoryFactory
+end
+
+Svc -> Factory : flightRoutes()
+Factory --> Svc : RouteRepo
+Svc -> Factory : flights()
+Factory --> Svc : FlightRepo
+
+Svc -> RouteRepo : findByRouteName(routeName)
+RouteRepo --> Svc : route / empty
+
+alt route missing
+  Svc --> Ctrl : validation error
+else route found
+  Svc -> FlightRepo : existsPlannedFlightAfter(routeName, effectiveFrom)
+  FlightRepo --> Svc : hasConflicts
+
+  alt conflicts exist
+    Svc --> Ctrl : validation error (AC3)
+  else no conflicts
+    Svc -> Route : scheduleDeactivation(effectiveFrom)
+    Route --> Svc : updated aggregate
+    Svc -> RouteRepo : save(route)
+    RouteRepo --> Svc : persisted
+    Svc --> Ctrl : success
+  end
+end
+
+Ctrl --> Atcc : result
+deactivate Svc
+deactivate Ctrl
+
+== Deployment persistence path ==
+box "JpaRepositoryFactory + Hibernate + PostgreSQL" #DDDDDD
+participant ":JpaFlightRouteRepository" as JpaRepo
+participant ":FlightRouteMapper" as Mapper
+participant "FlightRouteDTO" as Dto
+database "PostgreSQL" as Pg
+end box
+
+RouteRepo -> JpaRepo : save(route) [when JPA mode]
+JpaRepo -> Mapper : toDto(route)
+Mapper --> JpaRepo : Dto
+JpaRepo -> Pg : persist(Dto) via Hibernate\nconfigured by persistence.xml
+
+@enduml

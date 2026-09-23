@@ -1,0 +1,64 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+
+left to right direction
+title Domain Model - US057 Add Engine to Aircraft Model
+
+package "AircraftModel Aggregate" <<Aggregate>> {
+    enum AircraftType {
+        PASSENGER
+        CARGO
+        MIXED
+    }
+
+    class AircraftModelId <<Value Object, @Embeddable>> {
+        + modelName: String <<unique>>
+    }
+
+    class CertifiedEngineName <<Value Object, @Embeddable>> {
+        + value: String
+    }
+
+    class AircraftModel <<Aggregate Root>> {
+        + id: AircraftModelId
+        + type: AircraftType
+        + certifiedEngineNames: Set<CertifiedEngineName>
+    }
+
+    AircraftModel *-- "1" AircraftModelId
+    AircraftModel *-- "0..*" CertifiedEngineName
+}
+
+package "EngineModel Aggregate" <<Aggregate>> {
+    enum EngineType {
+        TURBOPROP
+        TURBOFAN
+        TURBOJET
+        RAM_JET
+        ELECTRIC_PROPELLER
+    }
+
+    class EngineModelId <<Value Object, @Embeddable>> {
+        + modelName: String
+        + manufacturerName: String
+    }
+
+    class EngineModel <<Aggregate Root>> {
+        + id: EngineModelId
+        + type: EngineType
+    }
+
+    EngineModel *-- "1" EngineModelId
+}
+
+class EngineCompatibilityPolicy <<Domain Service>> {
+    + isCompatible(aircraftType: AircraftType, engineType: EngineType): boolean
+}
+
+AircraftModel ..> EngineModel : stores certified engine name
+EngineCompatibilityPolicy ..> AircraftModel
+EngineCompatibilityPolicy ..> EngineModel
+
+@enduml

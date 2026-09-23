@@ -1,0 +1,90 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+autonumber
+
+title Sequence Diagram (SD) - Register Weather Data
+
+actor "Weather Person" as WP
+participant ":RegisterWeatherDataUI" as UI
+participant ":RegisterWeatherDataController" as Ctrl
+participant ":AuthorizationService" as Authz
+participant ":RegisterWeatherDataService" as Svc
+participant ":AirControlAreaRepository" as AreaRepo
+participant ":WeatherDataRepository" as WeatherRepo
+participant "weatherData:WeatherData" as WD
+
+activate WP
+WP -> UI : start flow register weather data
+activate UI
+UI --> WP : prompt for areaCode, observation date-time,\nwind direction (degrees), wind speed (m/s)
+WP -> UI : submit data
+
+UI -> Ctrl : registerWeatherData(areaCode, date, windDirection, windSpeed)
+activate Ctrl
+
+    Ctrl -> Authz : ensureAuthenticatedUserHasAnyOf(WEATHER_PERSON)
+    activate Authz
+    Authz --> Ctrl : ok / throws
+    deactivate Authz
+
+    alt not authorized (NFR09)
+        Ctrl --> UI : displayError("forbidden")
+        UI --> WP : operation denied
+    else authorized
+        Ctrl -> Authz : session()
+        activate Authz
+        Authz --> Ctrl : session
+        deactivate Authz
+        Ctrl -> Ctrl : currentUserEmail = session.authenticatedUser().email()
+
+        Ctrl -> Svc : registerWeatherData(areaCode, date, windDirection, windSpeed, currentUserEmail)
+        activate Svc
+
+        Svc -> AreaRepo : findByAreaCode(areaCode)
+        activate AreaRepo
+        AreaRepo --> Svc : Optional (air control area)
+        deactivate AreaRepo
+
+        alt area not found
+            Svc --> Ctrl : error (unknown area)
+            Ctrl --> UI : displayError("air control area not found")
+            UI --> WP : failure
+        else area exists
+            note over Svc
+                Service orchestration:
+                - ensure air control area exists (repository lookup).
+                Domain invariants (value objects / WeatherData):
+                - wind direction in [0, 360].
+                - wind speed strictly positive.
+                - observation date-time valid.
+            end note
+
+            Svc -> WD** : new(date, windDirection, windSpeed, areaCode, weatherPersonEmail)
+            activate WD
+                note over WD
+                    **Aggregate invariants (domain)**
+                    - AreaCode non-blank (normalized).
+                    - WeatherPersonEmail well-formed.
+                end note
+                WD -> WD : validate()
+                WD --> Svc : weatherDataInstance
+            deactivate WD
+
+            Svc -> WeatherRepo : save(weatherDataInstance)
+            activate WeatherRepo
+            WeatherRepo --> Svc : savedWeatherData
+            deactivate WeatherRepo
+
+            Svc --> Ctrl : savedWeatherData
+            Ctrl --> UI : displaySuccess
+            UI --> WP : success
+        end
+
+        deactivate Svc
+    end
+
+deactivate Ctrl
+deactivate UI
+deactivate WP
+@enduml

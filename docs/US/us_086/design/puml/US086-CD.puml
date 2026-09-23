@@ -1,0 +1,136 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+
+title US086 - Pilot remote access (class diagram)
+
+package "RCOMP (Air Transport Company App client)" {
+    class pilot_main.c <<C client>> {
+        + main()
+        - do_login()
+        - do_add_weather()
+        - do_import_flight_plan()
+    }
+    class remote_tcp.c <<C library>> {
+        + remote_tcp_open()
+        + remote_tcp_exchange()
+        + remote_tcp_send_line()
+        + remote_tcp_close()
+    }
+}
+
+package "eapli.aicontrol.infrastructure.network" {
+    class RemoteTcpProtocol <<protocol>> {
+        + {static} GREETING: String
+        + {static} CMD_LOGIN: String
+        + {static} CMD_ADD_WEATHER: String
+        + {static} CMD_IMPORT_FLIGHT_PLAN: String
+        + {static} CMD_IMPORT_FLIGHT_PLAN_END: String
+        + {static} success(code, details): String
+        + {static} failure(message): String
+    }
+}
+
+package "eapli.aicontrol.infrastructure.application" {
+    class AppSettings {
+        + isRemoteTcpServerEnabled(): boolean
+        + getRemoteTcpPort(): int
+    }
+}
+
+package "eapli.aicontrol.app.backoffice.console" {
+    class RemoteAccessMain <<bootstrap>> {
+        + main()
+    }
+}
+
+package "eapli.aicontrol.app.backoffice.console.infrastructure.remotetcp" {
+    class RemoteAccessTcpServer <<tcp>> {
+        - port: int
+        + start()
+        + close()
+    }
+
+    class RemoteTcpSessionHandler <<tcp>> {
+        - socket: Socket
+        - useCases: RemoteTcpGateway
+        - credentialHandler: CredentialHandler
+        + run()
+        - handleAddWeather()
+        - handleImportFlightPlan()
+    }
+
+    interface RemoteTcpGateway <<gateway>> {
+        + addWeatherToFlightPlan(designator, weatherDataId): FlightPlan
+        + importFlightPlan(path): FlightPlanImportResult
+        + registerWeather(...): WeatherData
+        + consultWeather(...): Iterable
+        + bulkImportWeather(...): BulkWeatherImportResult
+    }
+
+    class RemoteTcpUseCases <<gateway>> {
+        - addWeatherController: AddWeatherDataToFlightPlanController
+        - importController: ImportFlightPlanController
+        - registerWeather: RegisterWeatherDataController
+        - consultWeather: ConsultWeatherDataController
+    }
+}
+
+package "eapli.aicontrol.infrastructure.authz" {
+    interface CredentialHandler {
+        + authenticated(email, password, role): boolean
+    }
+    class AuthenticationCredentialHandler
+}
+
+package "eapli.aicontrol.flightplanmanagement.application" {
+    class ImportFlightPlanController <<controller>> {
+        + importFromPath(path): FlightPlanImportResult
+    }
+    class AddWeatherDataToFlightPlanController <<controller>> {
+        + addWeatherByReference(...): FlightPlan
+    }
+    class ValidateFlightPlanController <<controller>> <<planned>> {
+        + validateFlightPlan(designator): Report
+    }
+    class ListRegisteredFlightPlansController <<controller>> <<planned>> {
+        + listRegistered(): List
+    }
+}
+
+package "eapli.framework.infrastructure.authz.application" {
+    interface AuthorizationService <<framework>> {
+        + ensureAuthenticatedUserHasAnyOf(roles): void
+        + clearSession(): void
+    }
+    class AuthzRegistry
+}
+
+pilot_main.c ..> remote_tcp.c : uses >
+remote_tcp.c ..> RemoteAccessTcpServer : TCP connect >
+RemoteAccessMain --> RemoteAccessTcpServer : starts when enabled >
+RemoteAccessTcpServer --> RemoteTcpSessionHandler : spawns >
+RemoteTcpSessionHandler --> RemoteTcpProtocol : uses >
+RemoteTcpSessionHandler --> CredentialHandler : LOGIN >
+RemoteTcpSessionHandler --> RemoteTcpGateway : PILOT commands >
+
+RemoteTcpUseCases ..|> RemoteTcpGateway
+RemoteTcpUseCases --> AddWeatherDataToFlightPlanController
+RemoteTcpUseCases --> ImportFlightPlanController
+
+ImportFlightPlanController --> AuthorizationService
+AddWeatherDataToFlightPlanController --> AuthorizationService
+
+RemoteAccessMain --> AppSettings : reads remote.tcp.* >
+AuthenticationCredentialHandler ..|> CredentialHandler
+
+note bottom of RemoteTcpUseCases
+    **US086 design rule**
+    Gateway delegates to existing controllers only.
+    No repository imports in remotetcp package (AC2).
+    Weather commands (US044) share same handler/server.
+    Audit log (US074) — TODO.
+end note
+
+@enduml

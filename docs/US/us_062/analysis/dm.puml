@@ -1,0 +1,94 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+left to right direction
+
+title Domain Model - US062 List Customer Collaborators
+
+package "User Identity Aggregate" <<Aggregate>> {
+
+    enum UserStatus {
+        ACTIVE
+        INACTIVE
+    }
+
+    class User <<Aggregate Root>> {
+        + status: UserStatus
+    }
+
+    class UserEmail <<Value Object>> {
+        + address: String
+    }
+
+    class PhoneNumber <<Value Object>> {
+        + number: String
+    }
+
+    class Position <<Value Object>> {
+        + name: String
+    }
+
+    User *-- "1" UserEmail : has
+    User *-- "1" PhoneNumber : has
+}
+
+package "Air Transport Company Aggregate" <<Aggregate>> {
+
+    class AirTransportCompany <<Aggregate Root>>
+
+    class AirTransportCompanyName <<Value Object>> {
+        + name: String <<unique>>
+    }
+
+    AirTransportCompany *-- "1" AirTransportCompanyName : has
+}
+
+package "Air Control Area Aggregate" <<Aggregate>> {
+
+    class AirControlArea <<Aggregate Root>>
+
+    class AreaCode <<Value Object>> {
+        + code: String <<unique>>
+    }
+
+    AirControlArea *-- "1" AreaCode : has
+}
+
+package "Customer Collaborator (Association Entity)" <<Aggregate>> {
+
+    enum CustomerType {
+        AIR_TRANSPORT_COMPANY
+        AIR_CONTROL_AREA
+    }
+
+    class CustomerCollaborator <<Entity>> {
+        + customerType: CustomerType
+        + customerRef: String
+        + position: Position
+    }
+
+    CustomerCollaborator *-- "1" UserEmail : user
+    CustomerCollaborator *-- "1" PhoneNumber : contact
+    CustomerCollaborator *-- "1" Position : role
+}
+
+' -----------------------------
+' Core relationships (US062)
+' -----------------------------
+
+CustomerCollaborator "0..*" ..> "1" User : has status
+CustomerCollaborator "0..*" ..> "1" AirTransportCompany : if AIR_TRANSPORT_COMPANY
+CustomerCollaborator "0..*" ..> "1" AirControlArea : if AIR_CONTROL_AREA
+
+note bottom of CustomerCollaborator
+  **US062.1 / US062.2:** list all collaborators for a given customer
+  (AirTransportCompany or AirControlArea)
+
+
+  This is a read-only use case:
+  - no creation or modification of collaborators
+  - only retrieval filtered by customer + status rule
+end note
+
+@enduml

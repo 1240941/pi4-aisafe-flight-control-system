@@ -1,0 +1,5 @@
+weather_client
+atcc_client
+pilot_client
+logging_server
+src/*.o

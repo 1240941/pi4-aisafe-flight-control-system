@@ -1,0 +1,64 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "Backoffice Operator" as Admin
+participant ":ManufacturerController" as Ctrl
+participant ":ManufacturerFactory" as Factory
+participant "manufacturer:Manufacturer" as Mfg
+database "Repository" as Repo
+
+Admin -> Ctrl : registerManufacturer(manufacturerId, name, countryId)
+activate Ctrl
+
+    Ctrl -> Repo : existsByManufacturerId(manufacturerId)
+    activate Repo
+    alt id already exists
+        Repo --> Ctrl : true
+        deactivate Repo
+        Ctrl --> Admin : errorDuplicateManufacturerId
+    else id is new
+        Repo --> Ctrl : false
+        deactivate Repo
+
+        Ctrl -> Factory : build(manufacturerId, name, countryId)
+        activate Factory
+
+            Factory -> Mfg** : new(manufacturerId, name, countryId)
+            activate Mfg
+
+
+                note over Mfg
+                    **INVARIANT:**
+                    **manufacturerId** must be
+                    **globally unique**
+                    in the system.
+                    **name** and **countryId**
+                    are required (reference
+                    data for **AircraftModel**
+                    and **EngineModel**).
+                end note
+
+                Mfg -> Mfg : validate()
+                Mfg --> Factory : instance
+            deactivate Mfg
+
+            Factory --> Ctrl : manufacturer
+        deactivate Factory
+
+        Ctrl -> Repo : save(manufacturer)
+        activate Repo
+            note right of Repo
+                Unique constraint on
+                **manufacturerId** as
+                final safeguard.
+            end note
+            Repo --> Ctrl : success
+        deactivate Repo
+
+        Ctrl --> Admin : displaySuccessMessage
+    end
+
+deactivate Ctrl
+
+@enduml

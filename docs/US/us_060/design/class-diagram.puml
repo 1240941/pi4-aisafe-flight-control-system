@@ -1,0 +1,70 @@
+@startuml Class Diagram US060
+title US060 - Register an Air Transport Company
+
+package "eapli.aicontrol.airtransportcompanymanagement.domain" {
+
+    class AirTransportCompany {
+        - companyName: AirTransportCompanyName
+        - country: CountryIsoCode
+        + AirTransportCompany(companyName, country)
+        + companyName(): AirTransportCompanyName
+        + country(): CountryIsoCode
+    }
+
+    class AirTransportCompanyName {
+        - name: String
+        + AirTransportCompanyName(name)
+        + name(): String
+    }
+
+    class CountryIsoCode {
+        - code: String
+        + CountryIsoCode(code)
+        + code(): String
+    }
+
+    AirTransportCompany *-- "1" AirTransportCompanyName
+    AirTransportCompany *-- "1" CountryIsoCode
+
+}
+
+package "eapli.aicontrol.airtransportcompanymanagement.application" {
+
+    class RegisterAirTransportCompanyController {
+        - service: RegisterAirTransportCompanyService
+        + RegisterAirTransportCompanyController(repository)
+        + registerAirTransportCompany(companyName, countryIsoCode): AirTransportCompany
+    }
+
+    class RegisterAirTransportCompanyService {
+        - repository: AirTransportCompanyRepository
+        + RegisterAirTransportCompanyService(repository)
+        + registerAirTransportCompany(companyName, countryIsoCode): AirTransportCompany
+    }
+
+}
+
+package "eapli.aicontrol.airtransportcompanymanagement.repositories" {
+
+    interface AirTransportCompanyRepository {
+        + existsByCompanyName(companyName: String): boolean
+        + save(company: AirTransportCompany): AirTransportCompany
+    }
+
+}
+
+package "eapli.aicontrol.airtransportcompanymanagement.bootstrap" {
+
+    class AirTransportCompanyBootstrapper {
+        - controller: RegisterAirTransportCompanyController
+        + AirTransportCompanyBootstrapper(repository)
+        + execute(): boolean
+    }
+
+}
+
+RegisterAirTransportCompanyController --> RegisterAirTransportCompanyService : delegates to >
+RegisterAirTransportCompanyService --> AirTransportCompanyRepository : persists in >
+AirTransportCompanyBootstrapper --> RegisterAirTransportCompanyController : uses >
+
+@enduml

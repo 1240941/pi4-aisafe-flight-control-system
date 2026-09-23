@@ -1,0 +1,169 @@
+@startuml
+hide empty members
+
+title Class Diagram (CD) - US055: Create Aircraft Model
+
+package "eapli.aicontrol.aircraftmodelmanagement.domain" {
+
+    class AircraftModel {
+        - name: AircraftModelName
+        - manufacturerName: ManufacturerName
+        - type: AircraftType
+        - maxPassengerSeats: MaxPassengerSeats
+        - maxFuelCapacity: MaxFuelCapacity
+        - maxRange: MaxRange
+        - operatingEmptyWeight: OperatingEmptyWeight
+        - maxTakeoffWeight: MaxTakeoffWeight
+        - maxLandingWeight: MaxLandingWeight
+        - liftCoefficient: LiftCoefficient
+        - dragCoefficient: DragCoefficient
+        - wingArea: WingArea
+        - serviceCeiling: ServiceCeiling
+        - cruiseSpeed: CruiseSpeed
+        - certifiedEngineNames: CertifiedEngineNames
+        + AircraftModel(name, manufacturerName, type, seats, fuelCap, range, oew, mtow, mlw, lift, drag, wing, ceiling, speed, engines)
+}
+
+    class AircraftModelName {
+        - value: Double
+    }
+
+    class ManufacturerName{
+        - value: Double
+    }
+
+    class MaxPassengerSeats{
+        + value: Integer
+    }
+
+    class MaxFuelCapacity{
+        - value: Double
+    }
+
+    class MaxRange{
+        - value: Double
+    }
+
+    class OperatingEmptyWeight{
+        - value: Double
+    }
+
+    class MaxTakeoffWeight{
+        - value: Double
+    }
+
+    class MaxLandingWeight{
+        - value: Double
+    }
+
+    class LiftCoefficient{
+        - value: Double
+    }
+
+    class DragCoefficient{
+        - value: Double
+    }
+
+    class WingArea{
+        - value: Double
+    }
+
+    class ServiceCeiling{
+        - value: Double
+    }
+
+    class CruiseSpeed{
+        - value: Double
+    }
+
+    class CertifiedEngineNames{
+        + listOfNames: List<EngineModelName>
+    }
+
+    class EngineModelName{
+         + name: String
+    }
+
+    enum AircraftType {
+        PASSENGER
+        CARGO
+        MIXED
+    }
+}
+
+package "eapli.aicontrol.aircraftmodelmanagement.application" {
+    class RegisterAircraftModelController {
+        - service: RegisterAircraftModelService
+        - authz: AuthorizationService
+        + registerAircraftModel(name, manufacturerName, type, seats, fuelCap, range, oew, mtow, mlw, lift, drag, wing, ceiling, speed, certifiedEngineNames): AircraftModel
+    }
+
+    class RegisterAircraftModelService {
+        - aircraftModelRepository: AircraftModelRepository
+        - engineModelRepository: EngineModelRepository
+        + registerAircraftModel(name, manufacturerName, type, seats, fuelCap, range, oew, mtow, mlw, lift, drag, wing, ceiling, speed, certifiedEngineNames): AircraftModel
+    }
+
+    package "eapli.framework.infrastructure.authz.application" {
+        interface AuthorizationService {
+            + ensureAuthenticatedUserHasAnyOf(roles): void
+        }
+    }
+
+    class AircraftModelRepositoryProvider {
+        + get(): AircraftModelRepository
+    }
+}
+
+package "eapli.aicontrol.aircraftmodelmanagement.repositories" {
+    interface AircraftModelRepository {
+        + existsByNameAndManufacturer(name: String, manufacturerName: String): boolean
+        + save(model: AircraftModel): AircraftModel
+    }
+}
+
+package "eapli.aicontrol.enginemodelmanagement.repositories" {
+    interface EngineModelRepository {
+        + existsByNameAndManufacturer(name: String, manufacturerName: String): boolean
+    }
+}
+
+package "eapli.aicontrol.app.backoffice.console.presentation.aircraftmodelmanagement" {
+    class RegisterAircraftModelUI{
+        + doShow()
+    }
+}
+
+package "eapli.aicontrol.app.backoffice.console.infrastructure.bootstrap" {
+    class AircraftModelBootstrapper{
+        - controller: RegisterAircraftModelController
+        + execute(): boolean
+    }
+}
+
+RegisterAircraftModelUI --> RegisterAircraftModelController : delegates to >
+RegisterAircraftModelController --> RegisterAircraftModelService : delegates to >
+RegisterAircraftModelController --> AuthorizationService : enforces role >
+RegisterAircraftModelService --> AircraftModelRepository : checks/saves in >
+RegisterAircraftModelService --> EngineModelRepository : validates engine refs >
+AircraftModelRepositoryProvider --> AircraftModelRepository : loads >
+AircraftModelBootstrapper --> RegisterAircraftModelController : uses >
+
+AircraftModel *-- AircraftModelName
+AircraftModel *-- ManufacturerName
+AircraftModel *-- MaxPassengerSeats
+AircraftModel *-- MaxFuelCapacity
+AircraftModel *-- MaxRange
+AircraftModel *-- OperatingEmptyWeight
+AircraftModel *-- MaxTakeoffWeight
+AircraftModel *-- MaxLandingWeight
+AircraftModel *-- LiftCoefficient
+AircraftModel *-- DragCoefficient
+AircraftModel *-- WingArea
+AircraftModel *-- ServiceCeiling
+AircraftModel *-- CruiseSpeed
+AircraftModel *-- CertifiedEngineNames
+AircraftModel --> AircraftType
+CertifiedEngineNames *-- "1..*" EngineModelName
+
+@enduml

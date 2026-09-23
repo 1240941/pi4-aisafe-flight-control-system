@@ -1,0 +1,56 @@
+@startuml Class Diagram US033
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+
+
+package "eapli.aicontrol.usermanagement.application" {
+    class ListUsersController {
+        - authz: AuthorizationService
+        - userSvc: UserManagementService
+        + allUsers(): Iterable<SystemUser>
+    }
+}
+
+package "eapli.aicontrol.usermanagement.domain" {
+    class AiControlRoles {
+        + ADMIN: Role
+    }
+}
+
+package "eapli.framework.infrastructure.authz.domain.model" {
+    class SystemUser {
+        + username(): Username
+        + email(): EmailAddress
+        + name(): Name
+        + isActive(): boolean
+    }
+
+    class Username <<Value Object, @Embeddable>>
+    class EmailAddress <<Value Object, @Embeddable>>
+    class Name <<Value Object, @Embeddable>>
+
+    SystemUser *-- "1" Username
+    SystemUser *-- "1" EmailAddress
+    SystemUser *-- "1" Name
+}
+
+package "eapli.aicontrol.app.backoffice.console.presentation.authz" {
+    class ListUsersUI {
+        - controller: ListUsersController
+        + elements(): Iterable<SystemUser>
+        + listHeader(): String
+    }
+
+    class SystemUserPrinter {
+        + visit(user: SystemUser): void
+    }
+}
+
+ListUsersUI --> ListUsersController : uses
+ListUsersUI --> SystemUserPrinter : uses
+ListUsersController ..> AiControlRoles : role check
+ListUsersController --> UserManagementService : allUsers()
+UserManagementService --> SystemUser : returns
+
+@enduml

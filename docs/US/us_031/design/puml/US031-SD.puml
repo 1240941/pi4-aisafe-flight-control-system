@@ -1,0 +1,118 @@
+@startuml
+skinparam style strictuml
+autonumber
+
+title Sequence Diagram (SD) - US031: Register Backoffice User
+actor "Administrator" as ADM
+participant "RegisterUserUI" as UI <<presentation>>
+participant "RegisterUserController" as CTRL <<application>>
+participant "RegisterUserService" as SVC <<application>>
+participant "UserRepository" as REPO <<repository>>
+participant "emailVO:UserEmail" as EMAIL_VO <<domain>>
+participant "phoneVO:PhoneNumber" as PHONE_VO <<domain>>
+participant "secVO:SecurityClearance" as SEC_VO <<domain>>
+participant "skillsVO:SkillsAssessment" as SKILLS_VO <<domain>>
+participant "roleUser:User" as USER <<domain>>
+
+activate ADM
+
+    ADM -> UI : starts user registration
+    activate UI
+
+    UI --> ADM : requests data (email, name, phone, secExpiry, \nskillsDate, status, role, roleSpecificData)
+    note right: roleSpecificData includes attributes such as \nadminScope, companyId, or airControlAreaId
+
+    ADM -> UI : inputs requested data
+
+    UI -> CTRL : registerUser(email, name, phone, secExpiry, \nskillsDate, status, role, roleSpecificData)
+    activate CTRL
+
+        CTRL -> SVC : registerUser(email, name, phone, secExpiry, \nskillsDate, status, role, roleSpecificData)
+        activate SVC
+
+            SVC -> REPO : existsByEmail(email)
+            activate REPO
+                REPO --> SVC : false
+            deactivate REPO
+            note right: Validates acceptance criterion US031.1
+
+            note over SVC : Creation of Value Objects (DDD Invariants)
+            SVC -> EMAIL_VO** : create(email)
+            SVC -> PHONE_VO** : create(phone)
+            SVC -> SEC_VO** : create(secExpiry)
+            SVC -> SKILLS_VO** : create(skillsDate)
+
+            alt role == "ADMIN"
+                note over SVC : Administrator specific data: adminScope
+                SVC -> USER** : createAdminUser(emailVO, name, phoneVO, secVO, skillsVO, status, adminScope)
+                activate USER
+
+            else role == "PILOT"
+                note over SVC : Pilot specific data: companyName, certifiedAircraftModelIds, position
+                SVC -> USER** : createPilot(emailVO, name, phoneVO, secVO, skillsVO, status, companyName, certifiedAircraftModelIds, position)
+                activate USER
+
+            else role == "BACKOFFICE_OPERATOR"
+                note over SVC : Backoffice Operator specific data: operationScope
+                SVC -> USER** : createBackofficeOperator(emailVO, name, phoneVO, secVO, skillsVO, status, operationScope)
+                activate USER
+
+            else role == "AIR_TRANSPORT_COMPANY_COLLABORATOR"
+                note over SVC : Air Transport Company Collaborator specific data: companyName, position
+                SVC -> USER** : createATCC(emailVO, name, phoneVO, secVO, skillsVO, status, companyName, position)
+                activate USER
+
+            else role == "FLIGHT_CONTROL_OPERATOR"
+                note over SVC : Flight Control Operator specific data: code, position
+                SVC -> USER** : createFCO(emailVO, name, phoneVO, secVO, skillsVO, status, code, position)
+                activate USER
+
+            else role == "AIR_CONTROL_AREA_COLLABORATOR"
+                note over SVC : Air Control Area Collaborator specific data: code, position
+                SVC -> USER** : creatACAC(emailVO, name, phoneVO, secVO, skillsVO, status, code, position)
+                activate USER
+
+            else role == "WEATHER_PERSON"
+                note over SVC : Weather Person specific data: designation
+                SVC -> USER** : createWeatherPerson(emailVO, name, phoneVO, secVO, skillsVO, status, designation)
+            end
+                activate USER
+
+            USER -> USER : validate()
+            note right: - Email domain must be valid\n- Security Clearance >= today\n- Skills Assessment within 5 years
+
+            alt all invariants respected
+                USER --> SVC : userInstance
+                deactivate USER
+                deactivate USER
+                deactivate USER
+                deactivate USER
+                deactivate USER
+                deactivate USER
+
+                SVC -> REPO : save(userInstance)
+                activate REPO
+
+                    REPO --> SVC : success
+                deactivate REPO
+
+                SVC --> CTRL : userInstance
+                CTRL --> UI : success
+                UI --> ADM : informs success of the operation
+
+
+            else data is invalid (Invariant Violation)
+
+                USER --> SVC : throw IllegalArgumentException
+                activate USER
+                deactivate USER
+
+                SVC --> CTRL : Error: Invariant Violation
+                CTRL --> UI : display error message
+                UI --> ADM : informs failure
+            end
+        deactivate SVC
+    deactivate CTRL
+deactivate UI
+deactivate ADM
+@enduml

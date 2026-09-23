@@ -1,0 +1,145 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+title US085 - Test/validate flight plan (implemented flow)
+
+actor "Pilot" as Pilot
+participant ":ValidateFlightPlanUI" as UI
+participant ":ValidateFlightPlanController" as Ctrl
+participant ":AuthorizationService" as Authz
+participant ":ValidateFlightPlanService" as Svc
+participant ":FlightPlanRepository" as PlanRepo
+participant ":FlightRouteRepository" as RouteRepo
+participant ":DomainUserRepository" as UserRepo
+participant "lprog:FlightPlanImportService" as Dsl
+participant ":FleetAircraftRepository" as FleetRepo
+participant ":AircraftModelRepository" as ModelRepo
+participant ":AirportRepository" as AirportRepo
+participant ":AirControlAreaRepository" as AreaRepo
+participant ":WeatherDataRepository" as WeatherRepo
+participant ":FlightPlanSimulatorJsonWriter" as JsonWriter
+participant ":ProcessFlightSimulatorAdapter" as Physics
+participant "SCOMP:simulator" as Sim
+participant "report:FlightPlanValidationReport" as Report
+
+Pilot -> UI : Flight Plans > Validate flight plan
+activate UI
+UI --> Pilot : prompt flight designator
+Pilot -> UI : submit(designator)
+
+UI -> Ctrl : validateFlightPlan(designator)
+activate Ctrl
+
+Ctrl -> Authz : ensureAuthenticatedUserHasAnyOf(PILOT)
+Authz --> Ctrl : ok / throws UnauthorizedException
+
+alt not authorized
+    Ctrl --> UI : throws
+    UI --> Pilot : not authorized
+else authorized
+    Ctrl -> Authz : session().authenticatedUser().email()
+    Authz --> Ctrl : pilotEmail
+
+    Ctrl -> Svc : validate(designator, pilotEmail)
+    activate Svc
+
+    Svc -> PlanRepo : findRegisteredByFlightDesignator(designator)
+    PlanRepo --> Svc : registered FlightPlan / empty
+
+    alt plan not found
+        Svc --> Ctrl : throws IllegalArgumentException
+        Ctrl --> UI : error message
+        UI --> Pilot : plan not found
+    else plan exists
+        Svc -> RouteRepo : findByRouteName(plan.routeName)
+        RouteRepo --> Svc : route / empty
+
+        alt route missing
+            Svc -> Report** : failure(DATA_MISSING)
+            Svc --> Ctrl : report
+        else route ok
+            Svc -> UserRepo : findPilotByEmail(pilotEmail)
+            UserRepo --> Svc : Pilot / empty
+
+            alt not a pilot
+                Svc -> Report** : failure(AUTHORIZATION)
+                Svc --> Ctrl : report
+            else pilot ok
+                Svc -> Svc : hasOwnership(assigned OR same company)
+
+                alt ownership fail
+                    Svc -> Report** : failure(OWNERSHIP_SCOPE)
+                    Svc --> Ctrl : report
+                else ownership ok
+                    Svc -> PlanRepo : findByFlightId(designator)
+                    PlanRepo --> Svc : ImportedFlightPlan + sourcePath
+                    Svc -> Dsl : importFromPath(sourcePath, knownIds)
+                    Dsl --> Svc : FlightPlanImportResult
+
+                    alt DSL invalid
+                        Svc -> Report** : failure(DSL_*)
+                        Svc --> Ctrl : report
+                    else DSL ok
+                        Svc -> FleetRepo : findByRegistrationAndCompany(...)
+                        FleetRepo --> Svc : aircraft
+                        Svc -> ModelRepo : findByNameAndManufacturer(...)
+                        ModelRepo --> Svc : model
+
+                        Svc -> Svc : fuel capacity + pilot certification
+                        Svc -> AirportRepo : find arrival by IATA
+                        Svc -> AreaRepo : findByAreaCode(areaId)
+                        Svc -> Svc : min fuel at arrival + service ceiling
+
+                        Svc -> WeatherRepo : findByAreaCodeAndDay(area, departureDay)
+                        WeatherRepo --> Svc : weather rows / empty
+
+                        alt Java gates fail
+                            Svc -> Report** : failure(SAFETY_* / DATA_MISSING / WEATHER_STALE)
+                            Svc --> Ctrl : report
+                        else Java gates pass
+                            Svc -> Svc : createTempDirectory()
+                            Svc -> JsonWriter : write(plan, route, workDir)
+                            JsonWriter --> Svc : flight_plan.json path
+
+                            Svc -> Physics : testFlight(PhysicsValidationInput)
+                            activate Physics
+
+                            alt simulator disabled
+                                Physics --> Svc : FAIL(SIMULATOR_DISABLED)
+                            else simulator enabled
+                                Physics -> Sim : ProcessBuilder(executable, jsonPath)
+                                activate Sim
+                                Sim -> Sim : load_flight_plan_json + run_simulation
+                                Sim --> Physics : exit code + simulation_report.txt
+                                deactivate Sim
+                                Physics -> Physics : SimulationReportParser.parse()
+                                Physics --> Svc : PhysicsValidationResult
+                            end
+                            deactivate Physics
+
+                            alt physics fail
+                                Svc -> PlanRepo : saveRegistered(TESTED)
+                                Svc -> Report** : failure(PHYSICS_*)
+                                Svc --> Ctrl : report
+                            else physics pass
+                                Svc -> PlanRepo : saveRegistered(VALIDATED, TESTED)
+                                Svc -> Report** : success + updatedPlan
+                                Svc --> Ctrl : report(ok=true)
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    Ctrl --> UI : FlightPlanValidationReport
+    UI --> Pilot : PASS/FAIL + issues or validated plan
+    deactivate Svc
+end
+
+deactivate Ctrl
+deactivate UI
+
+@enduml

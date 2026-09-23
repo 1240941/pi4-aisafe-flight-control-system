@@ -1,0 +1,9 @@
+flight UX1144 regular {
+  leg {
+    departure OPO
+    arrival MAD
+    route { from OPO to MAD }
+    segment {
+      from 41.2 -8.6 100 FT
+      to 40.5 -3.5 1000 FT
+      width 5 NM wind 270 15 KT

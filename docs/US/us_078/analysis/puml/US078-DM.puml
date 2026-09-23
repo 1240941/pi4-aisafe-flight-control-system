@@ -1,0 +1,90 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+left to right direction
+title Domain Model - US078 ATCC remote access (analysis)
+
+package "Authorization Context" {
+    class AiControlRoles {
+        + AIR_TRANSPORT_COMPANY_COLLABORATOR: Role
+    }
+}
+
+package "User Identity Aggregate" <<Aggregate>> {
+    class AirTransportCompanyCollaborator <<Aggregate Root>> {
+        + email: String
+        + name: String
+        + phone: String
+        + position: String
+    }
+    class SecurityClearance <<Value Object>> {
+        + expiryDate: String
+    }
+    class AirTransportCompanyName <<Value Object>> {
+        + companyName: String
+    }
+    AirTransportCompanyCollaborator *-- SecurityClearance
+    AirTransportCompanyCollaborator *-- AirTransportCompanyName
+}
+
+package "AirTransportCompany Aggregate" <<Aggregate>> {
+    class AirTransportCompany <<Aggregate Root>> {
+    }
+    AirTransportCompany *-- AirTransportCompanyName
+}
+
+package "Aircraft Aggregate" <<Aggregate>> {
+    class Aircraft <<Aggregate Root>> {
+        + registration: String
+        + status: OperationalStatus
+    }
+}
+
+package "FlightRoute Aggregate" <<Aggregate>> {
+    class FlightRoute <<Aggregate Root>> {
+        + routeName: String
+        + status: RouteStatus
+    }
+}
+
+package "Pilot (User Identity)" <<Aggregate>> {
+    class Pilot <<Entity>> {
+        + email: String
+        + status: PilotStatus
+    }
+}
+
+package "Remote access (application / infrastructure)" <<Application>> {
+    class RemoteTcpSession <<Session>> {
+        + authenticated: boolean
+        + collaboratorEmail: String
+        + companyName: String
+        + roles: Set<Role>
+    }
+    note bottom of RemoteTcpSession
+        One instance per TCP connection on port 9000.
+        Not a persisted aggregate.
+        Shared handler with US044 / US086 (role-based dispatch).
+    end note
+
+    class RemoteAccessAuditEntry <<Value Object>> {
+        + actorEmail: String
+        + operation: String
+        + payloadSummary: String
+        + occurredAt: Instant
+    }
+
+    class RemoteTcpCommand <<Value Object>> {
+        + name: String
+        + parameters: List<String>
+    }
+}
+
+' Cross-aggregate references (US010) — business rules unchanged
+AirTransportCompanyCollaborator ..> AirTransportCompany : companyName
+Aircraft ..> AirTransportCompany : owningCompany
+FlightRoute ..> AirTransportCompany : company
+Pilot ..> AirTransportCompany : roster
+
+@enduml

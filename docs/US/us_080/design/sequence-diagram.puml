@@ -1,0 +1,91 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+title US080 - Register flight plan
+
+actor Pilot as Actor
+participant ":RegisterFlightPlanUI" as UI
+participant ":RegisterFlightPlanController" as Ctrl
+participant ":RegisterFlightPlanService" as Svc
+participant ":AuthorizationService" as Authz
+participant ":PersistenceContext" as Ctx
+participant ":RepositoryFactory" as Factory
+participant ":FlightRouteRepository" as RouteRepo
+participant ":FleetAircraftRepository" as FleetRepo
+participant ":DomainUserRepository" as UserRepo
+participant ":FlightPlanRepository" as PlanRepo
+participant "plan:FlightPlan" as Plan
+
+Actor -> UI : register flight plan\n(route, designator, aircraft,\ndeparture, fuel, pilot email)
+activate UI
+
+UI -> Ctrl : registerFlightPlan(...)
+activate Ctrl
+
+    Ctrl -> Authz : ensureAuthenticatedUserHasAnyOf(PILOT)
+    Authz --> Ctrl : ok
+
+    Ctrl -> Svc : registerFlightPlan(...)
+    activate Svc
+
+        Svc -> Ctx : repositories()
+        Ctx --> Svc : Factory (configured)
+
+        alt local dev/test
+          Factory --> Svc : InMemoryRepositoryFactory
+        else deployment
+          Factory --> Svc : JpaRepositoryFactory
+        end
+
+        Svc -> Factory : flightPlans() / flightRoutes() / ...
+        Factory --> Svc : PlanRepo, RouteRepo, ...
+
+        Svc -> RouteRepo : findByRouteName(routeName)
+        RouteRepo --> Svc : optionalRoute
+
+        alt route not found or not ACTIVE
+            Svc --> Ctrl : validation error
+        else route active
+            Svc -> FleetRepo : findByRegistrationAndCompany(...)
+            FleetRepo --> Svc : optionalAircraft
+
+            alt aircraft / pilot / fuel invalid
+                Svc --> Ctrl : validation error
+            else inputs valid
+                Svc -> PlanRepo : existsByFlightDesignator(flightDesignator)
+                PlanRepo --> Svc : exists?
+
+                alt duplicate designator
+                    Svc --> Ctrl : validation error
+                else valid new plan
+                    Svc -> Plan** : new(..., DRAFT, NOT_TESTED)
+                    Plan -> Plan : validate()
+                    Plan --> Svc : planInstance
+
+                    Svc -> PlanRepo : saveRegistered(planInstance)
+                    PlanRepo --> Svc : savedPlan
+                    Svc --> Ctrl : success(savedPlan)
+                end
+            end
+        end
+
+    deactivate Svc
+Ctrl --> UI : result
+deactivate Ctrl
+deactivate UI
+
+== Deployment persistence path (saveRegistered) ==
+box "JpaRepositoryFactory + Hibernate + PostgreSQL" #DDDDDD
+participant ":JpaFlightPlanRepository" as JpaRepo
+participant ":RegisteredFlightPlanMapper" as Mapper
+participant "RegisteredFlightPlanDTO" as Dto
+database "PostgreSQL" as Pg
+end box
+
+PlanRepo -> JpaRepo : saveRegistered(plan) [when JPA mode]
+JpaRepo -> Mapper : toDto(plan)
+Mapper --> JpaRepo : Dto
+JpaRepo -> Pg : persist(Dto) via Hibernate\n(table REGISTERED_FLIGHT_PLAN)
+
+@enduml

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="120" viewBox="0 0 980 120">
+  <rect width="980" height="120" fill="#ffffff" stroke="#222222" />
+  <text x="20" y="45" font-family="Arial, sans-serif" font-size="22" fill="#111111">US056 Sequence Diagram</text>
+  <text x="20" y="78" font-family="Arial, sans-serif" font-size="16" fill="#444444">Source: docs/US/us_056/design/puml/sequence-diagram.puml</text>
+</svg>

@@ -1,0 +1,82 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+
+title Class Diagram (CD) - US111 Generate Simulation Report
+
+package "eapli.aicontrol.reporting.application" {
+
+    class GenerateSimulationReportController {
+        - authz : AuthorizationService
+        - service : GenerateSimulationReportService
+        + generateReport(simulatorReport, outputReport) : Path
+    }
+
+    class GenerateSimulationReportService {
+        + generateReport(simulatorReport, outputReport) : Path
+    }
+}
+
+package "eapli.aicontrol.reporting.infrastructure" {
+
+    class SimulationSummaryParser {
+        + parse(reportPath) : SimulationReport
+    }
+
+    class SimulationSummaryReportWriter {
+        + write(report, outputPath)
+    }
+}
+
+package "eapli.aicontrol.reporting.domain" {
+
+    class SimulationReport {
+        + passed() : boolean
+        + totalFlights() : int
+        + flightStatuses() : List<FlightExecutionStatus>
+        + violations() : List<SafetyViolation>
+    }
+
+    class FlightExecutionStatus {
+        + flightNumber() : int
+        + route() : String
+        + status() : String
+    }
+
+    class SafetyViolation {
+        + type() : String
+        + simulatedTimeSeconds() : double
+        + latitudeA() : double
+        + longitudeA() : double
+        + latitudeB() : double
+        + longitudeB() : double
+    }
+
+
+}
+
+package "Authorization Context" {
+
+    class AuthorizationService
+
+    class AiControlRoles {
+        + FLIGHT_CONTROL_OPERATOR : Role
+    }
+}
+
+GenerateSimulationReportController --> AuthorizationService
+GenerateSimulationReportController --> GenerateSimulationReportService
+
+GenerateSimulationReportService --> SimulationSummaryParser
+GenerateSimulationReportService --> SimulationSummaryReportWriter
+
+SimulationSummaryParser --> SimulationReport
+SimulationSummaryReportWriter --> SimulationReport
+
+SimulationReport *-- FlightExecutionStatus
+SimulationReport *-- SafetyViolation
+
+GenerateSimulationReportController ..> AiControlRoles
+
+@enduml

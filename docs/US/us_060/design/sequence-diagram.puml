@@ -1,0 +1,54 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "Backoffice Operator" as Admin
+participant ":RegisterAirTransportCompanyController" as Ctrl
+participant ":RegisterAirTransportCompanyService" as Svc
+participant ":AirTransportCompanyRepository" as Repo
+participant "company:AirTransportCompany" as Company
+
+Admin -> Ctrl : registerAirTransportCompany(companyName,\ncountryIsoCode)
+activate Ctrl
+
+    Ctrl -> Svc : registerAirTransportCompany(companyName,\ncountryIsoCode)
+    activate Svc
+
+        Svc -> Repo : existsByCompanyName(companyName)
+        activate Repo
+        Repo --> Svc : exists (boolean)
+        deactivate Repo
+
+        alt company name already registered
+            Svc --> Ctrl : errorDuplicateCompanyName
+            Ctrl --> Admin : displayError("Company name already exists")
+
+        else company name is unique
+
+            Svc -> Company** : new(companyName, countryIsoCode)
+            activate Company
+
+                note over Company
+                    **INVARIANTS:**
+                    - companyName not blank; **unique** in the system
+                    - country (ISO code) present and valid
+                end note
+
+                Company -> Company : validate()
+                Company --> Svc : instance
+
+            deactivate Company
+
+            Svc -> Repo : save(instance)
+            activate Repo
+            Repo --> Svc : saved
+            deactivate Repo
+
+            Svc --> Ctrl : success
+            Ctrl --> Admin : displaySuccess
+        end
+
+    deactivate Svc
+deactivate Ctrl
+
+@enduml

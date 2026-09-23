@@ -1,0 +1,47 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "Backoffice Operator" as Admin
+participant ":AircraftModelController" as Ctrl
+participant ":AircraftModelFactory" as Factory
+participant "model:AircraftModel" as Model
+database "Repository" as Repo
+
+Admin -> Ctrl : createModel(id, maker, engineIds, ...)
+activate Ctrl
+
+    Ctrl -> Repo : existsById(id)
+    activate Repo
+    alt id already exists
+        Repo --> Ctrl : true
+        deactivate Repo
+        Ctrl --> Admin : errorDuplicateModelId
+    else id is new
+        Repo --> Ctrl : false
+        deactivate Repo
+
+        Ctrl -> Factory : build(id, maker, engineIds, ...)
+        activate Factory
+            Factory -> Model : new(id, maker, engineIds)
+            activate Model
+                note over Model
+                    INVARIANT:**
+                    Must have >= 1 certified engine.
+                    Combination of name and
+                    maker must be unique.
+                end note
+                Model -> Model : validate()
+                Model --> Factory : instance
+            deactivate Model
+            Factory --> Ctrl : aircraftModel
+        deactivate Factory
+
+        Ctrl -> Repo : save(aircraftModel)
+        activate Repo
+            Repo --> Ctrl : success
+        deactivate Repo
+        Ctrl --> Admin : displaySuccessMessage
+    end
+deactivate Ctrl
+@enduml

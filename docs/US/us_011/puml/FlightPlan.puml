@@ -1,0 +1,47 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "Flight Control Operator" as Operator
+participant ":FlightPlanController" as Ctrl
+participant ":FlightPlanFactory" as Factory
+participant "plan:FlightPlan" as Plan
+database "Repository" as Repo
+
+Operator -> Ctrl : createFlightPlan(id, routeId, aircraftId, fuel, ...)
+activate Ctrl
+
+    Ctrl -> Repo : existsById(id)
+    activate Repo
+    alt plan id already exists
+        Repo --> Ctrl : true
+        deactivate Repo
+        Ctrl --> Operator : errorDuplicatePlanId
+    else id is new
+        Repo --> Ctrl : false
+        deactivate Repo
+
+        Ctrl -> Factory : build(id, routeId, aircraftId, fuel, ...)
+        activate Factory
+            Factory -> Plan : new(id, routeId, aircraftId, fuel)
+            activate Plan
+                note over Plan
+                    **INVARIANT:**
+                    Assigned Pilot & Aircraft must be Active.
+                    Fuel Load >= Minimum Required.
+                    Unique flight designator.
+          end note
+          Plan -> Plan : validateInitialState()
+          Plan --> Factory : instance
+      deactivate Plan
+      Factory --> Ctrl : flightPlan
+  deactivate Factory
+
+        Ctrl -> Repo : save(flightPlan)
+        activate Repo
+            Repo --> Ctrl : success
+        deactivate Repo
+        Ctrl --> Operator : displaySuccessMessage
+    end
+deactivate Ctrl
+@enduml

@@ -1,0 +1,273 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+left to right direction
+title Domain Model - US085 Test/validate flight plan (analysis)
+
+' Aligned with docs/global-artifacts/puml/DM.puml and docs/US/us_080/analysis/DM.puml.
+' Shows aggregates touched by US085 plus new validation outcome concepts.
+
+package "FlightPlan Aggregate" <<Aggregate>> {
+    enum PlanStatus {
+        DRAFT
+        VALIDATED
+    }
+
+    enum PlanTestStatus {
+        NOT_TESTED
+        TESTED
+        VOIDED_BY_WEATHER
+    }
+
+    class FlightPlan <<Aggregate Root>> {
+        + status: PlanStatus
+        + testStatus: PlanTestStatus
+    }
+
+    class FlightDesignator <<Value Object>> {
+        + designator: String
+    }
+
+    class RouteName <<Value Object>> {
+        + route: String
+    }
+
+    class FuelLoad <<Value Object>> {
+        + fuel: Double
+    }
+
+    class PilotEmail <<Value Object>> {
+        + email: String
+    }
+
+    class AircraftRegistration <<Value Object>> {
+        + registration: String
+    }
+
+    class DepartureDateTime <<Value Object>> {
+        + instant: LocalDateTime
+    }
+
+    class WeatherDataRefs <<Value Object>> {
+        + listOfReferences: List<WeatherData>
+    }
+
+    FlightPlan *-- "1" FlightDesignator
+    FlightPlan *-- "1" RouteName
+    FlightPlan *-- "1" FuelLoad
+    FlightPlan *-- "1" PilotEmail
+    FlightPlan *-- "1" AircraftRegistration
+    FlightPlan *-- "1" DepartureDateTime
+    FlightPlan *-- "0..1" WeatherDataRefs
+}
+
+package "FlightRoute Aggregate" <<Aggregate>> {
+    enum RouteStatus {
+        ACTIVE
+        SUSPENDED
+    }
+
+    class FlightRoute <<Aggregate Root>> {
+        + status: RouteStatus
+    }
+
+    class RouteName <<Value Object>> {
+        + name: String
+    }
+
+    class AirTransportCompanyName <<Value Object>> {
+        + name: String
+    }
+
+    class ArrivalAirportIsoCode <<Value Object>> {
+        + code: String
+    }
+
+    class DepartureAirportIsoCode <<Value Object>> {
+        + code: String
+    }
+
+    FlightRoute *-- "1" RouteName
+    FlightRoute *-- "1" AirTransportCompanyName
+    FlightRoute *-- "1" ArrivalAirportIsoCode
+    FlightRoute *-- "1" DepartureAirportIsoCode
+}
+
+package "User Identity Aggregate" <<Aggregate>> {
+    enum PilotStatus {
+        ACTIVE
+        INACTIVE
+    }
+
+    class Pilot <<Entity>> {
+        + status: PilotStatus
+    }
+
+    class UserEmail <<Value Object>> {
+        + address: String
+    }
+
+    class AirTransportCompanyName <<Value Object>> {
+        + companyName: String
+    }
+
+    class CertifiedAircraftModelNames <<Value Object>> {
+        + listOfNames: List<AircraftModelName>
+    }
+
+    class AircraftModelName <<Value Object>> {
+        + name: String
+    }
+
+    Pilot *-- "1" UserEmail
+    Pilot *-- "1" AirTransportCompanyName
+    Pilot *-- "1..*" CertifiedAircraftModelNames
+    CertifiedAircraftModelNames *-- "1..*" AircraftModelName
+}
+
+package "AircraftModel Aggregate" <<Aggregate>> {
+    class AircraftModel <<Aggregate Root>> {
+    }
+
+    class AircraftModelName <<Value Object>> {
+        + name: String
+    }
+
+    class MaxFuelCapacity <<Value Object>> {
+        + value: Double
+    }
+
+    class ServiceCeiling <<Value Object>> {
+        + value: Double
+    }
+
+    AircraftModel *-- "1" AircraftModelName
+    AircraftModel *-- "1" MaxFuelCapacity
+    AircraftModel *-- "1" ServiceCeiling
+}
+
+package "Aircraft Aggregate" <<Aggregate>> {
+    class Aircraft <<Aggregate Root>> {
+    }
+
+    class AircraftRegistration <<Value Object>> {
+        + registration: String <<unique>>
+    }
+
+    class AircraftModelName <<Value Object>> {
+        + name: String
+    }
+
+    class AirTransportCompanyName <<Value Object>> {
+        + name: String
+    }
+
+    Aircraft *-- "1" AircraftRegistration
+    Aircraft *-- "1" AircraftModelName
+    Aircraft *-- "1" AirTransportCompanyName
+}
+
+package "Airport Aggregate" <<Aggregate>> {
+    class Airport <<Aggregate Root>> {
+    }
+
+    class AirportIsoCode <<Value Object>> {
+        + code: String
+    }
+
+    class AreaCode <<Value Object>> {
+        + code: String
+    }
+
+    Airport *-- "1" AirportIsoCode
+    Airport *-- "1" AreaCode
+}
+
+package "Air Control Area Aggregate" <<Aggregate>> {
+    class AirControlArea <<Aggregate Root>> {
+    }
+
+    class AreaCode <<Value Object>> {
+        + code: String <<unique>>
+    }
+
+    class MinFuelAtArrival <<Value Object>> {
+        + value: Double
+    }
+
+    AirControlArea *-- "1" AreaCode
+    AirControlArea *-- "1" MinFuelAtArrival
+}
+
+package "WeatherData Aggregate" <<Aggregate>> {
+    class WeatherData <<Aggregate Root>> {
+    }
+
+    class AreaCode <<Value Object>> {
+        + code: String
+    }
+
+    class ObservationDate <<Value Object>> {
+        + date: LocalDate
+    }
+
+    class DataSourceId <<Value Object>> {
+        + id: String
+    }
+
+    WeatherData *-- "1" AreaCode
+    WeatherData *-- "1" ObservationDate
+    WeatherData *-- "0..1" DataSourceId
+}
+
+package "DSL Import Context (US121)" <<External>> {
+    class ImportedFlightPlan <<Entity>> {
+        + flightId: FlightDesignator
+        + sourcePath: String
+    }
+
+    note right of ImportedFlightPlan
+      Separate persistence table (FLIGHT_PLAN).
+      US085 re-reads sourcePath for DSL gate (AC2).
+      Not part of registered FlightPlan aggregate.
+    end note
+}
+
+package "US085 Validation Outcome" <<Application>> {
+    class FlightPlanValidationReport <<Read Model>> {
+        + ok: boolean
+        + executedAt: Instant
+    }
+
+    class ValidationIssue <<Value Object>> {
+        + code: String
+        + message: String
+        + scope: String
+    }
+
+    class WeatherSnapshotId <<Value Object>> {
+        + value: String
+    }
+
+    FlightPlanValidationReport *-- "1" FlightDesignator : target plan
+    FlightPlanValidationReport *-- "0..*" ValidationIssue
+    FlightPlanValidationReport *-- "0..1" WeatherSnapshotId
+    FlightPlanValidationReport *-- "0..1" FlightPlan : updatedPlan on success
+}
+
+' Cross-aggregate dependencies used during validation (read-only unless noted)
+FlightPlan "1" ..> "1" FlightRoute : routeName
+FlightPlan "1" ..> "1" Pilot : assignedPilotEmail\nor company scope (AC7)
+FlightPlan "1" ..> "1" Aircraft : aircraftRegistration\n+ route company (AC7)
+FlightPlan "1" ..> "1" ImportedFlightPlan : same designator\n(DSL re-validation AC2)
+
+Aircraft "1" ..> "1" AircraftModel : model characteristics (AC4, AC7)
+Airport "1" ..> "1" AirControlArea : destination min fuel (AC4)
+FlightPlan "1" ..> "1..*" WeatherData : departure-day snapshot (AC5)
+
+Pilot "1" ..> "1..*" AircraftModel : certification (AC7)
+
+FlightPlanValidationReport ..> FlightPlan
+
+@enduml

@@ -1,0 +1,61 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "Backoffice Operator" as Admin
+participant ":RegisterAirportController" as Ctrl
+participant ":RegisterAirportService" as Svc
+participant ":AirControlAreaRepository" as AreaRepo
+participant ":AirportRepository" as AirportRepo
+participant "area:AirControlArea" as Area
+participant "extent:RectangularExtent" as Ext
+participant "airport:Airport" as Ap
+
+Admin -> Ctrl : registerAirport(name, town, iataCode, icaoCode, latitude, longitude, altitude, airControlAreaId, countryId)
+activate Ctrl
+
+    Ctrl -> Svc : registerAirport(name, town, iataCode, icaoCode, coordinates, altitude, airControlAreaId, countryId)
+    activate Svc
+
+        alt IATA or ICAO code already exists
+            Svc -> AirportRepo : existsByIataCode(iataCode)
+            Svc -> AirportRepo : existsByIcaoCode(icaoCode)
+            Svc --> Ctrl : errorDuplicateCodes
+            Ctrl --> Admin : displayError("Codes already in use")
+        else codes are unique
+
+            Svc -> AreaRepo : findByAreaCode(airControlAreaId)
+            activate AreaRepo
+            AreaRepo --> Svc : area
+            deactivate AreaRepo
+
+            alt area not found OR coordinates/altitude invalid
+                Svc -> Area : containsStrictly(coordinates)
+                Svc -> Area : minFuelAtArrival()
+                Svc --> Ctrl : errorInvalidLocation
+                Ctrl --> Admin : displayError("Invalid Location/Area")
+            else all valid
+
+
+                Svc -> Ap** : new(name, town, iataCode, icaoCode, coordinates, altitude, areaId, countryId)
+                activate Ap
+                    note over Ap
+                        **INVARIANTS:**
+                        - Unique IATA (3 chars) & ICAO (4 chars).
+                        - Coordinates must be within Area geographic extent.
+                        - Altitude must be valid.
+                        - Country association is mandatory.
+                    end note
+                    Ap -> Ap : validate()
+                    Ap --> Svc : airportInstance
+                deactivate Ap
+
+                Svc -> AirportRepo : save(airportInstance)
+                Svc --> Ctrl : success
+                Ctrl --> Admin : displaySuccess
+            end
+        end
+
+    deactivate Svc
+deactivate Ctrl
+@enduml

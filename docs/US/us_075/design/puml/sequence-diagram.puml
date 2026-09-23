@@ -1,0 +1,60 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "Air Transport Company\nCollaborator" as Atcc
+participant ":AddPilotController" as Ctrl
+participant ":AddPilotService" as Svc
+participant ":PilotRepository" as PilotRepo
+participant "pilot:Pilot" as Pilot
+
+Atcc -> Ctrl : addPilot(email, name,\nphone, position, models)
+activate Ctrl
+
+    Ctrl -> Svc : addPilot(email, name,\nphone, security, skills,\ncompany, position, models)
+    activate Svc
+
+        alt null or invalid input
+            Svc --> Ctrl : IllegalArgumentException
+            Ctrl --> Atcc : displayError()
+
+        else valid input
+
+            Svc -> PilotRepo : existsByEmail(email)
+            activate PilotRepo
+            PilotRepo --> Svc : exists(boolean)
+            deactivate PilotRepo
+
+            alt email already exists
+                Svc --> Ctrl : IllegalArgumentException
+                Ctrl --> Atcc : displayError("Email already in use")
+
+            else email unique
+
+                Svc -> Pilot : new(email, name,\nphone, security,\nskills, company,\nposition, models)
+                activate Pilot
+
+                    note over Pilot
+                        Invariants enforced in constructor:
+                        - non-null fields
+                        - non-empty model list
+                        - trimmed company & position
+                    end note
+
+                Pilot --> Svc : instance
+                deactivate Pilot
+
+                Svc -> PilotRepo : save(pilot)
+                activate PilotRepo
+                PilotRepo --> Svc : saved pilot
+                deactivate PilotRepo
+
+                Svc --> Ctrl : Pilot
+                Ctrl --> Atcc : displaySuccess(pilot)
+            end
+        end
+
+    deactivate Svc
+deactivate Ctrl
+
+@enduml

@@ -1,0 +1,91 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+
+title Class Diagram (CD) - US075 Add Pilot
+
+package "eapli.aicontrol.usermanagement.domain" {
+
+    class Pilot {
+        - email: UserEmail
+        - companyName: AirTransportCompanyName
+        - certifiedAircraftModels: CertifiedAircraftModelNames
+        - status: PilotStatus
+        + Pilot(...)
+    }
+
+    enum PilotStatus {
+        ACTIVE
+        INACTIVE
+    }
+
+    class UserEmail
+    class PhoneNumber
+    class AirTransportCompanyName
+    class CertifiedAircraftModelNames
+    class AircraftModelName
+    class SecurityClearance
+
+    Pilot *-- "1" UserEmail
+    Pilot *-- "1" AirTransportCompanyName
+    Pilot *-- "1" CertifiedAircraftModelNames
+}
+
+package "eapli.aicontrol.aircraftmodelmanagement.domain" {
+
+    class AircraftModel {
+        + modelName(): AircraftModelName
+    }
+
+}
+
+package "eapli.aicontrol.usermanagement.application" {
+
+    class AddPilotController {
+        - service: AddPilotService
+        + AddPilotController(...)
+        + addPilot(...): Pilot
+    }
+
+    class AddPilotService {
+        - pilotRepository: PilotRepository
+        + AddPilotService(...)
+        + addPilot(...): Pilot
+    }
+
+}
+
+package "eapli.aicontrol.usermanagement.repositories" {
+
+    interface PilotRepository {
+        + existsByEmail(email: String): boolean
+        + save(pilot: Pilot): Pilot
+    }
+
+    interface AircraftModelRepository {
+        + findByModelName(name: String): Optional<AircraftModel>
+    }
+
+    interface AirTransportCompanyCollaboratorRepository {
+        + findByEmail(email: String): Optional<AirTransportCompanyCollaborator>
+    }
+
+}
+
+package "eapli.aicontrol.pilotmanagement.domain" {
+
+    class AirTransportCompanyCollaborator {
+        + companyName(): AirTransportCompanyName
+        + securityClearance(): SecurityClearance
+    }
+
+}
+
+AddPilotController --> AddPilotService : delegates to >
+AddPilotService --> PilotRepository : persists >
+AddPilotService --> AircraftModelRepository : validates models >
+AddPilotService --> AirTransportCompanyCollaboratorRepository : validates collaborator >
+AircraftModelRepository ..> AircraftModel
+
+@enduml

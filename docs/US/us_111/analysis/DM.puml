@@ -1,0 +1,69 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+left to right direction
+
+title Domain Model - US111 Generate Simulation Report
+
+package "Flight Plan Aggregate" <<Aggregate>> {
+
+    class FlightPlan <<Aggregate Root>> {
+        + flightDesignator : String
+    }
+
+    class FlightDesignator <<Value Object>> {
+        + value : String
+    }
+
+    FlightPlan *-- "1" FlightDesignator
+}
+
+package "Flight Plan Validation Aggregate" <<Aggregate>> {
+
+    class FlightPlanValidationReport <<Entity>> {
+        + ok : boolean
+        + executedAt : Instant
+    }
+
+    class ValidationIssue <<Value Object>> {
+        + code : String
+        + message : String
+        + scope : String
+    }
+
+    FlightPlanValidationReport *-- "*" ValidationIssue
+}
+
+package "Simulation Aggregate" <<Aggregate>> {
+
+    class SimulationReport <<Aggregate Root>> {
+        + totalFlights : int
+        + passed : boolean
+    }
+
+    class FlightExecutionResult <<Entity>> {
+        + flightDesignator : String
+        + status : ExecutionStatus
+    }
+
+    enum ExecutionStatus {
+        SUCCESS
+        FAILED
+    }
+
+    class SafetyViolation <<Entity>> {
+        + timestamp : Instant
+        + latitude : double
+        + longitude : double
+        + description : String
+    }
+
+    SimulationReport *-- "*" FlightExecutionResult
+    SimulationReport *-- "*" SafetyViolation
+}
+
+FlightPlanValidationReport --> FlightPlan : validates
+SimulationReport --> FlightPlanValidationReport : summarizes
+
+@enduml

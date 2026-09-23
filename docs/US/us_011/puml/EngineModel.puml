@@ -1,0 +1,64 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+actor "Backoffice Operator" as Admin
+participant ":EngineModelController" as Ctrl
+participant ":EngineModelFactory" as Factory
+participant "model:EngineModel" as Model
+database "Repository" as Repo
+
+Admin -> Ctrl : registerEngineModel(engineModelId, name, manufacturerId, type)
+activate Ctrl
+
+    Ctrl -> Repo : existsByEngineModelId(engineModelId)
+    activate Repo
+    alt id already exists
+        Repo --> Ctrl : true
+        deactivate Repo
+        Ctrl --> Admin : errorDuplicateEngineModelId
+    else id is new
+        Repo --> Ctrl : false
+        deactivate Repo
+
+        Ctrl -> Factory : build(engineModelId, name, manufacturerId, type)
+        activate Factory
+
+            Factory -> Model** : new(engineModelId, name, manufacturerId, type)
+            activate Model
+
+                note over Model
+                    **INVARIANT:**
+                    **manufacturerId**
+                    required (non-null /
+                    non-blank).
+                    **engineModelId**
+                    globally unique
+                    in the system.
+                    **type** must be a
+                    valid **EngineType**.
+                end note
+
+                Model -> Model : validate()
+                Model --> Factory : instance
+            deactivate Model
+
+            Factory --> Ctrl : engineModel
+        deactivate Factory
+
+        Ctrl -> Repo : save(engineModel)
+        activate Repo
+            note right of Repo
+                Unique constraint on
+                **engineModelId** as
+                final safeguard.
+            end note
+            Repo --> Ctrl : success
+        deactivate Repo
+
+        Ctrl --> Admin : displaySuccessMessage
+    end
+
+deactivate Ctrl
+
+@enduml

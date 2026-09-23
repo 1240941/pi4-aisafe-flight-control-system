@@ -1,0 +1,59 @@
+@startuml
+skinparam shadowing false
+skinparam monochrome true
+
+title US071 — System sequence: decommission aircraft (ATCC)
+
+actor "Air Transport Company\nCollaborator (ATCC)" as ATCC
+participant "DecommissionAircraftUI\n(placeholder)" as UI
+participant "DecommissionAircraftController" as Ctrl
+participant "AuthorizationService" as Authz
+participant "DecommissionAircraftService" as Svc
+participant "AircraftRepository" as ARepo
+participant "FlightRepository" as FRepo
+participant "Aircraft" as Ac
+
+ATCC -> UI : request decommission (registration)
+activate UI
+UI -> Ctrl : decommissionForCollaboratorCompany(registration)
+activate Ctrl
+
+Ctrl -> Authz : ensureAuthenticatedUserHasAnyOf(\nAIR_TRANSPORT_COMPANY_COLLABORATOR)
+Authz --> Ctrl : ok
+
+Ctrl -> Svc : decommission(registration, companyContext)
+activate Svc
+
+Svc -> ARepo : findByRegistrationAndCompany(registration, company)
+ARepo --> Svc : Optional<Aircraft>
+
+alt aircraft not found / wrong company
+    Svc --> Ctrl : reject (e.g. not found / forbidden)
+    Ctrl --> UI : error message
+else aircraft found
+    Svc -> FRepo : hasPendingFlightsFor(registration, company)
+    FRepo --> Svc : boolean
+
+    alt pending flights exist
+        Svc --> Ctrl : reject (**cannot retire with pending flights**)
+        Ctrl --> UI : error message
+    else no pending flights
+        Svc -> Ac : decommission()
+        note right of Ac
+          Domain: transition to **RETIRED**
+          (invalid if already retired — define behaviour)
+        end note
+        Svc -> ARepo : save(Aircraft)
+        ARepo --> Svc : saved
+        Svc --> Ctrl : success
+        Ctrl --> UI : confirmation
+    end
+end
+
+deactivate Svc
+deactivate Ctrl
+
+UI --> ATCC : outcome
+deactivate UI
+
+@enduml

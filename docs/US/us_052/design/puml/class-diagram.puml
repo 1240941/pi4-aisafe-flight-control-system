@@ -1,0 +1,151 @@
+@startuml Class Diagram US052
+package "eapli.aicontrol.airportmanagement.domain" {
+
+ class Airport {
+ - name: String
+ - town: String
+ - iataCode: String
+ - icaoCode: String
+ - coordinates: AirportCoordinates
+ - altitude: double
+ - airControlAreaId: String
+ - countryId: String
+ + Airport(name, town, iataCode, icaoCode, coordinates, altitude, airControlAreaId, countryId)
+ + iataCode(): String
+ + icaoCode(): String
+ + coordinates(): AirportCoordinates
+ + altitude(): double
+ + airControlAreaId(): String
+ + countryId(): String
+
+ }
+
+
+
+ class AirportCoordinates {
+ - latitude: double
+ - longitude: double
+ + AirportCoordinates(latitude, longitude)
+
+ }
+
+
+
+ class GeoCoordinates {
+ - latitude: double
+ - longitude: double
+ + GeoCoordinates(latitude, longitude)
+
+ }
+
+
+
+ class RectangularExtent {
+ - cornerOne: GeoCoordinates
+ - cornerTwo: GeoCoordinates
+ + RectangularExtent(cornerOne, cornerTwo)
+ + minLatitude(): double
+ + maxLatitude(): double
+ + minLongitude(): double
+ + maxLongitude(): double
+
+ }
+
+
+
+ class AirControlArea {
+
+ - areaCode: String
+ - geographicExtent: RectangularExtent
+ - minFuelAtArrival: double
+ + AirControlArea(areaCode, geographicExtent, minFuelAtArrival)
+ + areaCode(): String
+ + minFuelAtArrival(): double
+ + containsStrictly(coordinates: AirportCoordinates): boolean
+
+ }
+
+ }
+
+
+
+ package "eapli.aicontrol.airportmanagement.application" {
+
+ class RegisterAirportController {
+ - service: RegisterAirportService
+ + RegisterAirportController(airportRepository, airControlAreaRepository)
+ + registerAirport(name, town, iataCode, icaoCode, latitude, longitude, altitude, airControlAreaId, countryId): Airport
+
+ }
+
+
+
+ class RegisterAirportService {
+
+ - airportRepository: AirportRepository
+ - airControlAreaRepository: AirControlAreaRepository
+ + RegisterAirportService(airportRepository, airControlAreaRepository)
+ + registerAirport(name, town, iataCode, icaoCode, coordinates, altitude, airControlAreaId, countryId): Airport
+
+ }
+
+ }
+
+
+
+ package "eapli.aicontrol.airportmanagement.repositories" {
+
+ interface AirportRepository {
+ + existsByIataCode(iataCode: String): boolean
+ + existsByIcaoCode(icaoCode: String): boolean
+ + save(airport: Airport): Airport
+
+ }
+
+
+
+ interface AirControlAreaRepository {
+ + findByAreaCode(areaCode: String): Optional<AirControlArea>
+ + save(area: AirControlArea): AirControlArea
+
+ }
+
+ }
+
+
+
+ package "eapli.aicontrol.airportmanagement.bootstrap" {
+
+ class AirportBootstrapper {
+ - airControlAreaRepository: AirControlAreaRepository
+ - registerAirportController: RegisterAirportController
+ + AirportBootstrapper(airportRepository, airControlAreaRepository)
+ + execute(): boolean
+
+ }
+
+ }
+
+' An airport has exactly one set of coordinates (Composition)
+Airport "1" *-- "1" AirportCoordinates : has >
+
+' One area has one rectangular extent built from two geo coordinates
+AirControlArea "1" *-- "1" RectangularExtent : geographicExtent >
+RectangularExtent "1" *-- "1" GeoCoordinates : cornerOne >
+RectangularExtent "1" *-- "1" GeoCoordinates : cornerTwo >
+
+' The controller uses a single service
+RegisterAirportController "1" --> "1" RegisterAirportService : delegates to >
+
+' The service interacts with repositories
+RegisterAirportService "1" --> "1" AirportRepository : persists in >
+RegisterAirportService "1" --> "1" AirControlAreaRepository : queries >
+
+' The Bootstrapper manages the setup process
+AirportBootstrapper "1" --> "1" AirControlAreaRepository : prepares >
+AirportBootstrapper "1" --> "1" RegisterAirportController : utilizes >
+
+' Logical relation: One Air Control Area can contain multiple airports
+AirControlArea "1" -- "0..*" Airport : oversees >
+
+@enduml

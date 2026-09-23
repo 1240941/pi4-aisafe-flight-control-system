@@ -1,0 +1,110 @@
+@startuml
+skinparam style strictuml
+skinparam linetype ortho
+hide empty members
+left to right direction
+
+title Domain Model - US076 List Pilot Roster
+
+package "Authorization Context" {
+
+    class AiControlRoles {
+        + AIR_TRANSPORT_COMPANY_COLLABORATOR : Role
+    }
+}
+
+package "User Identity Aggregate" <<Aggregate>> {
+
+    enum PilotStatus {
+        ACTIVE
+        INACTIVE
+    }
+
+    class User <<Aggregate Root>> {
+        + name : String
+    }
+
+    class Pilot <<Entity>> {
+        + status : PilotStatus
+    }
+
+    class UserEmail <<Value Object>> {
+        + address : String
+    }
+
+    class PhoneNumber <<Value Object>> {
+        + number : String
+    }
+
+    class SecurityClearance <<Value Object>> {
+        + expiryDate : Date
+    }
+
+    class AirTransportCompanyName <<Value Object>> {
+        + companyName : String
+    }
+
+    class CertifiedAircraftModelNames <<Value Object>> {
+        + listOfNames : List<AircraftModelName>
+    }
+
+    class AircraftModelName <<Value Object>> {
+        + name : String
+    }
+
+    User *-- "1" UserEmail
+    User *-- "1" PhoneNumber
+    User *-- "1" SecurityClearance
+
+    Pilot *-- "1" AirTransportCompanyName
+    Pilot *-- "1" CertifiedAircraftModelNames
+
+    Pilot --|> User
+}
+
+package "AirTransportCompany Aggregate" <<Aggregate>> {
+
+    class AirTransportCompany <<Aggregate Root>> {
+    }
+
+    class AirTransportCompanyName <<Value Object>> {
+        + name : String <<unique>>
+    }
+
+    AirTransportCompany *-- "1" AirTransportCompanyName
+}
+
+package "AircraftModel Aggregate" <<Aggregate>> {
+
+    class AircraftModel <<Aggregate Root>> {
+    }
+
+    class AircraftModelName <<Value Object>> {
+        + name : String <<unique>>
+    }
+
+    AircraftModel *-- "1" AircraftModelName
+}
+
+Pilot ..> AirTransportCompany : belongs to
+Pilot ..> AircraftModel : certified for
+
+note as N1
+US076 analysis decisions:
+----
+- Only authenticated Air Transport Company
+  Collaborators may access the roster.
+- A collaborator can view only pilots
+  belonging to their own company.
+- Pilot roster displays:
+    * Full Name
+    * Email
+    * Phone Number
+    * Certified Aircraft Models
+    * Pilot Status
+- The roster reflects current repository data.
+- If no pilots exist for the company,
+  an empty roster is returned.
+end note
+
+@enduml
